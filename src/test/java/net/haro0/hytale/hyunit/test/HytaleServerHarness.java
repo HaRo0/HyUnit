@@ -1,15 +1,19 @@
 package net.haro0.hytale.hyunit.test;
 
 import com.hypixel.hytale.LateMain;
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
+import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import net.bytebuddy.agent.ByteBuddyAgent;
 
 import java.lang.instrument.Instrumentation;
 import java.util.Locale;
+import java.util.concurrent.CompletableFuture;
 import java.util.function.BooleanSupplier;
+import java.util.function.Supplier;
 
 /**
  * Boots a real Hytale server inside the test JVM and exposes accessors for tests.
@@ -149,6 +153,88 @@ public final class HytaleServerHarness {
                     + "ms — is base ticking actually stopped?");
             }
         }
+    }
+
+    /**
+     * Drives exactly {@code ticks} manual world ticks and waits for them to drain.
+     * Works regardless of base-tick mode (the world only advances when stepped once
+     * {@code stopBaseTicks} has been called, which is sticky across the test suite).
+     */
+    public static void stepTicks(World world, WorldTicker ticker, int ticks) {
+        long start = world.getTick();
+        ticker.stepTicks(ticks);
+        awaitUntil(() -> world.getTick() >= start + ticks, 30_000);
+    }
+
+    /**
+     * Steps the world in small batches until {@code done} is satisfied or {@code maxTicks}
+     * have been driven. Returns true if {@code done} became true. Useful for waiting on
+     * asynchronous work (chunk load/generation) or game-time-driven progress (smelting)
+     * without guessing an exact tick count.
+     */
+    public static boolean stepUntil(World world, WorldTicker ticker, BooleanSupplier done, int maxTicks) {
+        final int batch = 20;
+        int stepped = 0;
+        while (stepped < maxTicks) {
+            if (done.getAsBoolean()) {
+                return true;
+            }
+            int n = Math.min(batch, maxTicks - stepped);
+            stepTicks(world, ticker, n);
+            stepped += n;
+        }
+        return done.getAsBoolean();
+    }
+
+    /**
+     * Loads the chunk containing block {@code (blockX, *, blockZ)} and marks it ticking,
+     * so per-tick block systems (e.g. furnace processing) run for it. The default,
+     * player-less server does not keep arbitrary chunks ticking.
+     *
+     * <p>{@link World#getChunkAsync(long)} loads with the ticking flag; we drive ticks
+     * until the (possibly generating) future completes, then return the chunk.
+     */
+    public static WorldChunk loadChunkTicking(World world, WorldTicker ticker, int blockX, int blockZ) {
+        // Disable chunk unloading for this world. Without players the ChunkUnloadingSystem
+        // would clear the TICKING flag (and eventually remove the chunk), stopping per-tick
+        // block systems; disabling it keeps the chunk loaded and ticking.
+        runOnWorld(world, ticker, () -> world.getWorldConfig().setCanUnloadChunks(false));
+
+        long index = ChunkUtil.indexChunkFromBlock(blockX, blockZ);
+        CompletableFuture<WorldChunk> future = world.getChunkAsync(index);
+        // The chunk may need generating (async, on worldgen threads). Manual ticks compress
+        // sim time but not wall-clock time, so wait in real time while still stepping the
+        // world thread (it runs the post-load callback that completes the future).
+        long deadline = System.nanoTime() + 60_000_000_000L;
+        while (!future.isDone()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("Chunk at block (" + blockX + "," + blockZ + ") did not load within 60s");
+            }
+            stepTicks(world, ticker, 40);
+            sleepQuietly(20);
+        }
+        return future.join();
+    }
+
+    /**
+     * Runs {@code task} on the world thread and waits for it, driving ticks so the world's
+     * task queue is drained. Exceptions thrown by the task propagate to the caller (unlike
+     * fire-and-forget {@link World#execute}).
+     */
+    public static void runOnWorld(World world, WorldTicker ticker, Runnable task) {
+        callOnWorld(world, ticker, () -> {
+            task.run();
+            return null;
+        });
+    }
+
+    /** Like {@link #runOnWorld} but returns the task's result. */
+    public static <T> T callOnWorld(World world, WorldTicker ticker, Supplier<T> task) {
+        CompletableFuture<T> future = CompletableFuture.supplyAsync(task, world);
+        if (!stepUntil(world, ticker, future::isDone, 2_000)) {
+            throw new AssertionError("World task did not complete within budget");
+        }
+        return future.join();
     }
 
     /** Polls {@code condition} until it is true or {@code timeoutMillis} elapses. */

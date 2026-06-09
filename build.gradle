@@ -71,8 +71,27 @@ dependencies {
 // Boots a real Hytale server inside the test JVM (see src/test/.../HytaleServerHarness).
 test {
     useJUnitPlatform()
-    // Reuse the existing run/ universe as the server working directory.
-    workingDir = file("$projectDir/run")
+
+    // Run the test server in a fresh directory OUTSIDE the project tree. Keeping the
+    // universe under the IDE-/Gradle-watched project dir causes transient Windows file
+    // locks during the server's periodic saves (AccessDeniedException on json -> .bak),
+    // which crash the world thread and make runs flaky. A temp dir avoids that and keeps
+    // each run hermetic (no leftover blocks from a previous run).
+    def testServerDir = new File(System.getProperty('java.io.tmpdir'), 'hyunit-test-server')
+    doFirst {
+        delete testServerDir
+        testServerDir.mkdirs()
+        // Copy the minimal server state needed to boot (config + offline auth credentials).
+        ['config.json', 'auth.enc', 'bans.json'].each { name ->
+            def src = file("$projectDir/run/$name")
+            if (src.exists()) {
+                java.nio.file.Files.copy(src.toPath(), new File(testServerDir, name).toPath(),
+                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+            }
+        }
+    }
+    workingDir = testServerDir
+
     // ByteBuddy self-attach to obtain Instrumentation on JDK 21/25, and the Hytale
     // log manager must be installed via a JVM arg before java.util.logging initializes.
     jvmArgs '-Djdk.attach.allowAttachSelf=true',
