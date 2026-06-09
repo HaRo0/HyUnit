@@ -57,6 +57,9 @@ dependencies {
     // Ensure tests also compile with Lombok
     testCompileOnly 'org.projectlombok:lombok:1.18.40'
     testAnnotationProcessor 'org.projectlombok:lombok:1.18.40'
+
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-tree:9.8'
 }
 
 // Create the working directory to run the server if it does not already exist.
@@ -95,6 +98,8 @@ afterEvaluate {
             args += "--mods=$hytaleHome/UserData/Mods"
         }
 
+        args += "--accept-early-plugins"
+        args += "--early-plugins=C:\\Users\\Zytorx\\IdeaProjects\\HyUnit\\build\\libs"
     }
 }
 

@@ -9,10 +9,10 @@
         }
     ],
     "Website": "",
-    "ServerVersion": "0.5.4+",
+    "ServerVersion": "^0.5.4",
     "OptionalDependencies": {
     },
     "DisabledByDefault": false,
     "Main": "net.haro0.hytale.hyunit.HyUnit",
-    "IncludesAssetPack": true
+    "IncludesAssetPack": false
 }
