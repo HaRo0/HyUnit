@@ -60,6 +60,32 @@ dependencies {
 
     implementation 'org.ow2.asm:asm:9.8'
     implementation 'org.ow2.asm:asm-tree:9.8'
+
+    // JUnit 5 + ByteBuddy agent for the in-process server test harness.
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    // launcher is needed at compile time for the LauncherSessionListener that installs the agent early.
+    testImplementation 'org.junit.platform:junit-platform-launcher'
+    testImplementation 'net.bytebuddy:byte-buddy-agent:1.15.10'
+}
+
+// Boots a real Hytale server inside the test JVM (see src/test/.../HytaleServerHarness).
+test {
+    useJUnitPlatform()
+    // Reuse the existing run/ universe as the server working directory.
+    workingDir = file("$projectDir/run")
+    // ByteBuddy self-attach to obtain Instrumentation on JDK 21/25, and the Hytale
+    // log manager must be installed via a JVM arg before java.util.logging initializes.
+    jvmArgs '-Djdk.attach.allowAttachSelf=true',
+            '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager',
+            '-XX:+EnableDynamicAgentLoading'
+    // Point the harness at the installed Assets.zip.
+    systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
+    // One server per JVM.
+    maxParallelForks = 1
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'failed', 'skipped'
+    }
 }
 
 // Create the working directory to run the server if it does not already exist.

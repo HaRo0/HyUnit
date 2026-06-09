@@ -3,10 +3,12 @@ package net.haro0.hytale.hyunit.world;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import lombok.AllArgsConstructor;
+import lombok.Getter;
 import lombok.SneakyThrows;
 
 import java.lang.reflect.Field;
 
+@Getter
 public class WorldWrapper {
 
     private final static Field tickerField;
