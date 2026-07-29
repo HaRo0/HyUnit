@@ -2,13 +2,13 @@
     "Group": "HaRo0",
     "Name": "HyUnit",
     "Version": "0.1.0",
-    "Description": "",
+    "Description": "Unit testing library for Hytale mods. Boots a real Hytale server in-process and gives tests deterministic control over world ticking.",
     "Authors": [
         {
             "Name": "HaRo0"
         }
     ],
-    "Website": "",
+    "Website": "https://github.com/HaRo0/HyUnit",
     "ServerVersion": "^0.5.7",
     "OptionalDependencies": {
     },

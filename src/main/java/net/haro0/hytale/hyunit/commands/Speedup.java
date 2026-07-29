@@ -20,7 +20,7 @@ public class Speedup extends AbstractCommand {
 
         var wrapper = new WorldWrapper(var1.senderAsPlayerRef().getStore().getExternalData().getWorld());
 
-        wrapper.speedup(30 * 60 * 5, 1f/30f);
+        wrapper.speedup(30 * 60 * 5);
 
         return null;
     }

@@ -30,7 +30,7 @@ public class WorldWrapper {
         ticker=(WorldTicker) tickerField.get(world);
     }
 
-    public void speedup(int ticks, float dtPerTick){
+    public void speedup(int ticks){
         ticker.stepTicks(ticks);
     }
 }

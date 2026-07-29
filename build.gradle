@@ -40,7 +40,6 @@ repositories {
 // compile against their code. This requires you to have Hytale installed using
 // the official launcher for now.
 dependencies {
-    implementation(files("$hytaleHome/install/$patchline/package/game/latest/Server/HytaleServer.jar"))
     // Optional compileOnly assets handling adapted from provided snippet
     def appData = System.getenv('APPDATA') ?: ''
     def hytaleAssets = file("${appData}/Hytale/install/release/package/game/latest/Assets.zip")
@@ -81,14 +80,6 @@ test {
     doFirst {
         delete testServerDir
         testServerDir.mkdirs()
-        // Copy the minimal server state needed to boot (config + offline auth credentials).
-        ['config.json', 'auth.enc', 'bans.json'].each { name ->
-            def src = file("$projectDir/run/$name")
-            if (src.exists()) {
-                java.nio.file.Files.copy(src.toPath(), new File(testServerDir, name).toPath(),
-                    java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            }
-        }
     }
     workingDir = testServerDir
 
@@ -105,12 +96,6 @@ test {
         showStandardStreams = true
         events 'passed', 'failed', 'skipped'
     }
-}
-
-// Create the working directory to run the server if it does not already exist.
-def serverRunDir = file("$projectDir/run")
-if (!serverRunDir.exists()) {
-    serverRunDir.mkdirs()
 }
 
 // Updates the manifest.json file with the latest properties defined in the
@@ -144,7 +129,7 @@ afterEvaluate {
         }
 
         args += "--accept-early-plugins"
-        args += "--early-plugins=C:\\Users\\Zytorx\\IdeaProjects\\HyUnit\\build\\libs"
+        args += "--early-plugins=${layout.buildDirectory.dir('libs').get().asFile.absolutePath}"
     }
 }
 
@@ -188,14 +173,5 @@ idea {
         // Use property names supported by the IDEA plugin model
         downloadSources = true
         downloadJavadoc = true
-    }
-}
-
-// Add sourceSets exclusion so the in-repo com.hypixel sources (decompiled/stub API) are not compiled
-sourceSets {
-    main {
-        java {
-            exclude 'com/hypixel/**'
-        }
     }
 }
