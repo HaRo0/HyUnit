@@ -9,7 +9,7 @@
         }
     ],
     "Website": "",
-    "ServerVersion": "^0.5.4",
+    "ServerVersion": "^0.5.7",
     "OptionalDependencies": {
     },
     "DisabledByDefault": false,
