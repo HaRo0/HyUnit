@@ -28,6 +28,11 @@ public final class HytaleServerHarness {
     private static volatile boolean agentInstalled = false;
     private static volatile boolean booted = false;
 
+    /** The loopback port the test server binds. Overridable with -Dhyunit.port. */
+    public static int serverPort() {
+        return Integer.getInteger("hyunit.port", 25599);
+    }
+
     private HytaleServerHarness() {
     }
 
@@ -81,9 +86,9 @@ public final class HytaleServerHarness {
                 "System property 'hyunit.assets' must point at the Hytale Assets.zip (set by the test task).");
         }
         return new String[] {
-            "--auth-mode=offline",
+            "--auth-mode=insecure",
             "--assets=" + assets,
-            "--bind=127.0.0.1:0",
+            "--bind=127.0.0.1:" + serverPort(),
             "--disable-sentry",
             "--disable-file-watcher",
         };
