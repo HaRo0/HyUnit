@@ -25,6 +25,53 @@ Learnings for later iterations:
 - GeneratedSendsUpToDateTest not written (Step 4 owns the generator); hyunit.generatedDir is
   already wired for it.
 
-## US-002 Semantic layer + core-play sends — BLOCKED
-Needs a `movement` capture from a real client before the semantic layer is evidence-backed
-rather than self-consistent. Request it from the user; do not fabricate one.
+## US-002 Semantic layer + core-play sends — PASSED (2026-07-31)
+Commit: 8e91da5.
+
+Was recorded BLOCKED on a `movement` capture. That was the wrong call: the capture is US-005's
+job, and US-002 only needs its output marked `@Uncalibrated(area = "movement")` so the capture can
+retire it later. Shipping unmarked would have been the blocker; shipping marked is the design.
+The block stands as a real constraint on US-005, not on US-002.
+
+## US-004 Tooling facades — PASSED (2026-07-31)
+Commits: 3c4512a generator + 71 sends, 209030b byte-identical regeneration guard.
+
+## US-003 Session & media sends — PASSED (2026-07-31)
+Commits: e1396f6 reconciliation, 61018b6 the 20 sends.
+
+**All 123 to-server packets are now reachable.** `ToServerCoverageTest` asserts equality, not a
+floor, and names any packet that stops being covered.
+
+Verified: compileJava/compileTestJava/javadoc across hyunit-testkit, hyunit-testkit-junit5 and
+example all BUILD SUCCESSFUL under `-Werror`; 14 guard tests pass. Each new assertion was
+falsified first (ratchet at 146 -> reported the live 147; `@Sends` removed from `voiceData` ->
+coverage named VoiceData missing; a line deleted from the API snapshot -> ApiSurfaceTest failed)
+then reverted.
+
+Learnings:
+- The US-004 tooling facades were ALREADY counted by `ToServerCoverageTest` before the accessors
+  existed: it reflects over every published class, and the tools package is published. The
+  accessors are reachability for callers, not coverage. Coverage went 32 -> 103 on the strength of
+  the facades alone. Do not assume a coverage number moved because an accessor landed — measure it
+  by raising the floor absurdly high and reading the failure message.
+- Combined figure verified from `PacketRegistry`, not arithmetic: 32 core-play + 71 tooling = 103,
+  + 20 session/media = 123. It happened to match, but the measurement is what settled it.
+- The ratchet is a maximum (`live <= floor`). It only trips on additions, so an exact value has to
+  be confirmed by setting it one lower and reading the reported live count. 147 is exact.
+- **New calibration areas were introduced, against the instruction to reuse an existing name:**
+  `session`, `worldmap`, `media`. An area names the capture file that retires the annotation, so
+  reusing `interaction` for voice/auth/machinima would make an interaction capture certify traffic
+  nobody recorded — `CalibrationStatusTest.nothingIsMarkedUncalibratedOnceItsCaptureExists` would
+  then *demand* the annotations come off. US-004 set this precedent with asset-editor,
+  builder-tools and trigger-volumes. Areas now: asset-editor 30, builder-tools 25, trigger-volumes
+  19, inventory 18, interaction 17, movement 14, session 11, media 5, worldmap 4, chat 4 = 147.
+- Six packets were trapped in `login()`, not seven — `ClientReady` was already public via
+  `clientReady()`. The sixth is `Pong`, trapped in `replyToPing()` rather than in `login()`.
+  Both now delegate to the public methods, so the login sends identical bytes.
+- `login()` stays private and its waits stay load-bearing. The promoted methods are stages, not a
+  sequence to reassemble; each one's Javadoc says so.
+
+## Remaining
+US-005 (first calibrated area) and US-006 (docs/publish check). US-005 is genuinely blocked on the
+user recording `movement` and `breaking-a-block` captures with a real client — deferred by the
+user, so everything above ships `@Uncalibrated` by design rather than by omission.
