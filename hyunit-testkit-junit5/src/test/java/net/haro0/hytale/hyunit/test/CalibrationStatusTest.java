@@ -14,15 +14,23 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Keeps calibration status honest in both directions: nothing may claim to be uncalibrated once its
- * capture exists, nothing that sends a packet may go unmarked without one, and the number of
- * unmarked-by-evidence members may only fall.
+ * capture exists, nothing that sends a packet may go unmarked without one, the number of
+ * unmarked-by-evidence members may only fall, and the table the README publishes is the one the
+ * annotations imply.
  */
 class CalibrationStatusTest {
+
+    private static final String TABLE_BEGIN = "<!-- calibration-status:begin -->";
+
+    private static final String TABLE_END = "<!-- calibration-status:end -->";
 
     @Test
     void nothingIsMarkedUncalibratedOnceItsCaptureExists() {
@@ -81,6 +89,44 @@ class CalibrationStatusTest {
             "There are " + live + " @Uncalibrated members but the committed floor is " + floor
                 + ". The floor may only be lowered, and only when a capture retires the annotation."
                 + " Adding uncalibrated members on top of it is what this ratchet exists to stop.");
+    }
+
+    @Test
+    void theStatusTableInTheReadmeIsTheOneTheAnnotationsImply() {
+        String text;
+        try {
+            text = Files.readString(GuardPaths.statusReadme()).replace("\r\n", "\n");
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        int begin = text.indexOf(TABLE_BEGIN);
+        int end = text.indexOf(TABLE_END);
+        assertTrue(begin >= 0 && end > begin,
+            "hyunit-testkit/README.md must delimit its calibration status table with "
+                + TABLE_BEGIN + " and " + TABLE_END + ", so this test owns it and it cannot drift"
+                + " from the annotations.");
+
+        assertEquals(statusTable(), text.substring(begin + TABLE_BEGIN.length(), end).strip(),
+            "The documented calibration status no longer matches the @Uncalibrated annotations."
+                + " Replace the delimited block in hyunit-testkit/README.md with the expected text"
+                + " above.");
+    }
+
+    private static String statusTable() {
+        Map<String, Integer> counts = new TreeMap<>();
+        for (AnnotatedElement element : annotated()) {
+            counts.merge(element.getAnnotation(Uncalibrated.class).area(), 1, Integer::sum);
+        }
+        List<Map.Entry<String, Integer>> rows = new ArrayList<>(counts.entrySet());
+        rows.sort(Map.Entry.<String, Integer>comparingByValue().reversed()
+            .thenComparing(Map.Entry.comparingByKey()));
+
+        StringBuilder table = new StringBuilder("| Area | Members awaiting a capture |\n|---|---|");
+        for (Map.Entry<String, Integer> row : rows) {
+            table.append("\n| `").append(row.getKey()).append("` | ").append(row.getValue())
+                .append(" |");
+        }
+        return table.toString();
     }
 
     private static List<AnnotatedElement> annotated() {

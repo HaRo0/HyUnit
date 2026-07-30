@@ -55,6 +55,8 @@ tasks.withType(Test).configureEach {
         rootProject.file('hyunit-testkit/api/hyunit-testkit.api').absolutePath
     systemProperty 'hyunit.captureDir', file('src/test/resources/calibration').absolutePath
     systemProperty 'hyunit.generatedDir', generatedToolsDir.absolutePath
+    systemProperty 'hyunit.statusReadme',
+        rootProject.file('hyunit-testkit/README.md').absolutePath
 }
 
 // Rewrites the generated tool facades from PacketRegistry. Deliberately not wired into any build

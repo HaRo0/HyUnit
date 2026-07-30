@@ -48,6 +48,10 @@ final class GuardPaths {
         return required("hyunit.generatedDir");
     }
 
+    static Path statusReadme() {
+        return required("hyunit.statusReadme");
+    }
+
     /** Committed captures, excluding the bookkeeping files that share the directory. */
     static List<Path> captures() {
         Path dir = captureDir();
