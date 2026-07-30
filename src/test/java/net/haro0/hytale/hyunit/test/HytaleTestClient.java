@@ -7,6 +7,7 @@ import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.connection.ClientType;
 import com.hypixel.hytale.protocol.packets.connection.Connect;
 import com.hypixel.hytale.protocol.packets.connection.InsecurePlayerOptions;
+import com.hypixel.hytale.protocol.packets.interface_.ChatMessage;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.protocol.Asset;
 import com.hypixel.hytale.protocol.packets.setup.RequestAssets;
@@ -15,6 +16,8 @@ import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
 import com.hypixel.hytale.server.core.NameMatching;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -62,16 +65,15 @@ public final class HytaleTestClient implements AutoCloseable {
     private final NioEventLoopGroup group;
     private final Channel udpChannel;
     private final QuicChannel quicChannel;
-    private final QuicStreamChannel gameStream;
+    private QuicStreamChannel gameStream;
 
     private HytaleTestClient(String username, UUID uuid, NioEventLoopGroup group,
-                             Channel udpChannel, QuicChannel quicChannel, QuicStreamChannel gameStream) {
+                             Channel udpChannel, QuicChannel quicChannel) {
         this.username = username;
         this.uuid = uuid;
         this.group = group;
         this.udpChannel = udpChannel;
         this.quicChannel = quicChannel;
-        this.gameStream = gameStream;
     }
 
     /**
@@ -133,10 +135,12 @@ public final class HytaleTestClient implements AutoCloseable {
             .remoteAddress(new InetSocketAddress("127.0.0.1", HytaleServerHarness.serverPort()))
             .connect().get(20, TimeUnit.SECONDS);
 
-        QuicStreamChannel stream = quic.createStream(QuicStreamType.BIDIRECTIONAL, new Discard())
+        HytaleTestClient client =
+            new HytaleTestClient(username, UUID.randomUUID(), group, udp, quic);
+        client.gameStream = quic
+            .createStream(QuicStreamType.BIDIRECTIONAL, client.new Recorder())
             .sync().getNow();
-
-        return new HytaleTestClient(username, UUID.randomUUID(), group, udp, quic, stream);
+        return client;
     }
 
     private void login() throws Exception {
@@ -170,9 +174,32 @@ public final class HytaleTestClient implements AutoCloseable {
         send(ready);
     }
 
+    /**
+     * Waits for the join to complete, nudging the world when it is not ticking on its own.
+     *
+     * <p>Joining depends on world-thread progress: {@code World.addPlayer} finishes through
+     * {@code thenApplyAsync(..., world)}, and the world executor's queue is only drained by
+     * {@code World.tick}. On a world whose base ticking has been stopped the join would
+     * otherwise stall until the server's 30-second timeout disconnects the client.
+     */
     private void awaitJoined(long timeoutMillis) throws InterruptedException {
         long deadline = System.nanoTime() + timeoutMillis * 1_000_000L;
+        World world = HytaleServerHarness.defaultWorld();
+        WorldTicker ticker = world == null ? null : HytaleServerHarness.ticker(world);
+        long lastTick = world == null ? 0 : world.getTick();
+        long lastProgressNanos = System.nanoTime();
+
         while (System.nanoTime() < deadline) {
+            if (world != null && ticker != null) {
+                long now = world.getTick();
+                if (now != lastTick) {
+                    lastTick = now;
+                    lastProgressNanos = System.nanoTime();
+                } else if (System.nanoTime() - lastProgressNanos > 1_000_000_000L) {
+                    ticker.stepTicks(40);
+                    lastProgressNanos = System.nanoTime();
+                }
+            }
             if (isJoined()) {
                 ClientReady inGame = new ClientReady();
                 inGame.readyForChunks = true;
@@ -206,6 +233,29 @@ public final class HytaleTestClient implements AutoCloseable {
         return universe == null ? null : universe.getPlayerByUsername(username, NameMatching.EXACT);
     }
 
+    /** Sends chat as this player. A message starting with {@code /} runs a command. */
+    public void chat(String message) throws Exception {
+        send(new ChatMessage(message));
+    }
+
+    /**
+     * Grants permission nodes to this player. Without this, commands are refused with
+     * {@code server.commands.parsing.error.noPermissionForCommand} — a freshly connected
+     * player has no permissions at all.
+     */
+    public HytaleTestClient grantPermissions(String... nodes) {
+        var module = com.hypixel.hytale.server.core.permissions.PermissionsModule.get();
+        if (module == null) {
+            throw new IllegalStateException("PermissionsModule is not loaded");
+        }
+        var provider = module.getFirstPermissionProvider();
+        if (provider == null) {
+            throw new IllegalStateException("no PermissionProvider is registered");
+        }
+        provider.addUserPermissions(uuid, new java.util.HashSet<>(java.util.Arrays.asList(nodes)));
+        return this;
+    }
+
     public String username() {
         return username;
     }
@@ -237,11 +287,86 @@ public final class HytaleTestClient implements AutoCloseable {
         }
     }
 
+    /** Names of every packet the server has sent, in order. */
+    public java.util.List<String> inboundPacketNames() {
+        return java.util.List.copyOf(inbound);
+    }
+
+    /** Text of every {@code ServerMessage} the server has sent, including command replies. */
+    public java.util.List<String> serverMessages() {
+        return java.util.List.copyOf(messages);
+    }
+
+    /** Flattens a server message into its translation ids and literal text. */
+    private static String render(com.hypixel.hytale.protocol.FormattedMessage message) {
+        if (message == null) {
+            return "";
+        }
+        StringBuilder sb = new StringBuilder();
+        if (message.messageId != null) {
+            sb.append(message.messageId);
+        }
+        if (message.rawText != null) {
+            sb.append(message.rawText);
+        }
+        if (message.children != null) {
+            for (com.hypixel.hytale.protocol.FormattedMessage child : message.children) {
+                sb.append(render(child));
+            }
+        }
+        return sb.toString();
+    }
+
+    private final java.util.List<String> inbound = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    private final java.util.List<String> messages = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
     @io.netty.channel.ChannelHandler.Sharable
     private static final class Discard extends ChannelInboundHandlerAdapter {
         @Override
         public void channelRead(ChannelHandlerContext ctx, Object msg) {
             io.netty.util.ReferenceCountUtil.release(msg);
+        }
+    }
+
+    private final class Recorder extends ChannelInboundHandlerAdapter {
+        private final ByteBuf acc = Unpooled.buffer();
+
+        @Override
+        public void channelRead(ChannelHandlerContext ctx, Object msg) {
+            if (!(msg instanceof ByteBuf in)) {
+                io.netty.util.ReferenceCountUtil.release(msg);
+                return;
+            }
+            acc.writeBytes(in);
+            in.release();
+            while (acc.readableBytes() >= 8) {
+                acc.markReaderIndex();
+                int len = acc.readIntLE();
+                int id = acc.readIntLE();
+                if (len < 0 || acc.readableBytes() < len) {
+                    acc.resetReaderIndex();
+                    break;
+                }
+                int payloadStart = acc.readerIndex();
+                PacketRegistry.PacketInfo info = PacketRegistry.getToClientPacketById(id);
+                inbound.add(info == null ? "<id " + id + ">" : info.name());
+                if (info != null
+                        && id == com.hypixel.hytale.protocol.packets.interface_.ServerMessage.PACKET_ID) {
+                    try {
+                        Packet decoded = PacketIO.readFramedPacketWithInfo(
+                            acc.slice(payloadStart, len), len,
+                            UnpooledByteBufAllocator.DEFAULT, info, PacketStatsRecorder.NOOP);
+                        var serverMessage =
+                            (com.hypixel.hytale.protocol.packets.interface_.ServerMessage) decoded;
+                        messages.add(render(serverMessage.message));
+                    } catch (Throwable t) {
+                        messages.add("<undecodable ServerMessage: " + t + ">");
+                    }
+                }
+                acc.readerIndex(payloadStart);
+                acc.skipBytes(len);
+            }
+            acc.discardReadBytes();
         }
     }
 }

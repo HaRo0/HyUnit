@@ -89,6 +89,7 @@ public final class HytaleServerHarness {
             "--auth-mode=insecure",
             "--assets=" + assets,
             "--bind=127.0.0.1:" + serverPort(),
+            "--allow-op",
             "--disable-sentry",
             "--disable-file-watcher",
         };
