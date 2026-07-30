@@ -28,6 +28,7 @@ test {
     jvmArgs '-Djdk.attach.allowAttachSelf=true',
             '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager',
             '-XX:+EnableDynamicAgentLoading'
+    systemProperty 'hyunit.autoInstallAgent', 'true'
     systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
     maxParallelForks = 1
     testLogging {

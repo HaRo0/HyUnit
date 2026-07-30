@@ -1,18 +1,22 @@
 package net.haro0.hytale.hyunit.test;
 
+import net.haro0.hytale.hyunit.testkit.TestServer;
+import net.haro0.hytale.hyunit.testkit.TestWorld;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
 import org.junit.jupiter.api.extension.ExtensionContext.Store;
+import org.junit.jupiter.api.extension.ParameterContext;
+import org.junit.jupiter.api.extension.ParameterResolver;
 
 /**
- * JUnit 5 extension that boots the in-process Hytale server once per JVM and shuts
- * it down at the end of the test session.
+ * Boots the in-process Hytale server once per JVM and injects {@link TestServer} and
+ * {@link TestWorld} into test methods and constructors.
  *
- * <p>The boot result is stored as a {@link Store.CloseableResource} on the root
- * context, so {@link HytaleServerHarness#shutdown()} runs after all tests complete.
+ * <p>Players are created explicitly with {@link TestServer#join(String)} rather than injected,
+ * because a simulated player needs a username the framework cannot infer.
  */
-public final class HytaleServerExtension implements BeforeAllCallback {
+public final class HytaleServerExtension implements BeforeAllCallback, ParameterResolver {
 
     private static final Namespace NAMESPACE = Namespace.create(HytaleServerExtension.class);
 
@@ -20,8 +24,20 @@ public final class HytaleServerExtension implements BeforeAllCallback {
     public void beforeAll(ExtensionContext context) {
         Store store = context.getRoot().getStore(NAMESPACE);
         store.getOrComputeIfAbsent("server", key -> {
-            HytaleServerHarness.boot();
-            return (Store.CloseableResource) HytaleServerHarness::shutdown;
+            TestServer.boot();
+            return (Store.CloseableResource) TestServer::shutdown;
         });
+    }
+
+    @Override
+    public boolean supportsParameter(ParameterContext parameter, ExtensionContext context) {
+        Class<?> type = parameter.getParameter().getType();
+        return type == TestServer.class || type == TestWorld.class;
+    }
+
+    @Override
+    public Object resolveParameter(ParameterContext parameter, ExtensionContext context) {
+        TestServer server = TestServer.boot();
+        return parameter.getParameter().getType() == TestServer.class ? server : server.world();
     }
 }

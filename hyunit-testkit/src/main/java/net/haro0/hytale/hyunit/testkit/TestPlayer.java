@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.test;
+package net.haro0.hytale.hyunit.testkit;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.PacketRegistry;
@@ -51,7 +51,7 @@ import java.util.concurrent.TimeUnit;
  * <p>Everything needed is on the Hytale server jar: it bundles Netty's QUIC codec,
  * BoringSSL and the platform natives, so there is no extra dependency.
  */
-public final class HytaleTestClient implements AutoCloseable {
+public final class TestPlayer implements AutoCloseable {
 
     /**
      * The server rejects any {@code Connect} whose CRC does not match this. The value is
@@ -67,7 +67,7 @@ public final class HytaleTestClient implements AutoCloseable {
     private final QuicChannel quicChannel;
     private QuicStreamChannel gameStream;
 
-    private HytaleTestClient(String username, UUID uuid, NioEventLoopGroup group,
+    private TestPlayer(String username, UUID uuid, NioEventLoopGroup group,
                              Channel udpChannel, QuicChannel quicChannel) {
         this.username = username;
         this.uuid = uuid;
@@ -81,8 +81,8 @@ public final class HytaleTestClient implements AutoCloseable {
      *
      * @throws AssertionError if the login does not complete within {@code timeoutMillis}
      */
-    public static HytaleTestClient join(String username, long timeoutMillis) throws Exception {
-        HytaleTestClient client = connect(username);
+    public static TestPlayer join(String username, long timeoutMillis) throws Exception {
+        TestPlayer client = connect(username);
         try {
             client.login();
             client.awaitJoined(timeoutMillis);
@@ -93,11 +93,11 @@ public final class HytaleTestClient implements AutoCloseable {
         }
     }
 
-    public static HytaleTestClient join(String username) throws Exception {
+    public static TestPlayer join(String username) throws Exception {
         return join(username, 60_000);
     }
 
-    private static HytaleTestClient connect(String username) throws Exception {
+    private static TestPlayer connect(String username) throws Exception {
         Quic.ensureAvailability();
 
         SelfSignedCertificate cert = new SelfSignedCertificate("hyunit-" + username);
@@ -132,11 +132,11 @@ public final class HytaleTestClient implements AutoCloseable {
                     ch.pipeline().addLast(new Discard());
                 }
             })
-            .remoteAddress(new InetSocketAddress("127.0.0.1", HytaleServerHarness.serverPort()))
+            .remoteAddress(new InetSocketAddress("127.0.0.1", TestServer.port()))
             .connect().get(20, TimeUnit.SECONDS);
 
-        HytaleTestClient client =
-            new HytaleTestClient(username, UUID.randomUUID(), group, udp, quic);
+        TestPlayer client =
+            new TestPlayer(username, UUID.randomUUID(), group, udp, quic);
         client.gameStream = quic
             .createStream(QuicStreamType.BIDIRECTIONAL, client.new Recorder())
             .sync().getNow();
@@ -184,8 +184,9 @@ public final class HytaleTestClient implements AutoCloseable {
      */
     private void awaitJoined(long timeoutMillis) throws InterruptedException {
         long deadline = System.nanoTime() + timeoutMillis * 1_000_000L;
-        World world = HytaleServerHarness.defaultWorld();
-        WorldTicker ticker = world == null ? null : HytaleServerHarness.ticker(world);
+        TestWorld testWorld = TestServer.get().world();
+        World world = testWorld.raw();
+        WorldTicker ticker = testWorld.ticker();
         long lastTick = world == null ? 0 : world.getTick();
         long lastProgressNanos = System.nanoTime();
 
@@ -243,7 +244,7 @@ public final class HytaleTestClient implements AutoCloseable {
      * {@code server.commands.parsing.error.noPermissionForCommand} — a freshly connected
      * player has no permissions at all.
      */
-    public HytaleTestClient grantPermissions(String... nodes) {
+    public TestPlayer grantPermissions(String... nodes) {
         var module = com.hypixel.hytale.server.core.permissions.PermissionsModule.get();
         if (module == null) {
             throw new IllegalStateException("PermissionsModule is not loaded");
