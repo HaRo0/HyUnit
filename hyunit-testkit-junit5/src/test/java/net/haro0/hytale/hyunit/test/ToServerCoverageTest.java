@@ -18,6 +18,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * Derives protocol coverage from {@code PacketRegistry} rather than a hand-kept list, so a Hytale
  * update that changes the packet set fails here and nowhere else.
+ *
+ * <p>The surface is complete, so coverage is asserted as an equality rather than as a rising
+ * floor: a Hytale update that adds a to-server packet fails here until a typed send for it exists.
  */
 class ToServerCoverageTest {
 
@@ -28,12 +31,6 @@ class ToServerCoverageTest {
      */
     private static final int TO_SERVER_PACKETS = 123;
 
-    /**
-     * How many of those the testkit has a typed send for. A floor, raised deliberately as steps
-     * land; it may never fall, and it is never asserted as an equality until the surface is
-     * complete.
-     */
-    private static final int COVERED_FLOOR = 103;
 
     @Test
     void theServerAcceptsExactlyTheKnownPacketSet() {
@@ -43,7 +40,7 @@ class ToServerCoverageTest {
     }
 
     @Test
-    void everyCoveredPacketIsReachableThroughATypedSend() {
+    void everyPacketTheServerAcceptsIsReachableThroughATypedSend() {
         Set<String> covered = new TreeSet<>();
         Set<Class<? extends Packet>> known = toServerPackets();
 
@@ -69,9 +66,19 @@ class ToServerCoverageTest {
             }
         }
 
-        assertTrue(covered.size() >= COVERED_FLOOR,
-            "Typed sends cover " + covered.size() + " to-server packets, below the floor of "
-                + COVERED_FLOOR + ". Coverage may only rise. Covered: " + covered);
+        Set<String> missing = new TreeSet<>();
+        for (Class<? extends Packet> packet : known) {
+            if (!covered.contains(packet.getName())) {
+                missing.add(packet.getName());
+            }
+        }
+
+        assertTrue(missing.isEmpty(),
+            "The surface is complete, so every packet the server accepts must stay reachable"
+                + " through a typed send. These are not: " + missing);
+        assertEquals(TO_SERVER_PACKETS, covered.size(),
+            "Typed sends cover " + covered.size() + " packets but the server accepts "
+                + TO_SERVER_PACKETS + ". Covered: " + covered);
     }
 
     @SuppressWarnings("unchecked")

@@ -67,6 +67,28 @@ import com.hypixel.hytale.protocol.packets.world.SetPaused;
 import com.hypixel.hytale.protocol.packets.setup.RequestAssets;
 import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
+import com.hypixel.hytale.protocol.Color;
+import com.hypixel.hytale.protocol.HostAddress;
+import com.hypixel.hytale.protocol.InstantData;
+import com.hypixel.hytale.protocol.packets.auth.AuthToken;
+import com.hypixel.hytale.protocol.packets.auth.PasswordResponse;
+import com.hypixel.hytale.protocol.packets.camera.RequestFlyCameraMode;
+import com.hypixel.hytale.protocol.packets.connection.ClientDisconnect;
+import com.hypixel.hytale.protocol.packets.connection.ClientDisconnectReason;
+import com.hypixel.hytale.protocol.packets.connection.DisconnectType;
+import com.hypixel.hytale.protocol.packets.machinima.RequestMachinimaActorModel;
+import com.hypixel.hytale.protocol.packets.machinima.SceneUpdateType;
+import com.hypixel.hytale.protocol.packets.machinima.UpdateMachinimaScene;
+import com.hypixel.hytale.protocol.packets.serveraccess.Access;
+import com.hypixel.hytale.protocol.packets.serveraccess.SetServerAccess;
+import com.hypixel.hytale.protocol.packets.serveraccess.UpdateServerAccess;
+import com.hypixel.hytale.protocol.packets.stream.StreamOpen;
+import com.hypixel.hytale.protocol.packets.stream.StreamType;
+import com.hypixel.hytale.protocol.packets.voice.VoiceData;
+import com.hypixel.hytale.protocol.packets.worldmap.CreateUserMarker;
+import com.hypixel.hytale.protocol.packets.worldmap.TeleportToWorldMapMarker;
+import com.hypixel.hytale.protocol.packets.worldmap.TeleportToWorldMapPosition;
+import com.hypixel.hytale.protocol.packets.worldmap.UpdateWorldMapVisible;
 import com.hypixel.hytale.server.core.NameMatching;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
@@ -339,46 +361,240 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     private void login() throws Exception {
+        sendConnect();
+
+        // Sending ahead of the server's handler transitions is rejected as an unexpected packet.
+        awaitPacket(RequestInsecurePlayerOptions.class, 30_000);
+
+        sendPlayerOptions();
+
+        awaitPacket(ConnectAccept.class, 30_000);
+
+        requestAssets();
+        viewRadius(2);
+        setupFinalize();
+
+        // ClientReady is unexpected until the server has moved the player into the world, which
+        // takes longer when it is reusing an existing player's saved data.
+        awaitPacket(JoinWorld.class, 60_000);
+
+        clientReady(true, false);
+    }
+
+    /**
+     * Opens a connection with this build's protocol CRC, the client version the testkit claims,
+     * and the sentinel identity token that marks the connection as simulated so a server running
+     * in authenticated mode still accepts the development login.
+     *
+     * <p>Only meaningful as the first packet on a fresh stream. The login sends this itself; call
+     * it directly only when driving the staged handshake by hand, in which case the server's
+     * {@code RequestInsecurePlayerOptions} must be awaited before the next step.
+     *
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(Connect.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer sendConnect() throws Exception {
         Connect connect = new Connect();
         connect.protocolCrc = PROTOCOL_CRC;
         connect.protocolBuildNumber = 100;
         connect.clientVersion = "0.5.7";
         connect.clientType = ClientType.Game;
         connect.language = "en_US";
-        // Marks this as a simulated player, so the development login is accepted even when the
-        // server runs in authenticated mode for a real client. Ignored in insecure mode.
         connect.identityToken = BotConnections.SENTINEL;
         send(connect);
+        return this;
+    }
 
-        // Sending ahead of the server's handler transitions is rejected as an unexpected packet.
-        awaitPacket(RequestInsecurePlayerOptions.class, 30_000);
-
+    /**
+     * Claims this player's identity, which is what the insecure login answers
+     * {@code RequestInsecurePlayerOptions} with. Sends the uuid, username and skin the player was
+     * constructed with, so {@link #skin(PlayerSkin)} has to have run before this.
+     *
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(InsecurePlayerOptions.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer sendPlayerOptions() throws Exception {
         InsecurePlayerOptions options = new InsecurePlayerOptions();
         options.uuid = uuid;
         options.username = username;
         options.skin = skin;
         send(options);
+        return this;
+    }
 
-        awaitPacket(ConnectAccept.class, 30_000);
+    /**
+     * Answers an authenticated server's challenge.
+     *
+     * <p>Unused by the simulated login, which identifies itself with a sentinel token instead.
+     * Both fields are credential-shaped and are masked out of packet dumps.
+     *
+     * @param accessToken the account's access token
+     * @param serverAuthorizationGrant the grant naming the server being joined
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(AuthToken.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer authToken(String accessToken, String serverAuthorizationGrant)
+            throws Exception {
+        AuthToken token = new AuthToken();
+        token.accessToken = accessToken;
+        token.serverAuthorizationGrant = serverAuthorizationGrant;
+        send(token);
+        return this;
+    }
 
-        RequestAssets requestAssets = new RequestAssets();
-        requestAssets.assets = new Asset[0];
-        send(requestAssets);
+    /**
+     * Answers a password-protected server's prompt with an already-hashed password. The wire
+     * carries the hash rather than the password, and nothing observed says which algorithm
+     * produces it.
+     *
+     * @param hash the hashed password
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(PasswordResponse.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer passwordResponse(byte[] hash) throws Exception {
+        PasswordResponse response = new PasswordResponse();
+        response.hash = hash;
+        send(response);
+        return this;
+    }
 
-        ViewRadius viewRadius = new ViewRadius();
-        viewRadius.value = 2;
-        send(viewRadius);
+    /**
+     * Asks the server for the assets the client does not already have. The login sends an empty
+     * request, since a simulated player renders nothing and needs no asset payload.
+     *
+     * @param assets the assets wanted, none for an empty request
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(RequestAssets.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer requestAssets(Asset... assets) throws Exception {
+        RequestAssets request = new RequestAssets();
+        request.assets = assets;
+        send(request);
+        return this;
+    }
 
+    /**
+     * Reports how much world around it the client wants streamed. A simulated player logs in with
+     * a deliberately small radius, because chunk payloads are the bulk of what a join transfers
+     * and nothing asserts on them.
+     *
+     * @param value the radius the client reports, in whatever unit the server reads it as
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ViewRadius.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer viewRadius(int value) throws Exception {
+        ViewRadius radius = new ViewRadius();
+        radius.value = value;
+        send(radius);
+        return this;
+    }
+
+    /**
+     * Closes the setup stage, after which the server moves the player towards a world. Carries no
+     * fields.
+     *
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SetupFinalize.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer setupFinalize() throws Exception {
         send(new SetupFinalize());
+        return this;
+    }
 
-        // ClientReady is unexpected until the server has moved the player into the world, which
-        // takes longer when it is reusing an existing player's saved data.
-        awaitPacket(JoinWorld.class, 60_000);
+    /**
+     * Answers the server's keepalive. {@link TestPlayer} replies to pings on its own, so this is
+     * only needed by a test that drives the keepalive by hand.
+     *
+     * @param id the ping's id, echoed back
+     * @param time the ping's timestamp, echoed back
+     * @param type what prompted the reply
+     * @param packetQueueSize how many packets the client reports still queued
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(Pong.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer pong(int id, InstantData time, PongType type, int packetQueueSize)
+            throws Exception {
+        Pong pong = new Pong();
+        pong.id = id;
+        pong.time = time;
+        pong.type = type;
+        pong.packetQueueSize = (short) packetQueueSize;
+        send(pong);
+        return this;
+    }
 
-        ClientReady ready = new ClientReady();
-        ready.readyForChunks = true;
-        ready.readyForGameplay = false;
-        send(ready);
+    /**
+     * Tells the server the client is leaving, and why.
+     *
+     * <p>Sends the packet and nothing else — the QUIC connection stays open until {@link #close()}
+     * tears it down, so a test can assert on what the server does with the notice.
+     *
+     * @param reason why the client is going
+     * @param type how it is going
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ClientDisconnect.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer sendDisconnect(ClientDisconnectReason reason, DisconnectType type)
+            throws Exception {
+        ClientDisconnect disconnect = new ClientDisconnect();
+        disconnect.reason = reason;
+        disconnect.type = type;
+        send(disconnect);
+        return this;
+    }
+
+    /**
+     * Sets who may join the server, optionally behind a password.
+     *
+     * @param access the access level to apply
+     * @param password the password to require, or null for none
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SetServerAccess.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer setServerAccess(Access access, String password) throws Exception {
+        SetServerAccess set = new SetServerAccess();
+        set.access = access;
+        set.password = password;
+        send(set);
+        return this;
+    }
+
+    /**
+     * Revises the server's access level and the hosts it names.
+     *
+     * @param access the access level to apply
+     * @param hosts the hosts the level applies to
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(UpdateServerAccess.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer updateServerAccess(Access access, HostAddress... hosts) throws Exception {
+        UpdateServerAccess update = new UpdateServerAccess();
+        update.access = access;
+        update.hosts = hosts;
+        send(update);
+        return this;
     }
 
     /**
@@ -1630,6 +1846,194 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /**
+     * Drops a marker on the world map.
+     *
+     * <p>The position is the map's two horizontal axes; the map carries no height, which is why
+     * there is no y here and why {@link #removeMapMarker} deletes by id rather than by position.
+     *
+     * @param x map x
+     * @param z map z
+     * @param name the marker's label
+     * @param markerImage the icon to draw it with
+     * @param tintColor the icon's tint, or null for the default
+     * @param shared whether other players see it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(CreateUserMarker.class)
+    @Uncalibrated(area = "worldmap")
+    public TestPlayer createMapMarker(float x, float z, String name, String markerImage,
+                                      Color tintColor, boolean shared) throws Exception {
+        CreateUserMarker marker = new CreateUserMarker();
+        marker.x = x;
+        marker.z = z;
+        marker.name = name;
+        marker.markerImage = markerImage;
+        marker.tintColor = tintColor;
+        marker.shared = shared;
+        send(marker);
+        return this;
+    }
+
+    /**
+     * Asks to be teleported to one of the map's markers. The server decides whether the player may.
+     *
+     * @param markerId the marker to travel to
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(TeleportToWorldMapMarker.class)
+    @Uncalibrated(area = "worldmap")
+    public TestPlayer teleportToMapMarker(String markerId) throws Exception {
+        TeleportToWorldMapMarker teleport = new TeleportToWorldMapMarker();
+        teleport.id = markerId;
+        send(teleport);
+        return this;
+    }
+
+    /**
+     * Asks to be teleported to a point on the map, which the server resolves to a height itself.
+     *
+     * @param x map x
+     * @param y map y, which is the horizontal axis this class calls z elsewhere
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(TeleportToWorldMapPosition.class)
+    @Uncalibrated(area = "worldmap")
+    public TestPlayer teleportToMapPosition(int x, int y) throws Exception {
+        TeleportToWorldMapPosition teleport = new TeleportToWorldMapPosition();
+        teleport.x = x;
+        teleport.y = y;
+        send(teleport);
+        return this;
+    }
+
+    /**
+     * Reports whether the client is showing the world map, which is how the server knows to keep
+     * its map data current.
+     *
+     * @param visible whether the map is on screen
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(UpdateWorldMapVisible.class)
+    @Uncalibrated(area = "worldmap")
+    public TestPlayer worldMapVisible(boolean visible) throws Exception {
+        UpdateWorldMapVisible update = new UpdateWorldMapVisible();
+        update.visible = visible;
+        send(update);
+        return this;
+    }
+
+    /**
+     * Asks for the model an actor in a machinima scene is played by.
+     *
+     * @param modelId the model wanted
+     * @param sceneName the scene the actor belongs to
+     * @param actorName the actor within it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(RequestMachinimaActorModel.class)
+    @Uncalibrated(area = "media")
+    public TestPlayer requestMachinimaActorModel(String modelId, String sceneName, String actorName)
+            throws Exception {
+        RequestMachinimaActorModel request = new RequestMachinimaActorModel();
+        request.modelId = modelId;
+        request.sceneName = sceneName;
+        request.actorName = actorName;
+        send(request);
+        return this;
+    }
+
+    /**
+     * Reports an edit to a machinima scene.
+     *
+     * <p>The scene itself travels as an opaque blob whose encoding nothing observed describes, so
+     * it is passed through rather than modelled.
+     *
+     * @param player the player the edit is attributed to
+     * @param sceneName the scene being edited
+     * @param frame the frame the edit sits on
+     * @param updateType what kind of edit it is
+     * @param scene the encoded scene
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(UpdateMachinimaScene.class)
+    @Uncalibrated(area = "media")
+    public TestPlayer updateMachinimaScene(String player, String sceneName, float frame,
+                                           SceneUpdateType updateType, byte[] scene)
+            throws Exception {
+        UpdateMachinimaScene update = new UpdateMachinimaScene();
+        update.player = player;
+        update.sceneName = sceneName;
+        update.frame = frame;
+        update.updateType = updateType;
+        update.scene = scene;
+        send(update);
+        return this;
+    }
+
+    /**
+     * Sends a frame of encoded voice chat.
+     *
+     * <p>The payload is Opus, and the sequence number and timestamp are the client's own — nothing
+     * observed says at what cadence a client emits these or how it numbers them, so a test that
+     * sends one frame is not sending what a talking player sends.
+     *
+     * @param sequenceNumber the frame's position in the stream
+     * @param timestamp the client's timestamp for it
+     * @param opusData the encoded audio
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(VoiceData.class)
+    @Uncalibrated(area = "media")
+    public TestPlayer voiceData(int sequenceNumber, int timestamp, byte[] opusData)
+            throws Exception {
+        VoiceData voice = new VoiceData();
+        voice.sequenceNumber = (short) sequenceNumber;
+        voice.timestamp = timestamp;
+        voice.opusData = opusData;
+        send(voice);
+        return this;
+    }
+
+    /**
+     * Opens an auxiliary stream of the given kind.
+     *
+     * @param type which kind of stream
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(StreamOpen.class)
+    @Uncalibrated(area = "media")
+    public TestPlayer openStream(StreamType type) throws Exception {
+        StreamOpen open = new StreamOpen();
+        open.type = type;
+        send(open);
+        return this;
+    }
+
+    /**
+     * Asks to enter or leave the detached fly camera, which the server grants or refuses.
+     *
+     * @param entering true to ask for the camera, false to give it up
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(RequestFlyCameraMode.class)
+    @Uncalibrated(area = "media")
+    public TestPlayer requestFlyCameraMode(boolean entering) throws Exception {
+        RequestFlyCameraMode request = new RequestFlyCameraMode();
+        request.entering = entering;
+        send(request);
+        return this;
+    }
+
+    /**
      * The asset editor's to-server surface, sent as this player.
      *
      * @return this player's asset editor facade
@@ -1742,12 +2146,7 @@ public final class TestPlayer implements AutoCloseable {
      */
     private void replyToPing(Ping ping) {
         try {
-            Pong pong = new Pong();
-            pong.id = ping.id;
-            pong.time = ping.time;
-            pong.type = PongType.Tick;
-            pong.packetQueueSize = 0;
-            send(pong);
+            pong(ping.id, ping.time, PongType.Tick, 0);
         } catch (Exception ignored) {
             // A failed pong is not worth failing a test over; the connection will show it.
         }
