@@ -1,5 +1,7 @@
 package net.haro0.hytale.hyunit.test;
 
+import com.hypixel.hytale.plugin.early.ClassTransformer;
+import net.haro0.hytale.hyunit.transformer.AuthModeTransformer;
 import net.haro0.hytale.hyunit.transformer.WorldTransformer;
 
 import java.lang.instrument.ClassFileTransformer;
@@ -14,7 +16,10 @@ import java.security.ProtectionDomain;
  */
 public final class HyUnitAgentTransformer implements ClassFileTransformer {
 
-    private final WorldTransformer delegate = new WorldTransformer();
+    private final ClassTransformer[] delegates = {
+        new WorldTransformer(),
+        new AuthModeTransformer(),
+    };
 
     @Override
     public byte[] transform(ClassLoader loader, String internalName, Class<?> classBeingRedefined,
@@ -23,8 +28,15 @@ public final class HyUnitAgentTransformer implements ClassFileTransformer {
             return null;
         }
         try {
-            // WorldTransformer keys on the slashed internal name; returns null when unchanged.
-            return delegate.transform(internalName.replace('/', '.'), internalName, classfileBuffer);
+            // The transformers key on the slashed internal name and return null when unchanged.
+            String name = internalName.replace('/', '.');
+            for (ClassTransformer delegate : delegates) {
+                byte[] transformed = delegate.transform(name, internalName, classfileBuffer);
+                if (transformed != null) {
+                    return transformed;
+                }
+            }
+            return null;
         } catch (Throwable t) {
             // A throwing ClassFileTransformer is silently ignored by the JVM (the class loads
             // untransformed), which is hard to diagnose — so surface it loudly.

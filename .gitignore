@@ -41,3 +41,5 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+### Hytale shared source (clone for debugging, not part of the build)
+hytale-sources/

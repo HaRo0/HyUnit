@@ -99,6 +99,22 @@ public final class TestServer {
         return boot();
     }
 
+    /**
+     * The auth mode the server boots with, from {@code hyunit.authMode}, defaulting to
+     * {@code insecure}.
+     *
+     * <p>Set it to {@code authenticated} when a real client needs to join: a retail client refuses
+     * a server in {@code insecure} mode. Simulated players still connect, because
+     * {@link net.haro0.hytale.hyunit.auth.BotConnections} admits connections that present its
+     * sentinel as a development login.
+     *
+     * @return the value for {@code --auth-mode}
+     */
+    public static String authMode() {
+        String mode = System.getProperty("hyunit.authMode");
+        return mode == null || mode.isBlank() ? "insecure" : mode;
+    }
+
     private static String[] buildArgs() {
         String assets = System.getProperty("hyunit.assets");
         if (assets == null || assets.isBlank()) {
@@ -109,7 +125,7 @@ public final class TestServer {
         return new String[] {
             // Insecure rather than offline: offline restricts connections to a singleplayer
             // world owner, which caps the server at one player and rejects simulated ones.
-            "--auth-mode=insecure",
+            "--auth-mode=" + authMode(),
             "--assets=" + assets,
             "--bind=127.0.0.1:" + port(),
             "--allow-op",

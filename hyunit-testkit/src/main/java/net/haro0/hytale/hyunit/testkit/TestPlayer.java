@@ -41,6 +41,7 @@ import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
+import net.haro0.hytale.hyunit.auth.BotConnections;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -190,6 +191,9 @@ public final class TestPlayer implements AutoCloseable {
         connect.clientVersion = "0.5.7";
         connect.clientType = ClientType.Game;
         connect.language = "en_US";
+        // Marks this as a simulated player, so the development login is accepted even when the
+        // server runs in authenticated mode for a real client. Ignored in insecure mode.
+        connect.identityToken = BotConnections.SENTINEL;
         send(connect);
 
         InsecurePlayerOptions options = new InsecurePlayerOptions();
