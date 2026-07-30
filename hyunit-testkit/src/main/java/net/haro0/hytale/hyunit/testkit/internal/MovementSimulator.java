@@ -6,6 +6,9 @@ import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.Vector3d;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * Turns intended motion into the movement packets a real client sends.
  *
@@ -146,8 +149,8 @@ public final class MovementSimulator {
      *
      * @return the steps of the arc, the last of which is back at ground level and standing
      */
-    public static java.util.List<JumpStep> jumpArc() {
-        java.util.List<JumpStep> steps = new java.util.ArrayList<>();
+    public static List<JumpStep> jumpArc() {
+        List<JumpStep> steps = new ArrayList<>();
         for (int i = 1; ; i++) {
             double elapsed = i * STEP_SECONDS;
             double height = JUMP_SPEED * elapsed - 0.5 * GRAVITY * elapsed * elapsed;
@@ -158,7 +161,7 @@ public final class MovementSimulator {
             steps.add(new JumpStep(height, rising ? jumping() : falling()));
         }
         steps.add(new JumpStep(0.0, standing()));
-        return java.util.List.copyOf(steps);
+        return List.copyOf(steps);
     }
 
     /**

@@ -1,11 +1,19 @@
 package net.haro0.hytale.hyunit.test;
 
+import com.hypixel.hytale.server.core.universe.PlayerRef;
 import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import org.joml.Vector3d;
 
+import java.io.FileDescriptor;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * Boots a server with simulated players connected and holds it open, so a spawn can be inspected
@@ -17,7 +25,7 @@ import java.util.List;
  */
 public final class ManualBotServer {
 
-    private static java.io.PrintStream OUT = System.out;
+    private static PrintStream OUT = System.out;
 
     private ManualBotServer() {
     }
@@ -40,10 +48,9 @@ public final class ManualBotServer {
             return TestServer.boot();
         }
 
-        java.io.PrintStream realOut = System.out;
-        java.io.PrintStream realErr = System.err;
-        java.io.PrintStream sink =
-            new java.io.PrintStream(java.io.OutputStream.nullOutputStream(), false);
+        PrintStream realOut = System.out;
+        PrintStream realErr = System.err;
+        PrintStream sink = new PrintStream(OutputStream.nullOutputStream(), false);
         try {
             System.setOut(sink);
             System.setErr(sink);
@@ -64,8 +71,7 @@ public final class ManualBotServer {
     public static void main(String[] args) throws Exception {
         // Not System.out: the server's logger replaces it during boot, and it does not auto-flush
         // when the output is a pipe rather than a console.
-        OUT = new java.io.PrintStream(
-            new java.io.FileOutputStream(java.io.FileDescriptor.out), true);
+        OUT = new PrintStream(new FileOutputStream(FileDescriptor.out), true);
 
         TestServer server = bootQuietly();
 
@@ -81,7 +87,7 @@ public final class ManualBotServer {
             // A fixed uuid only makes sense for a single bot; the rest get their own so the server
             // does not see one player connecting twice.
             TestPlayer bot = botCount == 1 && botUuid != null
-                ? TestPlayer.join(name, java.util.UUID.fromString(botUuid))
+                ? TestPlayer.join(name, UUID.fromString(botUuid))
                 : TestPlayer.join(name);
             bots.add(bot);
         }
@@ -103,7 +109,7 @@ public final class ManualBotServer {
         OUT.println("=================================================================");
         OUT.println();
 
-        java.util.Set<String> botNames = new java.util.HashSet<>();
+        Set<String> botNames = new HashSet<>();
         for (TestPlayer bot : bots) {
             botNames.add(bot.username());
         }
@@ -144,8 +150,8 @@ public final class ManualBotServer {
      *
      * @return that player's username, or null if none joined before the timeout
      */
-    private static String awaitVisitor(TestServer server, java.util.Set<String> botNames,
-                                       int seconds) throws Exception {
+    private static String awaitVisitor(TestServer server, Set<String> botNames, int seconds)
+            throws Exception {
 
         long start = System.nanoTime();
         long deadline = start + seconds * 1_000_000_000L;
@@ -160,9 +166,9 @@ public final class ManualBotServer {
 
         while (System.nanoTime() < deadline) {
 
-            java.util.List<String> present = new ArrayList<>();
+            List<String> present = new ArrayList<>();
 
-            for (com.hypixel.hytale.server.core.universe.PlayerRef player : server.universe().getPlayers()) {
+            for (PlayerRef player : server.universe().getPlayers()) {
 
                 String name = player.getUsername();
                 present.add(name == null ? "<null>" : name);

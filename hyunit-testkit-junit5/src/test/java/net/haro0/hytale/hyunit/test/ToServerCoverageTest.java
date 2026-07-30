@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.TreeSet;
@@ -83,7 +84,7 @@ class ToServerCoverageTest {
 
     @SuppressWarnings("unchecked")
     private static Set<Class<? extends Packet>> toServerPackets() {
-        Set<Class<? extends Packet>> types = new java.util.LinkedHashSet<>();
+        Set<Class<? extends Packet>> types = new LinkedHashSet<>();
         List<PacketRegistry.PacketInfo> all = List.copyOf(PacketRegistry.all().values());
         for (PacketRegistry.PacketInfo info : all) {
             if (ToServerPacket.class.isAssignableFrom(info.type())) {

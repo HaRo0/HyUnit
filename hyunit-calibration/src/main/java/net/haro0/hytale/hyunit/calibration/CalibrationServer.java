@@ -2,6 +2,8 @@ package net.haro0.hytale.hyunit.calibration;
 
 import net.haro0.hytale.hyunit.testkit.TestServer;
 
+import java.io.File;
+
 /**
  * Boots a server with the calibration plugin loaded and holds it open, so a real client can join
  * and drive the recording with {@code /calibrate}.
@@ -25,7 +27,7 @@ public final class CalibrationServer {
         CalibrationTool.bootQuietly();
 
         CalibrationReport.announce("server listening on 127.0.0.1:" + TestServer.port());
-        CalibrationReport.announce("working directory: " + new java.io.File(".").getCanonicalPath());
+        CalibrationReport.announce("working directory: " + new File(".").getCanonicalPath());
         CalibrationReport.announce("join, then run: /calibrate movement");
         CalibrationReport.announce("holding for " + holdSeconds + "s.");
 

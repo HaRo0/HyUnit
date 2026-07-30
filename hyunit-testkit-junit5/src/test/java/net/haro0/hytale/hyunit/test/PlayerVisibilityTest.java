@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.joml.Vector3d;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,8 +66,8 @@ class PlayerVisibilityTest extends HytaleServerTest {
             || uuidsAnnouncedTo(watcher).contains(other.uuid());
     }
 
-    private static java.util.List<java.util.UUID> uuidsAnnouncedTo(TestPlayer player) {
-        java.util.List<java.util.UUID> uuids = new java.util.ArrayList<>();
+    private static List<UUID> uuidsAnnouncedTo(TestPlayer player) {
+        List<UUID> uuids = new ArrayList<>();
         for (AddToServerPlayerList packet : player.receivedPackets(AddToServerPlayerList.class)) {
             if (packet.players == null) {
                 continue;
@@ -107,8 +110,8 @@ class PlayerVisibilityTest extends HytaleServerTest {
         }
     }
 
-    private static java.util.List<String> namesAnnouncedTo(TestPlayer player) {
-        java.util.List<String> names = new java.util.ArrayList<>();
+    private static List<String> namesAnnouncedTo(TestPlayer player) {
+        List<String> names = new ArrayList<>();
         for (AddToServerPlayerList packet : player.receivedPackets(AddToServerPlayerList.class)) {
             if (packet.players == null) {
                 continue;

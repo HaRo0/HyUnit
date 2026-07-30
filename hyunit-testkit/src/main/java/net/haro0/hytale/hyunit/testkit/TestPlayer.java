@@ -1,7 +1,12 @@
 package net.haro0.hytale.hyunit.testkit;
 
+import com.hypixel.hytale.component.Component;
+import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.protocol.Direction;
+import com.hypixel.hytale.protocol.FormattedMessage;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.PacketRegistry;
+import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.io.PacketIO;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.connection.ClientType;
@@ -13,6 +18,7 @@ import com.hypixel.hytale.protocol.packets.connection.RequestInsecurePlayerOptio
 import com.hypixel.hytale.protocol.packets.connection.Pong;
 import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.protocol.packets.interface_.ChatMessage;
+import com.hypixel.hytale.protocol.packets.interface_.ServerMessage;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.protocol.Asset;
@@ -92,10 +98,12 @@ import com.hypixel.hytale.protocol.packets.worldmap.UpdateWorldMapVisible;
 import com.hypixel.hytale.server.core.NameMatching;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
+import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
+import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.haro0.hytale.hyunit.auth.BotConnections;
 import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
 import net.haro0.hytale.hyunit.testkit.tools.AssetEditorTool;
@@ -107,6 +115,7 @@ import io.netty.buffer.Unpooled;
 import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandler;
+import io.netty.channel.ChannelHandler.Sharable;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.ChannelInitializer;
@@ -121,10 +130,17 @@ import io.netty.handler.codec.quic.QuicStreamChannel;
 import io.netty.handler.codec.quic.QuicStreamType;
 import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
 import io.netty.handler.ssl.util.SelfSignedCertificate;
+import io.netty.util.ReferenceCountUtil;
+import org.joml.Vector3d;
 
 import java.net.InetSocketAddress;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -666,7 +682,7 @@ public final class TestPlayer implements AutoCloseable {
                     send(inGame);
                     // A real client's first movement packet reports idle. Without one the player
                     // has no movement state, and other clients render it mid-stride.
-                    org.joml.Vector3d at = position();
+                    Vector3d at = position();
                     if (at != null) {
                         sendMovement(at.x, at.y, at.z, yaw, pitch, MovementSimulator.standing());
                     }
@@ -710,7 +726,7 @@ public final class TestPlayer implements AutoCloseable {
      * player has no permissions at all.
      */
     public TestPlayer grantPermissions(String... nodes) {
-        var module = com.hypixel.hytale.server.core.permissions.PermissionsModule.get();
+        var module = PermissionsModule.get();
         if (module == null) {
             throw new IllegalStateException("PermissionsModule is not loaded");
         }
@@ -718,7 +734,7 @@ public final class TestPlayer implements AutoCloseable {
         if (provider == null) {
             throw new IllegalStateException("no PermissionProvider is registered");
         }
-        provider.addUserPermissions(uuid, new java.util.HashSet<>(java.util.Arrays.asList(nodes)));
+        provider.addUserPermissions(uuid, new HashSet<>(Arrays.asList(nodes)));
         return this;
     }
 
@@ -737,10 +753,7 @@ public final class TestPlayer implements AutoCloseable {
      * @param type the component type to fetch
      * @return the component, or null if the player has no entity or no such component
      */
-    public <T extends com.hypixel.hytale.component.Component<
-            com.hypixel.hytale.server.core.universe.world.storage.EntityStore>> T component(
-                com.hypixel.hytale.component.ComponentType<
-                    com.hypixel.hytale.server.core.universe.world.storage.EntityStore, T> type) {
+    public <T extends Component<EntityStore>> T component(ComponentType<EntityStore, T> type) {
         return TestServer.get().world().call(() -> {
             PlayerRef ref = playerRef();
             if (ref == null) {
@@ -759,9 +772,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return a copy of the entity's position, or null if it has no entity yet
      */
-    public org.joml.Vector3d position() {
+    public Vector3d position() {
         TransformComponent transform = component(TransformComponent.getComponentType());
-        return transform == null ? null : new org.joml.Vector3d(transform.getPosition());
+        return transform == null ? null : new Vector3d(transform.getPosition());
     }
 
 
@@ -840,8 +853,8 @@ public final class TestPlayer implements AutoCloseable {
     @Sends(ClientMovement.class)
     @Uncalibrated(area = "movement")
     public TestPlayer walkTo(double x, double y, double z) throws Exception {
-        org.joml.Vector3d from = positionKnown
-            ? new org.joml.Vector3d(posX, posY, posZ) : position();
+        Vector3d from = positionKnown
+            ? new Vector3d(posX, posY, posZ) : position();
         double distance = from == null ? 0.0 : from.distance(x, y, z);
         return walkTo(x, y, z, MovementSimulator.stepsFor(distance));
     }
@@ -895,7 +908,7 @@ public final class TestPlayer implements AutoCloseable {
         if (positionKnown) {
             return;
         }
-        org.joml.Vector3d current = position();
+        Vector3d current = position();
         if (current == null) {
             throw new IllegalStateException("Cannot " + action + " before " + username
                 + " has a position");
@@ -1807,9 +1820,8 @@ public final class TestPlayer implements AutoCloseable {
     @Uncalibrated(area = "movement")
     public TestPlayer mountMoveTo(double x, double y, double z, float yawDegrees) throws Exception {
         MountMovement movement = new MountMovement();
-        movement.absolutePosition = new com.hypixel.hytale.protocol.Position(x, y, z);
-        movement.bodyOrientation = new com.hypixel.hytale.protocol.Direction(
-            (float) Math.toRadians(yawDegrees), 0f, 0f);
+        movement.absolutePosition = new Position(x, y, z);
+        movement.bodyOrientation = new Direction((float) Math.toRadians(yawDegrees), 0f, 0f);
         movement.movementStates = MovementSimulator.running();
         send(movement);
         return this;
@@ -2102,13 +2114,13 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /** Names of every packet the server has sent, in order. */
-    public java.util.List<String> inboundPacketNames() {
-        return java.util.List.copyOf(inbound);
+    public List<String> inboundPacketNames() {
+        return List.copyOf(inbound);
     }
 
     /** Text of every {@code ServerMessage} the server has sent, including command replies. */
-    public java.util.List<String> serverMessages() {
-        return java.util.List.copyOf(messages);
+    public List<String> serverMessages() {
+        return List.copyOf(messages);
     }
 
     /**
@@ -2119,8 +2131,8 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return decoded inbound packets
      */
-    public java.util.List<Packet> receivedPackets() {
-        return java.util.List.copyOf(decoded);
+    public List<Packet> receivedPackets() {
+        return List.copyOf(decoded);
     }
 
     /**
@@ -2130,8 +2142,8 @@ public final class TestPlayer implements AutoCloseable {
      * @param type packet class to filter by
      * @return matching packets, in order
      */
-    public <T extends Packet> java.util.List<T> receivedPackets(Class<T> type) {
-        java.util.List<T> matches = new java.util.ArrayList<>();
+    public <T extends Packet> List<T> receivedPackets(Class<T> type) {
+        List<T> matches = new ArrayList<>();
         for (Packet packet : receivedPackets()) {
             if (type.isInstance(packet)) {
                 matches.add(type.cast(packet));
@@ -2153,7 +2165,7 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /** Flattens a server message into its translation ids and literal text. */
-    private static String render(com.hypixel.hytale.protocol.FormattedMessage message) {
+    private static String render(FormattedMessage message) {
         if (message == null) {
             return "";
         }
@@ -2165,16 +2177,16 @@ public final class TestPlayer implements AutoCloseable {
             sb.append(message.rawText);
         }
         if (message.children != null) {
-            for (com.hypixel.hytale.protocol.FormattedMessage child : message.children) {
+            for (FormattedMessage child : message.children) {
                 sb.append(render(child));
             }
         }
         return sb.toString();
     }
 
-    private final java.util.List<String> inbound = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
-    private final java.util.List<String> messages = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
-    private final java.util.List<Packet> decoded = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    private final List<String> inbound = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> messages = Collections.synchronizedList(new ArrayList<>());
+    private final List<Packet> decoded = Collections.synchronizedList(new ArrayList<>());
 
     // Movement packets carry an absolute position, so the last one sent has to be remembered for
     // lookAt() to turn in place rather than teleport to the origin.
@@ -2190,11 +2202,11 @@ public final class TestPlayer implements AutoCloseable {
     private BuilderTool builderTools;
     private TriggerVolumeTool triggerVolumes;
 
-    @io.netty.channel.ChannelHandler.Sharable
+    @Sharable
     private static final class Discard extends ChannelInboundHandlerAdapter {
         @Override
         public void channelRead(ChannelHandlerContext ctx, Object msg) {
-            io.netty.util.ReferenceCountUtil.release(msg);
+            ReferenceCountUtil.release(msg);
         }
     }
 
@@ -2204,7 +2216,7 @@ public final class TestPlayer implements AutoCloseable {
         @Override
         public void channelRead(ChannelHandlerContext ctx, Object msg) {
             if (!(msg instanceof ByteBuf in)) {
-                io.netty.util.ReferenceCountUtil.release(msg);
+                ReferenceCountUtil.release(msg);
                 return;
             }
             acc.writeBytes(in);
@@ -2229,7 +2241,7 @@ public final class TestPlayer implements AutoCloseable {
                             acc.slice(payloadStart, len), len,
                             UnpooledByteBufAllocator.DEFAULT, info, PacketStatsRecorder.NOOP);
                         decoded.add(packet);
-                        if (packet instanceof com.hypixel.hytale.protocol.packets.interface_.ServerMessage message) {
+                        if (packet instanceof ServerMessage message) {
                             messages.add(render(message.message));
                         } else if (packet instanceof Ping ping) {
                             replyToPing(ping);
