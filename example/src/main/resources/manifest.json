@@ -1,0 +1,18 @@
+{
+    "Group": "Example",
+    "Name": "ExampleMod",
+    "Version": "1.0.0",
+    "Description": "A minimal Hytale mod used to demonstrate HyUnit.",
+    "Authors": [
+        {
+            "Name": "Example"
+        }
+    ],
+    "Website": "",
+    "ServerVersion": "^0.5.7",
+    "OptionalDependencies": {
+    },
+    "DisabledByDefault": false,
+    "Main": "com.example.mod.ExampleMod",
+    "IncludesAssetPack": false
+}

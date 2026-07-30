@@ -1,4 +1,8 @@
 pluginManagement {
+    // Makes the net.haro0.hyunit plugin resolvable from source, so the example module can apply
+    // it exactly as a real consumer would.
+    includeBuild 'hyunit-gradle-plugin'
+
     repositories {
         gradlePluginPortal()
         mavenCentral()
@@ -19,3 +23,4 @@ include 'hyunit-core'
 include 'hyunit'
 include 'hyunit-testkit'
 include 'hyunit-testkit-junit5'
+include 'example'

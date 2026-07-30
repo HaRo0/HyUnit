@@ -1,3 +1,5 @@
+apply plugin: 'hytale-mod'
+
 def hytaleHome = "${System.getProperty('user.home')}/AppData/Roaming/Hytale"
 def patchline = rootProject.hasProperty('patchline') ? rootProject.property('patchline') : 'release'
 

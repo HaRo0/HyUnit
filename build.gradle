@@ -20,12 +20,12 @@ allprojects {
     }
 }
 
+// The example is built and tested but never published — it exists to keep the documented
+// consumer setup honest, not to be consumed.
+def publishedProjects = subprojects.findAll { it.name != 'example' }
+
 subprojects {
     apply plugin: 'java'
-    apply plugin: 'maven-publish'
-    // Supplies the Hytale server jar to the compile classpath from its Maven coordinates or
-    // the local install, depending on the resolved ServerJarSource.
-    apply plugin: 'hytale-mod'
 
     java {
         toolchain {
@@ -54,6 +54,11 @@ subprojects {
                 .getOrElse(version.toString())
         }
     }
+
+}
+
+configure(publishedProjects) {
+    apply plugin: 'maven-publish'
 
     publishing {
         publications {

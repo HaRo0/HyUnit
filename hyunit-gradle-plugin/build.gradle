@@ -1,0 +1,30 @@
+plugins {
+    id 'java-gradle-plugin'
+    id 'maven-publish'
+}
+
+group = 'net.haro0.hytale'
+version = providers.gradleProperty('version').getOrElse('0.1.0')
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+    withSourcesJar()
+    withJavadocJar()
+}
+
+javadoc {
+    options.addStringOption('Xdoclint:-missing', '-quiet')
+}
+
+gradlePlugin {
+    plugins {
+        create('hyunit') {
+            id = 'net.haro0.hyunit'
+            implementationClass = 'net.haro0.hytale.hyunit.gradle.HyUnitPlugin'
+            displayName = 'HyUnit'
+            description = 'Registers a hyunitTest task that boots a real Hytale server for tests.'
+        }
+    }
+}
