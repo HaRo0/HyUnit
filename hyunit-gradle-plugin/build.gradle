@@ -3,6 +3,10 @@ plugins {
     id 'maven-publish'
 }
 
+repositories {
+    mavenCentral()
+}
+
 group = 'net.haro0.hytale'
 version = providers.gradleProperty('version').getOrElse('0.1.0')
 
@@ -26,5 +30,18 @@ gradlePlugin {
             displayName = 'HyUnit'
             description = 'Registers a hyunitTest task that boots a real Hytale server for tests.'
         }
+    }
+}
+
+dependencies {
+    testImplementation gradleTestKit()
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+test {
+    useJUnitPlatform()
+    testLogging {
+        events 'passed', 'failed', 'skipped'
     }
 }

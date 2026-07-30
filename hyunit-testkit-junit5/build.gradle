@@ -47,3 +47,29 @@ javadoc {
     options.addStringOption('Werror', '-quiet')
     exclude '**/internal/**'
 }
+
+// Guards against the published LauncherSessionListener attaching an agent to consumers who merely
+// have the testkit on their classpath. Deliberately withholds hyunit.autoInstallAgent and
+// disables dynamic agent loading, so an unguarded install fails loudly instead of silently.
+sourceSets {
+    guardTest {
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += output + sourceSets.main.output + configurations.testRuntimeClasspath
+    }
+}
+
+tasks.register('listenerGuardTest', Test) {
+    group = 'verification'
+    description = 'Proves the boot listener does not install an agent unless asked to.'
+    testClassesDirs = sourceSets.guardTest.output.classesDirs
+    classpath = sourceSets.guardTest.runtimeClasspath
+    useJUnitPlatform()
+    jvmArgs '-XX:-EnableDynamicAgentLoading'
+    testLogging {
+        events 'passed', 'failed'
+    }
+}
+
+tasks.named('check') {
+    dependsOn 'listenerGuardTest'
+}
