@@ -44,6 +44,10 @@ final class GuardPaths {
         return required("hyunit.captureDir");
     }
 
+    static Path generatedDir() {
+        return required("hyunit.generatedDir");
+    }
+
     /** Committed captures, excluding the bookkeeping files that share the directory. */
     static List<Path> captures() {
         Path dir = captureDir();
