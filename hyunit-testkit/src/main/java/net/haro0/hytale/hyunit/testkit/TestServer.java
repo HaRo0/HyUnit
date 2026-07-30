@@ -178,6 +178,12 @@ public final class TestServer {
 
     /** Shuts the server down. Note that the server terminates the JVM when it stops. */
     public static void shutdown() {
+        // Touching HytaleServer at all initialises it, and its static init reads command-line
+        // options that only boot() sets up. A run that never booted must not reach it, or the
+        // JVM dies on ExceptionInInitializerError at session close.
+        if (!booted) {
+            return;
+        }
         HytaleServer server = HytaleServer.get();
         if (server != null) {
             server.shutdownServer();
