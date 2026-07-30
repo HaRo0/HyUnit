@@ -1,0 +1,122 @@
+package net.haro0.hytale.hyunit.testkit;
+
+import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
+import com.hypixel.hytale.protocol.packets.interface_.ExecuteServersidePageCommand;
+import com.hypixel.hytale.protocol.packets.interface_.UIDataValue;
+import com.hypixel.hytale.protocol.packets.window.ClientOpenWindow;
+import com.hypixel.hytale.protocol.packets.window.CloseWindow;
+import com.hypixel.hytale.protocol.packets.window.SendWindowAction;
+import com.hypixel.hytale.protocol.packets.window.WindowAction;
+import com.hypixel.hytale.protocol.packets.window.WindowType;
+
+/**
+ * The typed sends for surfaces the server puts on screen, reached from {@link TestPlayer#ui()}.
+ *
+ * <p>Windows and server-defined pages are grouped together because both are opened by the server
+ * and addressed by an id it assigned, rather than by anything the client owns.
+ *
+ * <p>{@link TestPlayer#clickWindowSlot} is the one semantic action over this surface and stays on
+ * the player; it calls {@link #sendWindowAction} here.
+ */
+public final class UiSends {
+
+    private final TestPlayer player;
+
+    UiSends(TestPlayer player) {
+        this.player = player;
+    }
+
+    /**
+     * Asks the server to open a window.
+     *
+     * <p>Not marked a semantic action: the window kind is a protocol enum, and there is no world
+     * unit that stands in for it.
+     *
+     * @param type which kind of window
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ClientOpenWindow.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer openWindow(WindowType type) throws Exception {
+        ClientOpenWindow open = new ClientOpenWindow();
+        open.type = type;
+        return send(open);
+    }
+
+    /**
+     * Closes an open window.
+     *
+     * @param windowId the window's id, as the server assigned it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(CloseWindow.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer closeWindow(int windowId) throws Exception {
+        CloseWindow close = new CloseWindow();
+        close.id = windowId;
+        return send(close);
+    }
+
+    /**
+     * Performs an action inside an open window — crafting, sorting, selecting a slot.
+     *
+     * @param windowId the window to act on
+     * @param action what to do
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SendWindowAction.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer sendWindowAction(int windowId, WindowAction action) throws Exception {
+        SendWindowAction packet = new SendWindowAction();
+        packet.id = windowId;
+        packet.action = action;
+        return send(packet);
+    }
+
+    /**
+     * Reports something that happened on a server-defined UI page.
+     *
+     * @param type what happened
+     * @param data the payload the page attaches to it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(CustomPageEvent.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer customPageEvent(CustomPageEventType type, String data) throws Exception {
+        CustomPageEvent event = new CustomPageEvent();
+        event.type = type;
+        event.data = data;
+        return send(event);
+    }
+
+    /**
+     * Runs a command a server-defined UI page exposes.
+     *
+     * @param pageId the page
+     * @param commandId the command on it
+     * @param param the command's argument, or null when it takes none
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ExecuteServersidePageCommand.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer executePageCommand(String pageId, String commandId, UIDataValue param)
+            throws Exception {
+        ExecuteServersidePageCommand execute = new ExecuteServersidePageCommand();
+        execute.pageId = pageId;
+        execute.commandId = commandId;
+        execute.param = param;
+        return send(execute);
+    }
+
+    private TestPlayer send(Packet packet) throws Exception {
+        player.send(packet);
+        return player;
+    }
+}

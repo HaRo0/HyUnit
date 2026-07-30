@@ -34,7 +34,7 @@ needed ships in the Hytale server jar.
 ```java
 try (TestPlayer player = server.join("Alice")) {
     player.grantPermissions("mymod.command");
-    player.chat("/mymod hello");
+    player.chat().say("/mymod hello");
 }
 ```
 
@@ -63,14 +63,43 @@ Breadth is not fidelity. Read the next section before trusting any of it.
 
 ### Tier 1 — modelled sends (52)
 
-Hand-written methods on `TestPlayer` for the 32 core-play and 20 session/media packets. They take
-ordinary values — coordinates, degrees, slot indices, ids — and populate the packet the way the
-code's author believes a client does.
+Hand-written methods for the 32 core-play and 20 session/media packets. They take ordinary values —
+coordinates, degrees, slot indices, ids — and populate the packet the way the code's author believes
+a client does.
+
+They are grouped behind eight facades on `TestPlayer`, reached the same way the tooling facades are.
+Every method on every facade returns the player, so a facade hop never breaks a chain.
+
+| Facade | Reached by | Covers |
+|---|---|---|
+| `MovementSends` | `movement()` | absolute moves, turning in place, walking a path, riding |
+| `InteractionSends` | `interaction()` | mouse gestures, block placement, emotes, client-side state |
+| `InventorySends` | `inventory()` | slots, stacks, hotbar rows, the creative menu |
+| `UiSends` | `ui()` | windows and server-defined pages |
+| `ChatSends` | `chat()` | chat, commands, completion requests, language |
+| `SessionSends` | `session()` | login stages, keepalive reply, disconnect, server access |
+| `WorldMapSends` | `worldMap()` | map markers, map teleports, map visibility |
+| `MediaSends` | `media()` | voice, streams, machinima, the fly camera |
+
+```java
+player.movement().walkTo(x, y, z);
+player.inventory().dropItem(TestPlayer.HOTBAR_SECTION, 0, 1);
+player.chat().say("/mymod hello");
+```
+
+The split follows what the packets are, not what class they arrived in: `removeMapMarker` sits on
+`worldMap()` beside `createMapMarker` even though its calibration area is still `interaction`, and
+the window packets sit on `ui()` rather than `inventory()` because a window is a surface the server
+opened rather than a section of the player's own inventory.
+
+Lifecycle and identity stay flat on `TestPlayer`: `join`, `close`, `position`, `username`, `uuid`,
+`playerRef`, `component`, `send`, `receivedPackets`, `inboundPacketNames`, `serverMessages`,
+`grantPermissions`, `activeSlot`.
 
 The packets the private `login()` sequence sends (`sendConnect`, `sendPlayerOptions`,
-`requestAssets`, `viewRadius`, `setupFinalize`, `clientReady`) are also public methods. `login()`
-calls them, so the bytes are identical, but they are **stages, not a recipe**: the waits between
-them are load-bearing and calling them in sequence yourself does not reproduce a login.
+`requestAssets`, `viewRadius`, `setupFinalize`, `clientReady`) are also public, on `session()`.
+`login()` calls them, so the bytes are identical, but they are **stages, not a recipe**: the waits
+between them are load-bearing and calling them in sequence yourself does not reproduce a login.
 
 ### Semantic actions (14)
 
@@ -83,9 +112,13 @@ player.moveForward(5).strafe(-2).jump().attack();
 `moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
 `useHeldItem`, `selectHotbarSlot`, `swapSlots`, `drop`, `clickWindowSlot`.
 
-Each one is implemented by calling a tier-1 send; none constructs a packet inline. The marker is
-enforced, not decorative — `SemanticActionsTest` reflects over it and fails any method that returns
-something other than `TestPlayer` or takes a `com.hypixel.hytale.protocol` type.
+These stay flat on `TestPlayer` rather than moving to a facade: they express intent, several of them
+cut across more than one facade, and a hop in the middle would ruin the sentence.
+
+Each one is implemented by calling a tier-1 send on the relevant facade; none constructs a packet
+inline. The marker is enforced, not decorative — `SemanticActionsTest` reflects over it and fails
+any method that returns something other than `TestPlayer` or takes a `com.hypixel.hytale.protocol`
+type.
 
 ### Tier 2 — tooling facades (71)
 
@@ -102,7 +135,8 @@ player.triggerVolumes().create(packet);
 Naming the *type* and never a field is deliberate: when Hytale renames a field, the caller's own
 packet construction stops compiling, which is where that breakage belongs.
 
-Each facade is a generated base (`*ToolSends.java`, never hand-edited) plus a hand-written subclass
+Unlike the tier-1 facades, each of these is a generated base (`*ToolSends.java`, never hand-edited)
+plus a hand-written subclass
 that survives regeneration and carries the calibration marker. `ToolSendsGenerator` is committed
 beside its output and `GeneratedSendsUpToDateTest` re-runs it and demands byte-identical results, so
 a Hytale packet-set change arrives as a diff a human reads instead of as silent drift.

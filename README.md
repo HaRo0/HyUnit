@@ -24,7 +24,7 @@ class FurnaceTest extends HytaleServerTest {
     void aPlayerCanRunMyCommand(TestServer server) throws Exception {
         try (TestPlayer player = server.join("Tester")) {
             player.grantPermissions("mymod.command");
-            player.chat("/mymod hello");
+            player.chat().say("/mymod hello");
         }
     }
 }
@@ -130,7 +130,7 @@ extra dependency.
 ```java
 try (TestPlayer player = server.join("Alice")) {
     player.grantPermissions("mymod.command");
-    player.chat("/mymod hello");
+    player.chat().say("/mymod hello");
     assertTrue(player.serverMessages().stream().anyMatch(m -> m.contains("mymod.hello.success")));
 }
 ```
@@ -149,19 +149,23 @@ automatically.
 
 ### Player actions
 
+The typed sends are grouped behind facades — `movement()`, `interaction()`, `inventory()`, `ui()`,
+`chat()`, `session()`, `worldMap()`, `media()` — and every one of them returns the player, so a
+facade hop never breaks a chain.
+
 ```java
-player.moveTo(x, y, z);          // absolute position
-player.lookAt(yaw, pitch);       // turn in place
-player.move(x, y, z, yaw, pitch);
+player.movement().moveTo(x, y, z);          // absolute position
+player.movement().lookAt(yaw, pitch);       // turn in place
+player.movement().move(x, y, z, yaw, pitch);
 
-player.breakBlock(x, y, z);      // left press + release
-player.useBlock(x, y, z);        // right press + release
-player.clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Pressed);
-player.placeBlock(x, y, z, blockTypeId);
+player.interaction().breakBlock(x, y, z);   // left press + release
+player.interaction().useBlock(x, y, z);     // right press + release
+player.interaction().clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Pressed);
+player.interaction().placeBlock(x, y, z, blockTypeId);
 
-player.activeSlot(0);            // which slot interactions report
-player.dropItem(TestPlayer.HOTBAR_SECTION, 0, 1);
-player.moveItem(TestPlayer.HOTBAR_SECTION, 0, 1, TestPlayer.STORAGE_SECTION, 0);
+player.activeSlot(0);                       // which slot interactions report
+player.inventory().dropItem(TestPlayer.HOTBAR_SECTION, 0, 1);
+player.inventory().moveItem(TestPlayer.HOTBAR_SECTION, 0, 1, TestPlayer.STORAGE_SECTION, 0);
 
 player.position();                       // live position from the entity
 player.component(SomeComponent.getComponentType());
@@ -174,7 +178,7 @@ wrong:
 - **Inventory section ids are negative.** Use the `HOTBAR_SECTION`, `STORAGE_SECTION`,
   `ARMOR_SECTION` and `UTILITY_SECTION` constants; a section the player does not have gives
   "Invalid inventory section ID".
-- **`selectSlot` must accompany a real interaction.** A bare hotbar-change packet is rejected with
+- **`inventory().selectSlot` must accompany a real interaction.** A bare hotbar-change packet is rejected with
   "Attempted to change the hotbar slot without an interaction". Use `activeSlot(int)`, which sets
   the slot locally without sending anything, unless the packet itself is what you are testing.
 
@@ -193,14 +197,15 @@ player.selectHotbarSlot(3).useHeldItem("Tool_Pickaxe_Iron").attack();
 ```
 
 `moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
-`useHeldItem`, `selectHotbarSlot`, `swapSlots`, `drop` and `clickWindowSlot`. Each is implemented by
-a typed send; none of them takes a protocol type.
+`useHeldItem`, `selectHotbarSlot`, `swapSlots`, `drop` and `clickWindowSlot`. These stay flat on
+`TestPlayer` rather than behind a facade: each is implemented by a typed send on one, none of them
+takes a protocol type, and several cut across more than one.
 
 ### The whole to-server protocol
 
 All **123** packets this server build accepts from a client are reachable through a typed method —
-52 modelled sends on `TestPlayer` for core play and session, and 71 typed passthrough sends on three
-tooling facades:
+52 modelled sends across eight core-play facades on `TestPlayer`, and 71 typed passthrough sends on
+three tooling facades:
 
 ```java
 player.assetEditor().createAsset(packet);

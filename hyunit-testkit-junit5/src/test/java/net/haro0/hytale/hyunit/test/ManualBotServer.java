@@ -224,13 +224,13 @@ public final class ManualBotServer {
             OUT.printf(" %s walking from (%.1f, %.1f, %.1f)%n",
                 bot.username(), from.x, from.y, from.z);
 
-            bot.walkTo(from.x + 3.0, from.y, from.z);
+            bot.movement().walkTo(from.x + 3.0, from.y, from.z);
             Vector3d far = bot.position();
             OUT.printf("   reached (%.1f, %.1f, %.1f) — moved %.2f blocks%n",
                 far.x, far.y, far.z, far.distance(from));
 
             Thread.sleep(600);
-            bot.walkTo(from.x, from.y, from.z);
+            bot.movement().walkTo(from.x, from.y, from.z);
             Vector3d back = bot.position();
             OUT.printf("   returned to (%.1f, %.1f, %.1f)%n", back.x, back.y, back.z);
         }

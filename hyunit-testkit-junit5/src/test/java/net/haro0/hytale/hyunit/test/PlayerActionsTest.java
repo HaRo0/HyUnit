@@ -32,7 +32,7 @@ class PlayerActionsTest extends HytaleServerTest {
             Vector3d start = player.position();
             assertNotNull(start);
 
-            player.moveTo(start.x + 2.0, start.y, start.z + 2.0);
+            player.movement().moveTo(start.x + 2.0, start.y, start.z + 2.0);
             world.step(20);
 
             Vector3d moved = player.position();
@@ -48,7 +48,7 @@ class PlayerActionsTest extends HytaleServerTest {
             Vector3d start = player.position();
             assertNotNull(start);
 
-            player.walkTo(start.x + 3.0, start.y, start.z, 6);
+            player.movement().walkTo(start.x + 3.0, start.y, start.z, 6);
 
             Vector3d end = player.position();
             assertNotNull(end);
@@ -61,9 +61,9 @@ class PlayerActionsTest extends HytaleServerTest {
     void turningInPlaceDoesNotRequireAPositionArgument(TestServer server, TestWorld world) throws Exception {
         try (TestPlayer player = server.join("Turner")) {
             Vector3d start = player.position();
-            player.moveTo(start.x, start.y, start.z);
+            player.movement().moveTo(start.x, start.y, start.z);
 
-            player.lookAt(90f, 0f);
+            player.movement().lookAt(90f, 0f);
             world.step(10);
 
             Vector3d after = player.position();
@@ -84,10 +84,10 @@ class PlayerActionsTest extends HytaleServerTest {
             world.setBlock(x, y, z, "Bench_Furnace");
             world.step(5);
 
-            player.moveTo(at.x, at.y, at.z);
+            player.movement().moveTo(at.x, at.y, at.z);
             player.activeSlot(0);
-            player.breakBlock(x, y, z);
-            player.useBlock(x, y, z);
+            player.interaction().breakBlock(x, y, z);
+            player.interaction().useBlock(x, y, z);
             world.step(40);
 
             assertTrue(player.isJoined(),

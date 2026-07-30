@@ -1,0 +1,257 @@
+package net.haro0.hytale.hyunit.testkit;
+
+import com.hypixel.hytale.protocol.InventoryActionType;
+import com.hypixel.hytale.protocol.ItemQuantity;
+import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.SmartMoveType;
+import com.hypixel.hytale.protocol.packets.inventory.DropCreativeItem;
+import com.hypixel.hytale.protocol.packets.inventory.DropItemStack;
+import com.hypixel.hytale.protocol.packets.inventory.InventoryAction;
+import com.hypixel.hytale.protocol.packets.inventory.MoveItemStack;
+import com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot;
+import com.hypixel.hytale.protocol.packets.inventory.SetCreativeItem;
+import com.hypixel.hytale.protocol.packets.inventory.SmartGiveCreativeItem;
+import com.hypixel.hytale.protocol.packets.inventory.SmartMoveItemStack;
+import com.hypixel.hytale.protocol.packets.inventory.SwitchHotbarBlockSet;
+import com.hypixel.hytale.protocol.packets.player.LoadHotbar;
+import com.hypixel.hytale.protocol.packets.player.SaveHotbar;
+
+/**
+ * The typed inventory sends, reached from {@link TestPlayer#inventory()}.
+ *
+ * <p>Section ids are negative and come from the {@code *_SECTION} constants on {@link TestPlayer};
+ * passing one the player does not have disconnects them.
+ *
+ * <p>The window packets are not here — a window is a server-opened surface rather than a section of
+ * the player's own inventory, so they live on {@link TestPlayer#ui()}.
+ */
+public final class InventorySends {
+
+    private final TestPlayer player;
+
+    InventorySends(TestPlayer player) {
+        this.player = player;
+    }
+
+    /**
+     * Sends a hotbar-selection packet.
+     *
+     * <p><strong>The server disconnects the player unless this accompanies a real interaction</strong>
+     * ("Attempted to change the hotbar slot without an interaction"), and an id the player does not
+     * have gives "Invalid inventory section ID". Prefer {@link TestPlayer#activeSlot(int)} unless
+     * the behaviour under test is the packet itself. Section ids come from the
+     * {@code *_SECTION} constants on {@link TestPlayer}.
+     *
+     * @param inventorySectionId inventory section, e.g. {@link TestPlayer#HOTBAR_SECTION}
+     * @param slot slot index within the section
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SetActiveSlot.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer selectSlot(int inventorySectionId, int slot) throws Exception {
+        SetActiveSlot select = new SetActiveSlot();
+        select.inventorySectionId = inventorySectionId;
+        select.activeSlot = slot;
+        send(select);
+        player.activeSlot = slot;
+        return player;
+    }
+
+    /**
+     * Drops part or all of a stack.
+     *
+     * @param inventorySectionId inventory section
+     * @param slot slot index within the section
+     * @param quantity how many to drop
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(DropItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer dropItem(int inventorySectionId, int slot, int quantity) throws Exception {
+        DropItemStack drop = new DropItemStack();
+        drop.inventorySectionId = inventorySectionId;
+        drop.slotId = slot;
+        drop.quantity = quantity;
+        return send(drop);
+    }
+
+    /**
+     * Moves a stack between slots, optionally across sections.
+     *
+     * @param fromSectionId source section
+     * @param fromSlot source slot
+     * @param quantity how many to move
+     * @param toSectionId destination section
+     * @param toSlot destination slot
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(MoveItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer moveItem(int fromSectionId, int fromSlot, int quantity,
+                               int toSectionId, int toSlot) throws Exception {
+        MoveItemStack moveItem = new MoveItemStack();
+        moveItem.fromSectionId = fromSectionId;
+        moveItem.fromSlotId = fromSlot;
+        moveItem.quantity = quantity;
+        moveItem.toSectionId = toSectionId;
+        moveItem.toSlotId = toSlot;
+        return send(moveItem);
+    }
+
+    /**
+     * Moves a stack out of a slot and lets the server pick the destination, which is what a
+     * shift-click does.
+     *
+     * @param fromSectionId source section
+     * @param fromSlot source slot
+     * @param quantity how many to move
+     * @param moveType where the server should prefer to put it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SmartMoveItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer smartMoveItem(int fromSectionId, int fromSlot, int quantity,
+                                    SmartMoveType moveType) throws Exception {
+        SmartMoveItemStack move = new SmartMoveItemStack();
+        move.fromSectionId = fromSectionId;
+        move.fromSlotId = fromSlot;
+        move.quantity = quantity;
+        move.moveType = moveType;
+        return send(move);
+    }
+
+    /**
+     * Runs a whole-section inventory operation, such as sorting or quick-stacking.
+     *
+     * @param inventorySectionId the section to act on
+     * @param actionType which operation
+     * @param actionData the operation's parameter, whose meaning depends on the type
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(InventoryAction.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer inventoryAction(int inventorySectionId, InventoryActionType actionType,
+                                      int actionData) throws Exception {
+        InventoryAction action = new InventoryAction();
+        action.inventorySectionId = inventorySectionId;
+        action.inventoryActionType = actionType;
+        action.actionData = (byte) actionData;
+        return send(action);
+    }
+
+    /**
+     * Discards an item straight from the creative menu.
+     *
+     * @param itemId the item
+     * @param quantity how many
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(DropCreativeItem.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer dropCreativeItem(String itemId, int quantity) throws Exception {
+        DropCreativeItem drop = new DropCreativeItem();
+        drop.item = itemQuantity(itemId, quantity);
+        return send(drop);
+    }
+
+    /**
+     * Puts an item into a slot from the creative menu.
+     *
+     * @param inventorySectionId destination section
+     * @param slot destination slot
+     * @param itemId the item
+     * @param quantity how many
+     * @param override whether an occupied slot is replaced
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SetCreativeItem.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer setCreativeItem(int inventorySectionId, int slot, String itemId, int quantity,
+                                      boolean override) throws Exception {
+        SetCreativeItem set = new SetCreativeItem();
+        set.inventorySectionId = inventorySectionId;
+        set.slotId = slot;
+        set.item = itemQuantity(itemId, quantity);
+        set.override = override;
+        return send(set);
+    }
+
+    /**
+     * Takes an item from the creative menu and lets the server pick where it lands.
+     *
+     * @param itemId the item
+     * @param quantity how many
+     * @param moveType where the server should prefer to put it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SmartGiveCreativeItem.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer smartGiveCreativeItem(String itemId, int quantity, SmartMoveType moveType)
+            throws Exception {
+        SmartGiveCreativeItem give = new SmartGiveCreativeItem();
+        give.item = itemQuantity(itemId, quantity);
+        give.moveType = moveType;
+        return send(give);
+    }
+
+    /**
+     * Switches the hotbar to the block set an item belongs to.
+     *
+     * @param itemId the item whose set is wanted
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SwitchHotbarBlockSet.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer switchHotbarBlockSet(String itemId) throws Exception {
+        SwitchHotbarBlockSet switchSet = new SwitchHotbarBlockSet();
+        switchSet.itemId = itemId;
+        return send(switchSet);
+    }
+
+    /**
+     * Asks the server to restore a saved hotbar row.
+     *
+     * @param inventoryRow which row
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(LoadHotbar.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer loadHotbar(int inventoryRow) throws Exception {
+        return send(new LoadHotbar((byte) inventoryRow));
+    }
+
+    /**
+     * Asks the server to store the current hotbar as a row.
+     *
+     * @param inventoryRow which row
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SaveHotbar.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer saveHotbar(int inventoryRow) throws Exception {
+        return send(new SaveHotbar((byte) inventoryRow));
+    }
+
+    private static ItemQuantity itemQuantity(String itemId, int quantity) {
+        ItemQuantity item = new ItemQuantity();
+        item.itemId = itemId;
+        item.quantity = quantity;
+        return item;
+    }
+
+    private TestPlayer send(Packet packet) throws Exception {
+        player.send(packet);
+        return player;
+    }
+}
