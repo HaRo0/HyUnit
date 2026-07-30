@@ -76,6 +76,9 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import net.haro0.hytale.hyunit.auth.BotConnections;
 import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
+import net.haro0.hytale.hyunit.testkit.tools.AssetEditorTool;
+import net.haro0.hytale.hyunit.testkit.tools.BuilderTool;
+import net.haro0.hytale.hyunit.testkit.tools.TriggerVolumeTool;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -1627,6 +1630,42 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /**
+     * The asset editor's to-server surface, sent as this player.
+     *
+     * @return this player's asset editor facade
+     */
+    public AssetEditorTool assetEditor() {
+        if (assetEditor == null) {
+            assetEditor = new AssetEditorTool(this);
+        }
+        return assetEditor;
+    }
+
+    /**
+     * The builder tools' to-server surface, sent as this player.
+     *
+     * @return this player's builder tool facade
+     */
+    public BuilderTool builderTools() {
+        if (builderTools == null) {
+            builderTools = new BuilderTool(this);
+        }
+        return builderTools;
+    }
+
+    /**
+     * The trigger volume tool's to-server surface, sent as this player.
+     *
+     * @return this player's trigger volume facade
+     */
+    public TriggerVolumeTool triggerVolumes() {
+        if (triggerVolumes == null) {
+            triggerVolumes = new TriggerVolumeTool(this);
+        }
+        return triggerVolumes;
+    }
+
+    /**
      * Sends any to-server packet as this player.
      *
      * <p>The typed helpers cover the common actions; this is the escape hatch for the rest of the
@@ -1747,6 +1786,10 @@ public final class TestPlayer implements AutoCloseable {
     private volatile float pitch;
     private volatile boolean positionKnown;
     private volatile int activeSlot;
+
+    private AssetEditorTool assetEditor;
+    private BuilderTool builderTools;
+    private TriggerVolumeTool triggerVolumes;
 
     @io.netty.channel.ChannelHandler.Sharable
     private static final class Discard extends ChannelInboundHandlerAdapter {
