@@ -139,10 +139,49 @@ A freshly connected player has **no permissions at all**, so commands are refuse
 `server.commands.parsing.error.noPermissionForCommand` until you call `grantPermissions`.
 
 `serverMessages()` returns the text of every server message received, which is how you assert on
-command output. `inboundPacketNames()` lists every packet the server sent, which is useful when
-debugging.
+command output. `receivedPackets(Type.class)` gives you the decoded packets of one type, and
+`inboundPacketNames()` lists everything the server sent, which is useful when debugging. Payloads
+over 64 KiB are not decoded — the login asset stream is hundreds of kilobytes per packet — but
+they still appear in the names.
 
-Multiple players can be connected at once.
+Multiple players can be connected at once, and the server's keepalive pings are answered
+automatically.
+
+### Player actions
+
+```java
+player.moveTo(x, y, z);          // absolute position
+player.lookAt(yaw, pitch);       // turn in place
+player.move(x, y, z, yaw, pitch);
+
+player.breakBlock(x, y, z);      // left press + release
+player.useBlock(x, y, z);        // right press + release
+player.clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Pressed);
+player.placeBlock(x, y, z, blockTypeId);
+
+player.activeSlot(0);            // which slot interactions report
+player.dropItem(TestPlayer.HOTBAR_SECTION, 0, 1);
+player.moveItem(TestPlayer.HOTBAR_SECTION, 0, 1, TestPlayer.STORAGE_SECTION, 0);
+
+player.position();                       // live position from the entity
+player.component(SomeComponent.getComponentType());
+player.send(anyToServerPacket);          // escape hatch for the rest of the protocol
+```
+
+Two things the server is strict about, both of which **disconnect the player** if you get them
+wrong:
+
+- **Inventory section ids are negative.** Use the `HOTBAR_SECTION`, `STORAGE_SECTION`,
+  `ARMOR_SECTION` and `UTILITY_SECTION` constants; a section the player does not have gives
+  "Invalid inventory section ID".
+- **`selectSlot` must accompany a real interaction.** A bare hotbar-change packet is rejected with
+  "Attempted to change the hotbar slot without an interaction". Use `activeSlot(int)`, which sets
+  the slot locally without sending anything, unless the packet itself is what you are testing.
+
+Movement is validated server-side, so assert on `position()` rather than assuming a move took
+effect. Whether a break or place actually changes the world depends on reach, tool and gamemode
+checks that HyUnit does not set up — the packets are accepted, but the outcome is the server's
+call. When you want world state rather than client behaviour, use `TestWorld.setBlock`.
 
 ## Without JUnit
 
@@ -187,6 +226,9 @@ for the plugin's benefit and is not intended as a direct dependency.
 - **Pinned to a Hytale build.** The server rejects a connection whose protocol CRC does not match
   its own, and that value is a constant inside the server. HyUnit currently hardcodes it, so a
   Hytale update can break simulated players until HyUnit is updated.
+
+- **No player-action packets beyond the above.** Chat, movement, block interaction and inventory
+  are covered; anything else needs `player.send(...)` with the packet built by hand.
 
 - **One server per JVM**, shared by every test, and stopping it terminates the JVM. Tests that
   change global state — freezing the world, world config — should restore it afterwards.

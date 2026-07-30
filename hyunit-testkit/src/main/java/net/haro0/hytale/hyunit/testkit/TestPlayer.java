@@ -7,13 +7,36 @@ import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.connection.ClientType;
 import com.hypixel.hytale.protocol.packets.connection.Connect;
 import com.hypixel.hytale.protocol.packets.connection.InsecurePlayerOptions;
+import com.hypixel.hytale.protocol.packets.connection.Ping;
+import com.hypixel.hytale.protocol.packets.connection.Pong;
+import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.protocol.packets.interface_.ChatMessage;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.protocol.Asset;
+import com.hypixel.hytale.protocol.BlockPosition;
+import com.hypixel.hytale.protocol.BlockRotation;
+import com.hypixel.hytale.protocol.Direction;
+import com.hypixel.hytale.protocol.HalfFloatPosition;
+import com.hypixel.hytale.protocol.MouseButtonEvent;
+import com.hypixel.hytale.protocol.MouseButtonState;
+import com.hypixel.hytale.protocol.MouseButtonType;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.Position;
+import com.hypixel.hytale.protocol.Rotation;
+import com.hypixel.hytale.protocol.Vector3d;
+import com.hypixel.hytale.protocol.WorldInteraction;
+import com.hypixel.hytale.protocol.packets.inventory.DropItemStack;
+import com.hypixel.hytale.protocol.packets.inventory.MoveItemStack;
+import com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot;
+import com.hypixel.hytale.protocol.packets.player.ClientMovement;
+import com.hypixel.hytale.protocol.packets.player.ClientPlaceBlock;
+import com.hypixel.hytale.protocol.packets.player.MouseInteraction;
 import com.hypixel.hytale.protocol.packets.setup.RequestAssets;
 import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
 import com.hypixel.hytale.server.core.NameMatching;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
@@ -59,6 +82,23 @@ public final class TestPlayer implements AutoCloseable {
      * symbol, so it is pinned to the server build and must be re-read when Hytale updates.
      */
     private static final int PROTOCOL_CRC = 1316766548;
+
+    private static final int MAX_DECODED_PAYLOAD = 64 * 1024;
+
+    /**
+     * The player's hotbar. Inventory section ids are negative; passing an id the player does not
+     * have disconnects them with "Invalid inventory section ID".
+     */
+    public static final int HOTBAR_SECTION = InventoryComponent.HOTBAR_SECTION_ID;
+
+    /** The player's main storage section. */
+    public static final int STORAGE_SECTION = InventoryComponent.STORAGE_SECTION_ID;
+
+    /** The player's armour section. */
+    public static final int ARMOR_SECTION = InventoryComponent.ARMOR_SECTION_ID;
+
+    /** The player's utility section. */
+    public static final int UTILITY_SECTION = InventoryComponent.UTILITY_SECTION_ID;
 
     private final String username;
     private final UUID uuid;
@@ -265,7 +305,293 @@ public final class TestPlayer implements AutoCloseable {
         return uuid;
     }
 
-    private void send(Packet packet) throws Exception {
+    /**
+     * A live component of this player's entity, read on the world thread.
+     *
+     * @param <T> component type
+     * @param type the component type to fetch
+     * @return the component, or null if the player has no entity or no such component
+     */
+    public <T extends com.hypixel.hytale.component.Component<
+            com.hypixel.hytale.server.core.universe.world.storage.EntityStore>> T component(
+                com.hypixel.hytale.component.ComponentType<
+                    com.hypixel.hytale.server.core.universe.world.storage.EntityStore, T> type) {
+        return TestServer.get().world().call(() -> {
+            PlayerRef ref = playerRef();
+            if (ref == null) {
+                return null;
+            }
+            var reference = ref.getReference();
+            if (reference == null || !reference.isValid()) {
+                return null;
+            }
+            return reference.getStore().getComponent(reference, type);
+        });
+    }
+
+    /**
+     * This player's current position in the world.
+     *
+     * @return a copy of the entity's position, or null if it has no entity yet
+     */
+    public org.joml.Vector3d position() {
+        TransformComponent transform = component(TransformComponent.getComponentType());
+        return transform == null ? null : new org.joml.Vector3d(transform.getPosition());
+    }
+
+    // ---------------------------------------------------------------- movement
+
+    /**
+     * Moves to an absolute position, keeping the current orientation.
+     *
+     * <p>The server validates movement, so a position it considers impossible may be corrected or
+     * ignored. Assert on the entity's actual position rather than assuming the move took effect.
+     *
+     * @param x world x
+     * @param y world y
+     * @param z world z
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer moveTo(double x, double y, double z) throws Exception {
+        return move(x, y, z, yaw, pitch);
+    }
+
+    /**
+     * Turns to face a direction, keeping the last position sent.
+     *
+     * @param yawDegrees horizontal rotation
+     * @param pitchDegrees vertical rotation
+     * @return this player
+     * @throws IllegalStateException if no position has been sent yet, since orientation alone
+     *     would move the player to the origin
+     * @throws Exception if the write fails
+     */
+    public TestPlayer lookAt(float yawDegrees, float pitchDegrees) throws Exception {
+        if (!positionKnown) {
+            throw new IllegalStateException("Call moveTo(...) before lookAt(...): a movement packet"
+                + " carries an absolute position, so sending orientation alone would move "
+                + username + " to the origin.");
+        }
+        return move(posX, posY, posZ, yawDegrees, pitchDegrees);
+    }
+
+    /**
+     * Sends a movement packet with both position and orientation.
+     *
+     * @param x world x
+     * @param y world y
+     * @param z world z
+     * @param yawDegrees horizontal rotation
+     * @param pitchDegrees vertical rotation
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer move(double x, double y, double z, float yawDegrees, float pitchDegrees)
+            throws Exception {
+        ClientMovement movement = new ClientMovement();
+        movement.absolutePosition = new Position(x, y, z);
+        movement.relativePosition = new HalfFloatPosition((short) 0, (short) 0, (short) 0);
+        movement.bodyOrientation = new Direction(yawDegrees, pitchDegrees, 0f);
+        movement.lookOrientation = new Direction(yawDegrees, pitchDegrees, 0f);
+        movement.wishMovement = new Position(0, 0, 0);
+        movement.velocity = new Vector3d();
+        movement.movementStates = standingStates();
+        send(movement);
+
+        posX = x;
+        posY = y;
+        posZ = z;
+        yaw = yawDegrees;
+        pitch = pitchDegrees;
+        positionKnown = true;
+        return this;
+    }
+
+    private static MovementStates standingStates() {
+        MovementStates states = new MovementStates();
+        states.idle = true;
+        states.horizontalIdle = true;
+        states.onGround = true;
+        return states;
+    }
+
+    // ------------------------------------------------------------ interaction
+
+    /**
+     * Clicks a block, which is how breaking and using are expressed on the wire.
+     *
+     * @param x block x
+     * @param y block y
+     * @param z block z
+     * @param button which mouse button
+     * @param state pressed or released
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer clickBlock(int x, int y, int z, MouseButtonType button, MouseButtonState state)
+            throws Exception {
+        MouseInteraction interaction = new MouseInteraction();
+        interaction.clientTimestamp = System.currentTimeMillis();
+        interaction.activeSlot = activeSlot;
+
+        MouseButtonEvent event = new MouseButtonEvent();
+        event.mouseButtonType = button;
+        event.state = state;
+        event.clicks = 1;
+        interaction.mouseButton = event;
+
+        WorldInteraction target = new WorldInteraction();
+        target.blockPosition = new BlockPosition(x, y, z);
+        target.blockRotation = new BlockRotation(Rotation.None, Rotation.None, Rotation.None);
+        interaction.worldInteraction = target;
+
+        send(interaction);
+        return this;
+    }
+
+    /**
+     * Presses and releases the left button on a block, the client's break gesture.
+     *
+     * @param x block x
+     * @param y block y
+     * @param z block z
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer breakBlock(int x, int y, int z) throws Exception {
+        clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Pressed);
+        return clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Released);
+    }
+
+    /**
+     * Right-clicks a block, the client's use gesture.
+     *
+     * @param x block x
+     * @param y block y
+     * @param z block z
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer useBlock(int x, int y, int z) throws Exception {
+        clickBlock(x, y, z, MouseButtonType.Right, MouseButtonState.Pressed);
+        return clickBlock(x, y, z, MouseButtonType.Right, MouseButtonState.Released);
+    }
+
+    /**
+     * Places a block, identified by its numeric block type id.
+     *
+     * <p>The wire format carries an id rather than a name. Resolve one with
+     * {@code world.raw()} and the server's block registry, or place blocks directly with
+     * {@link TestWorld#setBlock} when the goal is world state rather than client behaviour.
+     *
+     * @param x block x
+     * @param y block y
+     * @param z block z
+     * @param blockTypeId numeric block type id
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer placeBlock(int x, int y, int z, int blockTypeId) throws Exception {
+        ClientPlaceBlock place = new ClientPlaceBlock();
+        place.position = new BlockPosition(x, y, z);
+        place.rotation = new BlockRotation(Rotation.None, Rotation.None, Rotation.None);
+        place.placedBlockId = blockTypeId;
+        send(place);
+        return this;
+    }
+
+    // -------------------------------------------------------------- inventory
+
+    /**
+     * Sets the slot that subsequent interactions report as active, without sending a packet.
+     *
+     * <p>This is the safe way to change the active slot. The server rejects a bare
+     * {@link #selectSlot} with "Attempted to change the hotbar slot without an interaction" and
+     * disconnects, because a real client only changes slots as part of an interaction.
+     *
+     * @param slot slot index
+     * @return this player
+     */
+    public TestPlayer activeSlot(int slot) {
+        activeSlot = slot;
+        return this;
+    }
+
+    /**
+     * Sends a hotbar-selection packet.
+     *
+     * <p><strong>The server disconnects the player unless this accompanies a real interaction</strong>
+     * ("Attempted to change the hotbar slot without an interaction"), and an id the player does not
+     * have gives "Invalid inventory section ID". Prefer {@link #activeSlot(int)} unless the
+     * behaviour under test is the packet itself. Section ids come from the
+     * {@code *_SECTION} constants on this class.
+     *
+     * @param inventorySectionId inventory section, e.g. {@link #HOTBAR_SECTION}
+     * @param slot slot index within the section
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer selectSlot(int inventorySectionId, int slot) throws Exception {
+        SetActiveSlot select = new SetActiveSlot();
+        select.inventorySectionId = inventorySectionId;
+        select.activeSlot = slot;
+        send(select);
+        activeSlot = slot;
+        return this;
+    }
+
+    /**
+     * Drops part or all of a stack.
+     *
+     * @param inventorySectionId inventory section
+     * @param slot slot index within the section
+     * @param quantity how many to drop
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer dropItem(int inventorySectionId, int slot, int quantity) throws Exception {
+        DropItemStack drop = new DropItemStack();
+        drop.inventorySectionId = inventorySectionId;
+        drop.slotId = slot;
+        drop.quantity = quantity;
+        send(drop);
+        return this;
+    }
+
+    /**
+     * Moves a stack between slots, optionally across sections.
+     *
+     * @param fromSectionId source section
+     * @param fromSlot source slot
+     * @param quantity how many to move
+     * @param toSectionId destination section
+     * @param toSlot destination slot
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    public TestPlayer moveItem(int fromSectionId, int fromSlot, int quantity,
+                               int toSectionId, int toSlot) throws Exception {
+        MoveItemStack moveItem = new MoveItemStack();
+        moveItem.fromSectionId = fromSectionId;
+        moveItem.fromSlotId = fromSlot;
+        moveItem.quantity = quantity;
+        moveItem.toSectionId = toSectionId;
+        moveItem.toSlotId = toSlot;
+        send(moveItem);
+        return this;
+    }
+
+    /**
+     * Sends any to-server packet as this player.
+     *
+     * <p>The typed helpers cover the common actions; this is the escape hatch for the rest of the
+     * protocol without having to modify the testkit.
+     *
+     * @param packet a packet registered in the to-server id space
+     * @throws Exception if the packet is not a to-server packet, or the write fails
+     */
+    public void send(Packet packet) throws Exception {
         PacketRegistry.PacketInfo info = PacketRegistry.getToServerPacketById(packet.getId());
         if (info == null) {
             throw new IllegalStateException("No to-server packet registered for id " + packet.getId());
@@ -298,6 +624,52 @@ public final class TestPlayer implements AutoCloseable {
         return java.util.List.copyOf(messages);
     }
 
+    /**
+     * Every decoded packet the server has sent, in order, for assertions on specific types.
+     *
+     * <p>Payloads larger than 64 KiB are not decoded — the asset stream sent during login runs to
+     * hundreds of kilobytes per packet. Those still appear in {@link #inboundPacketNames()}.
+     *
+     * @return decoded inbound packets
+     */
+    public java.util.List<Packet> receivedPackets() {
+        return java.util.List.copyOf(decoded);
+    }
+
+    /**
+     * The decoded packets of one type the server has sent.
+     *
+     * @param <T> packet type
+     * @param type packet class to filter by
+     * @return matching packets, in order
+     */
+    public <T extends Packet> java.util.List<T> receivedPackets(Class<T> type) {
+        java.util.List<T> matches = new java.util.ArrayList<>();
+        for (Packet packet : receivedPackets()) {
+            if (type.isInstance(packet)) {
+                matches.add(type.cast(packet));
+            }
+        }
+        return matches;
+    }
+
+    /**
+     * Answers the server's keepalive so a long-lived connection is not treated as unresponsive.
+     * Best effort: the ping carries no type, so every reply is sent as {@link PongType#Tick}.
+     */
+    private void replyToPing(Ping ping) {
+        try {
+            Pong pong = new Pong();
+            pong.id = ping.id;
+            pong.time = ping.time;
+            pong.type = PongType.Tick;
+            pong.packetQueueSize = 0;
+            send(pong);
+        } catch (Exception ignored) {
+            // A failed pong is not worth failing a test over; the connection will show it.
+        }
+    }
+
     /** Flattens a server message into its translation ids and literal text. */
     private static String render(com.hypixel.hytale.protocol.FormattedMessage message) {
         if (message == null) {
@@ -320,6 +692,17 @@ public final class TestPlayer implements AutoCloseable {
 
     private final java.util.List<String> inbound = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
     private final java.util.List<String> messages = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+    private final java.util.List<Packet> decoded = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+
+    // Movement packets carry an absolute position, so the last one sent has to be remembered for
+    // lookAt() to turn in place rather than teleport to the origin.
+    private volatile double posX;
+    private volatile double posY;
+    private volatile double posZ;
+    private volatile float yaw;
+    private volatile float pitch;
+    private volatile boolean positionKnown;
+    private volatile int activeSlot;
 
     @io.netty.channel.ChannelHandler.Sharable
     private static final class Discard extends ChannelInboundHandlerAdapter {
@@ -351,17 +734,22 @@ public final class TestPlayer implements AutoCloseable {
                 int payloadStart = acc.readerIndex();
                 PacketRegistry.PacketInfo info = PacketRegistry.getToClientPacketById(id);
                 inbound.add(info == null ? "<id " + id + ">" : info.name());
-                if (info != null
-                        && id == com.hypixel.hytale.protocol.packets.interface_.ServerMessage.PACKET_ID) {
+
+                // Asset payloads run to hundreds of kilobytes each and nothing asserts on them, so
+                // only smaller packets are decoded. Names are always recorded.
+                if (info != null && len <= MAX_DECODED_PAYLOAD) {
                     try {
-                        Packet decoded = PacketIO.readFramedPacketWithInfo(
+                        Packet packet = PacketIO.readFramedPacketWithInfo(
                             acc.slice(payloadStart, len), len,
                             UnpooledByteBufAllocator.DEFAULT, info, PacketStatsRecorder.NOOP);
-                        var serverMessage =
-                            (com.hypixel.hytale.protocol.packets.interface_.ServerMessage) decoded;
-                        messages.add(render(serverMessage.message));
+                        decoded.add(packet);
+                        if (packet instanceof com.hypixel.hytale.protocol.packets.interface_.ServerMessage message) {
+                            messages.add(render(message.message));
+                        } else if (packet instanceof Ping ping) {
+                            replyToPing(ping);
+                        }
                     } catch (Throwable t) {
-                        messages.add("<undecodable ServerMessage: " + t + ">");
+                        inbound.add("<undecodable " + info.name() + ": " + t + ">");
                     }
                 }
                 acc.readerIndex(payloadStart);
