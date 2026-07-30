@@ -19,7 +19,6 @@ import com.hypixel.hytale.protocol.Asset;
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.protocol.BlockRotation;
 import com.hypixel.hytale.protocol.Direction;
-import com.hypixel.hytale.protocol.HalfFloatPosition;
 import com.hypixel.hytale.protocol.MouseButtonEvent;
 import com.hypixel.hytale.protocol.MouseButtonState;
 import com.hypixel.hytale.protocol.MouseButtonType;
@@ -95,8 +94,15 @@ public final class TestPlayer implements AutoCloseable {
 
     private static final int MAX_DECODED_PAYLOAD = 64 * 1024;
 
-    /** Wall-clock spacing between walk updates, used to derive a velocity from each step. */
-    private static final double STEP_SECONDS = 0.12;
+    /**
+     * Wall-clock spacing between movement updates, also used to derive a velocity from each step.
+     * A real client sends roughly every 16.7ms — once a frame at 60fps, not once a tick — and that
+     * rate is what makes movement look continuous rather than stepped.
+     */
+    private static final double STEP_SECONDS = 1.0 / 60.0;
+
+    /** Blocks per second a real client covers at a normal run. */
+    private static final double RUN_SPEED = 5.5;
 
     /**
      * The player's hotbar. Inventory section ids are negative; passing an id the player does not
@@ -320,10 +326,7 @@ public final class TestPlayer implements AutoCloseable {
         connect.identityToken = BotConnections.SENTINEL;
         send(connect);
 
-        // Each stage has to wait for the server to ask for it. Sending the whole sequence eagerly
-        // races the server's own handler transitions: anything that arrives before the server has
-        // moved on is rejected as an unexpected packet, and how long that takes varies with how
-        // much work the join involves — notably whether player data already exists on disk.
+        // Sending ahead of the server's handler transitions is rejected as an unexpected packet.
         awaitPacket(RequestInsecurePlayerOptions.class, 30_000);
 
         InsecurePlayerOptions options = new InsecurePlayerOptions();
@@ -344,10 +347,8 @@ public final class TestPlayer implements AutoCloseable {
 
         send(new SetupFinalize());
 
-        // SetupPacketHandler accepts only the three setup packets above; ClientReady is rejected
-        // as unexpected until the server has moved the player into the world. How long that takes
-        // depends on the join — reusing an existing player's data is slower than creating one — so
-        // wait for JoinWorld rather than assuming the transition already happened.
+        // ClientReady is unexpected until the server has moved the player into the world, which
+        // takes longer when it is reusing an existing player's saved data.
         awaitPacket(JoinWorld.class, 60_000);
 
         ClientReady ready = new ClientReady();
@@ -423,6 +424,12 @@ public final class TestPlayer implements AutoCloseable {
                 inGame.readyForGameplay = true;
                 try {
                     send(inGame);
+                    // A real client's first movement packet reports idle. Without one the player
+                    // has no movement state, and other clients render it mid-stride.
+                    org.joml.Vector3d at = position();
+                    if (at != null) {
+                        sendMovement(at.x, at.y, at.z, yaw, pitch, standingStates());
+                    }
                 } catch (Exception e) {
                     throw new IllegalStateException("Failed to signal gameplay readiness", e);
                 }
@@ -515,7 +522,6 @@ public final class TestPlayer implements AutoCloseable {
         return transform == null ? null : new org.joml.Vector3d(transform.getPosition());
     }
 
-    // ---------------------------------------------------------------- movement
 
     /**
      * Moves to an absolute position, keeping the current orientation.
@@ -573,8 +579,27 @@ public final class TestPlayer implements AutoCloseable {
      * direction of travel.
      *
      * <p>Unlike {@link #moveTo}, which sends one packet with idle states, this sends a series of
-     * packets so other clients see continuous motion rather than a jump. It sleeps between steps,
-     * so it takes roughly {@code steps * 120}ms of real time.
+     * packets so other clients see continuous motion rather than a jump. Updates are spaced like a
+     * real client's, and the number of them is chosen so the player covers the distance at a normal
+     * running speed — so the call takes about {@code distance / 5.5} seconds of real time.
+     *
+     * @param x target x
+     * @param y target y
+     * @param z target z
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    public TestPlayer walkTo(double x, double y, double z) throws Exception {
+        org.joml.Vector3d from = positionKnown
+            ? new org.joml.Vector3d(posX, posY, posZ) : position();
+        double distance = from == null ? 0.0 : from.distance(x, y, z);
+        int paced = (int) Math.ceil(distance / (RUN_SPEED * STEP_SECONDS));
+        return walkTo(x, y, z, Math.max(1, paced));
+    }
+
+    /**
+     * Walks to a position over an explicit number of updates. Prefer
+     * {@link #walkTo(double, double, double)}, which paces itself at the speed a real client runs.
      *
      * @param x target x
      * @param y target y
@@ -598,43 +623,37 @@ public final class TestPlayer implements AutoCloseable {
         double startX = posX;
         double startY = posY;
         double startZ = posZ;
-        float heading = (float) Math.toDegrees(Math.atan2(x - startX, z - startZ));
+        // The engine derives yaw from a direction as atan2(-x, -z).
+        float heading = (float) Math.toDegrees(Math.atan2(-(x - startX), -(z - startZ)));
 
         for (int i = 1; i <= count; i++) {
             double fraction = (double) i / count;
             sendMovement(startX + (x - startX) * fraction,
                 startY + (y - startY) * fraction,
                 startZ + (z - startZ) * fraction,
-                heading, 0f, walkingStates(), false);
-            Thread.sleep((long) (STEP_SECONDS * 1000));
+                heading, 0f, runningStates());
+            Thread.sleep(Math.max(1L, Math.round(STEP_SECONDS * 1000)));
         }
         return sendMovement(x, y, z, heading, 0f, standingStates());
     }
 
     private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
                                     float pitchDegrees, MovementStates states) throws Exception {
-        return sendMovement(x, y, z, yawDegrees, pitchDegrees, states, true);
-    }
-
-    /**
-     * Sends one movement update. With {@code absolute} the server applies the position directly,
-     * which is a hard set — fine for placing a player, but it reads as a teleport rather than
-     * movement. Walking must send the step as a relative delta instead: the server only integrates
-     * {@code relativePosition} when no absolute position is present.
-     */
-    private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
-                                    float pitchDegrees, MovementStates states, boolean absolute)
-            throws Exception {
         double dx = positionKnown ? x - posX : 0.0;
         double dy = positionKnown ? y - posY : 0.0;
         double dz = positionKnown ? z - posZ : 0.0;
 
+        // A real client sends an absolute position every update and never populates the relative
+        // or wish fields; the server ignores relativePosition when an absolute one is present.
         ClientMovement movement = new ClientMovement();
-        movement.absolutePosition = absolute ? new Position(x, y, z) : null;
-        movement.relativePosition = fixedPoint(dx, dy, dz);
-        movement.bodyOrientation = new Direction(yawDegrees, pitchDegrees, 0f);
-        movement.lookOrientation = new Direction(yawDegrees, pitchDegrees, 0f);
-        movement.wishMovement = new Position(dx, dy, dz);
+        movement.absolutePosition = new Position(x, y, z);
+        movement.relativePosition = null;
+        // Direction is radians on the wire; this API takes degrees.
+        float yawRadians = (float) Math.toRadians(yawDegrees);
+        float pitchRadians = (float) Math.toRadians(pitchDegrees);
+        movement.bodyOrientation = new Direction(yawRadians, pitchRadians, 0f);
+        movement.lookOrientation = new Direction(yawRadians, pitchRadians, 0f);
+        movement.wishMovement = null;
         movement.velocity = new Vector3d(dx / STEP_SECONDS, dy / STEP_SECONDS, dz / STEP_SECONDS);
         movement.movementStates = states;
         send(movement);
@@ -648,16 +667,6 @@ public final class TestPlayer implements AutoCloseable {
         return this;
     }
 
-    /** {@code relativePosition} is fixed point: the server divides each axis by 10000. */
-    private static HalfFloatPosition fixedPoint(double dx, double dy, double dz) {
-        return new HalfFloatPosition(toFixedPoint(dx), toFixedPoint(dy), toFixedPoint(dz));
-    }
-
-    private static short toFixedPoint(double delta) {
-        long scaled = Math.round(delta * 10_000.0);
-        return (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, scaled));
-    }
-
     private static MovementStates standingStates() {
         MovementStates states = new MovementStates();
         states.idle = true;
@@ -666,14 +675,18 @@ public final class TestPlayer implements AutoCloseable {
         return states;
     }
 
-    private static MovementStates walkingStates() {
+    /**
+     * The state a real client reports while moving normally. It sets {@code running}, not
+     * {@code walking} — {@code walking} shows up only in passing, so using it gives a gait the
+     * client does not normally render.
+     */
+    private static MovementStates runningStates() {
         MovementStates states = new MovementStates();
-        states.walking = true;
+        states.running = true;
         states.onGround = true;
         return states;
     }
 
-    // ------------------------------------------------------------ interaction
 
     /**
      * Clicks a block, which is how breaking and using are expressed on the wire.
@@ -758,7 +771,6 @@ public final class TestPlayer implements AutoCloseable {
         return this;
     }
 
-    // -------------------------------------------------------------- inventory
 
     /**
      * Sets the slot that subsequent interactions report as active, without sending a packet.

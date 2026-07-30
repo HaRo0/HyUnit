@@ -78,7 +78,6 @@ public class HyUnitPlugin implements Plugin<Project> {
             task.systemProperty("hyunit.assets", extension.getAssets().get());
             task.systemProperty("hyunit.port", extension.getPort().get().toString());
 
-            // One server per JVM.
             task.setMaxParallelForks(1);
             task.getTestLogging().setShowStandardStreams(true);
         });

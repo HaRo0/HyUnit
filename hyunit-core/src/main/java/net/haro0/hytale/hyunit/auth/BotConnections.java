@@ -12,19 +12,13 @@ import java.util.WeakHashMap;
  * {@code authenticated} mode, so they can share a world with a real client.
  *
  * <p>A real client cannot join a server in {@code insecure} mode, and a simulated player cannot
- * perform the authenticated login, which needs a session token scoped {@code hytale:client} that
- * only the official launcher can mint. Those two facts are what normally make the modes mutually
- * exclusive.
+ * perform the authenticated login, which needs a {@code hytale:client} session token only the
+ * official launcher can mint. These methods, called from {@code InitialPacketHandler} by
+ * {@link net.haro0.hytale.hyunit.transformer.AuthModeTransformer}, decide per connection: only
+ * those presenting {@link #SENTINEL} as their identity token take the development path.
  *
- * <p>The methods here are called from {@code InitialPacketHandler} by
- * {@link net.haro0.hytale.hyunit.transformer.AuthModeTransformer}, and answer one question: should
- * <em>this</em> connection be treated as a development connection? Only connections that present
- * {@link #SENTINEL} as their identity token are, so a real client — which sends a genuine token —
- * takes the untouched authenticated path.
- *
- * <p>Connections admitted this way are <strong>not authenticated</strong>: the server accepts the
- * uuid and username they claim. That is the same trust model {@code insecure} mode already uses,
- * and it applies only inside a HyUnit test JVM, to connections carrying the sentinel.
+ * <p>Connections admitted this way are <strong>not authenticated</strong> — the server accepts the
+ * uuid and username they claim, as {@code insecure} mode already does.
  */
 public final class BotConnections {
 

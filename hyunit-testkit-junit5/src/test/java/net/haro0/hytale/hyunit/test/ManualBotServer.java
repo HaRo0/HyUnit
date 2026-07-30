@@ -62,10 +62,8 @@ public final class ManualBotServer {
      * @throws Exception if the server or a bot fails to start
      */
     public static void main(String[] args) throws Exception {
-        // Writes straight to the process's stdout with auto-flush on. Going through System.out
-        // would be wrong twice over: the server's logger replaces it during boot, and when the
-        // output is a pipe rather than a console it buffers, so periodic progress lines sit
-        // unflushed for as long as this class keeps running.
+        // Not System.out: the server's logger replaces it during boot, and it does not auto-flush
+        // when the output is a pipe rather than a console.
         OUT = new java.io.PrintStream(
             new java.io.FileOutputStream(java.io.FileDescriptor.out), true);
 
@@ -110,7 +108,6 @@ public final class ManualBotServer {
             botNames.add(bot.username());
         }
 
-        // Lets the detect-and-walk flow be exercised without a real client joining.
         TestPlayer simulatedVisitor = null;
         if (Boolean.getBoolean("hyunit.simulateVisitor")) {
             OUT.println("[HyUnit] simulating a visitor instead of waiting for a client.");
@@ -180,8 +177,6 @@ public final class ManualBotServer {
             }
 
 
-            // Report whenever the roster changes, and otherwise every 5s, so a visitor the server
-            // never reports is distinguishable from one this loop is failing to notice.
             String snapshot = present.toString();
             long elapsed = (System.nanoTime() - start) / 1_000_000_000L;
 
@@ -223,13 +218,13 @@ public final class ManualBotServer {
             OUT.printf(" %s walking from (%.1f, %.1f, %.1f)%n",
                 bot.username(), from.x, from.y, from.z);
 
-            bot.walkTo(from.x + 3.0, from.y, from.z, 12);
+            bot.walkTo(from.x + 3.0, from.y, from.z);
             Vector3d far = bot.position();
             OUT.printf("   reached (%.1f, %.1f, %.1f) — moved %.2f blocks%n",
                 far.x, far.y, far.z, far.distance(from));
 
             Thread.sleep(600);
-            bot.walkTo(from.x, from.y, from.z, 12);
+            bot.walkTo(from.x, from.y, from.z);
             Vector3d back = bot.position();
             OUT.printf("   returned to (%.1f, %.1f, %.1f)%n", back.x, back.y, back.z);
         }

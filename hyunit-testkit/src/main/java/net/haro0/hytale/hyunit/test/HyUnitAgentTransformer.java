@@ -28,7 +28,6 @@ public final class HyUnitAgentTransformer implements ClassFileTransformer {
             return null;
         }
         try {
-            // The transformers key on the slashed internal name and return null when unchanged.
             String name = internalName.replace('/', '.');
             for (ClassTransformer delegate : delegates) {
                 byte[] transformed = delegate.transform(name, internalName, classfileBuffer);

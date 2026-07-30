@@ -100,8 +100,7 @@ class PlayerActionsTest extends HytaleServerTest {
     void theServerKeepaliveIsReceivedAndTheConnectionSurvives(TestServer server, TestWorld world)
             throws Exception {
         try (TestPlayer player = server.join("Idler")) {
-            // The server pings once a second on its own schedule, so this waits in real time
-            // rather than driving ticks.
+            // The server pings on its own schedule, so ticks are not what this waits on.
             world.resume();
             world.tryAwaitUntil(() -> !player.receivedPackets(Ping.class).isEmpty(),
                 Duration.ofSeconds(60));

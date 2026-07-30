@@ -42,7 +42,6 @@ public class WorldTransformer implements ClassTransformer {
         boolean isWorld = TARGET_CLASS.equals(internalName);
         boolean isWorldTicker = WORLDTICKER.equals(internalName);
 
-        // Nothing to do for any other class.
         if (!isWorld && !isWorldTicker) {
             return null;
         }
