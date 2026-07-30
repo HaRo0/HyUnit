@@ -35,6 +35,9 @@ test {
     if (project.hasProperty('authMode')) {
         systemProperty 'hyunit.authMode', project.property('authMode')
     }
+    if (project.hasProperty('serverLog')) {
+        systemProperty 'hyunit.serverLog', project.property('serverLog')
+    }
     maxParallelForks = 1
     testLogging {
         showStandardStreams = true
@@ -90,6 +93,15 @@ tasks.register('botServer', JavaExec) {
     systemProperty 'hyunit.simulateVisitor', (project.findProperty('simulateVisitor') ?: 'false')
     systemProperty 'hyunit.walkDelaySeconds', (project.findProperty('walkDelaySeconds') ?: '60')
     systemProperty 'hyunit.port', (project.findProperty('port') ?: '25599')
+    if (project.hasProperty('botName')) {
+        systemProperty 'hyunit.botName', project.property('botName')
+    }
+    if (project.hasProperty('botUuid')) {
+        systemProperty 'hyunit.botUuid', project.property('botUuid')
+    }
+    if (project.hasProperty('serverLog')) {
+        systemProperty 'hyunit.serverLog', project.property('serverLog')
+    }
     // Authenticated by default: a retail client refuses a server in insecure mode, and the whole
     // point of this task is watching bots from one. Simulated players are admitted regardless.
     systemProperty 'hyunit.authMode', (project.findProperty('authMode') ?: 'authenticated')
@@ -104,10 +116,13 @@ tasks.register('botServer', JavaExec) {
             '-XX:+EnableDynamicAgentLoading'
         ]
         systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
-        // Kept between runs, unlike the test task's directory: server credentials and world state
-        // live here, and re-authenticating on every launch would be unusable. Delete it by hand to
-        // start clean.
+        // Kept between runs, so credentials in auth.enc and the world survive. Rejoining with a
+        // fixed uuid used to fail against saved player data, but that was a race in the login
+        // sequence rather than the data itself, and it is fixed. Pass -PcleanServerDir to wipe.
         def serverDir = new File(System.getProperty('java.io.tmpdir'), 'hyunit-bot-server')
+        if (project.hasProperty('cleanServerDir')) {
+            delete serverDir
+        }
         serverDir.mkdirs()
         workingDir = serverDir
     }

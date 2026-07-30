@@ -7,11 +7,14 @@ import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.connection.ClientType;
 import com.hypixel.hytale.protocol.packets.connection.Connect;
 import com.hypixel.hytale.protocol.packets.connection.InsecurePlayerOptions;
+import com.hypixel.hytale.protocol.packets.auth.ConnectAccept;
 import com.hypixel.hytale.protocol.packets.connection.Ping;
+import com.hypixel.hytale.protocol.packets.connection.RequestInsecurePlayerOptions;
 import com.hypixel.hytale.protocol.packets.connection.Pong;
 import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.protocol.packets.interface_.ChatMessage;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
+import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.protocol.Asset;
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.protocol.BlockRotation;
@@ -21,6 +24,7 @@ import com.hypixel.hytale.protocol.MouseButtonEvent;
 import com.hypixel.hytale.protocol.MouseButtonState;
 import com.hypixel.hytale.protocol.MouseButtonType;
 import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.PlayerSkin;
 import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.Rotation;
 import com.hypixel.hytale.protocol.Vector3d;
@@ -64,8 +68,13 @@ import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
 import io.netty.handler.ssl.util.SelfSignedCertificate;
 
 import java.net.InetSocketAddress;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * A simulated player that connects to the in-process test server over QUIC and
@@ -86,6 +95,9 @@ public final class TestPlayer implements AutoCloseable {
 
     private static final int MAX_DECODED_PAYLOAD = 64 * 1024;
 
+    /** Wall-clock spacing between walk updates, used to derive a velocity from each step. */
+    private static final double STEP_SECONDS = 0.12;
+
     /**
      * The player's hotbar. Inventory section ids are negative; passing an id the player does not
      * have disconnects them with "Invalid inventory section ID".
@@ -103,6 +115,7 @@ public final class TestPlayer implements AutoCloseable {
 
     private final String username;
     private final UUID uuid;
+    private PlayerSkin skin;
     private final NioEventLoopGroup group;
     private final Channel udpChannel;
     private final QuicChannel quicChannel;
@@ -112,6 +125,7 @@ public final class TestPlayer implements AutoCloseable {
                              Channel udpChannel, QuicChannel quicChannel) {
         this.username = username;
         this.uuid = uuid;
+        this.skin = cachedSkin(uuid).orElseGet(TestPlayer::defaultSkin);
         this.group = group;
         this.udpChannel = udpChannel;
         this.quicChannel = quicChannel;
@@ -123,7 +137,22 @@ public final class TestPlayer implements AutoCloseable {
      * @throws AssertionError if the login does not complete within {@code timeoutMillis}
      */
     public static TestPlayer join(String username, long timeoutMillis) throws Exception {
-        TestPlayer client = connect(username);
+        return join(username, UUID.randomUUID(), timeoutMillis);
+    }
+
+    /**
+     * Connects a player under a specific uuid and blocks until the server reports it joined a
+     * world. Use this when the identity has to be stable across runs — permissions, bans and world
+     * data are keyed by uuid, so a random one is a different player every time.
+     *
+     * @param username the name the player joins under
+     * @param uuid the uuid the player claims
+     * @param timeoutMillis how long to wait for the join to complete
+     * @return the connected player
+     * @throws AssertionError if the login does not complete within {@code timeoutMillis}
+     */
+    public static TestPlayer join(String username, UUID uuid, long timeoutMillis) throws Exception {
+        TestPlayer client = connect(username, uuid);
         try {
             client.login();
             client.awaitJoined(timeoutMillis);
@@ -138,7 +167,18 @@ public final class TestPlayer implements AutoCloseable {
         return join(username, 60_000);
     }
 
-    private static TestPlayer connect(String username) throws Exception {
+    /**
+     * Connects a player under a specific uuid, with the default timeout.
+     *
+     * @param username the name the player joins under
+     * @param uuid the uuid the player claims
+     * @return the connected player
+     */
+    public static TestPlayer join(String username, UUID uuid) throws Exception {
+        return join(username, uuid, 60_000);
+    }
+
+    private static TestPlayer connect(String username, UUID uuid) throws Exception {
         Quic.ensureAvailability();
 
         SelfSignedCertificate cert = new SelfSignedCertificate("hyunit-" + username);
@@ -177,11 +217,95 @@ public final class TestPlayer implements AutoCloseable {
             .connect().get(20, TimeUnit.SECONDS);
 
         TestPlayer client =
-            new TestPlayer(username, UUID.randomUUID(), group, udp, quic);
+            new TestPlayer(username, uuid, group, udp, quic);
         client.gameStream = quic
             .createStream(QuicStreamType.BIDIRECTIONAL, client.new Recorder())
             .sync().getNow();
         return client;
+    }
+
+    /**
+     * The cosmetics the game has cached for a player, if it has ever seen them. The client writes
+     * these per uuid, so a simulated player that borrows a real player's uuid looks like them
+     * rather than like a default.
+     *
+     * @param uuid the player to look up
+     * @return the cached cosmetics, or empty when nothing is cached or the cache is unreadable
+     */
+    public static Optional<PlayerSkin> cachedSkin(UUID uuid) {
+        String configured = System.getProperty("hyunit.skinCache");
+        String directory = configured;
+        if (directory == null || directory.isBlank()) {
+            String appData = System.getenv("APPDATA");
+            if (appData == null || appData.isBlank()) {
+                return Optional.empty();
+            }
+            directory = appData + "/Hytale/UserData/CachedPlayerSkins";
+        }
+
+        Path file = Path.of(directory, uuid + ".json");
+        if (!Files.isReadable(file)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(parseSkin(Files.readString(file)));
+        } catch (Exception e) {
+            // A cache we cannot read is not worth failing a test over; the default still renders.
+            return Optional.empty();
+        }
+    }
+
+    /** Reads the flat {@code "field": "value"} form the client writes, ignoring nulls. */
+    private static PlayerSkin parseSkin(String json) {
+        PlayerSkin skin = new PlayerSkin();
+        Matcher matcher = Pattern.compile("\"(\\w+)\"\\s*:\\s*(?:\"([^\"]*)\"|null)").matcher(json);
+        while (matcher.find()) {
+            String value = matcher.group(2);
+            if (value == null) {
+                continue;
+            }
+            try {
+                PlayerSkin.class.getField(matcher.group(1)).set(skin, value);
+            } catch (NoSuchFieldException | IllegalAccessException ignored) {
+                // A field this build does not have; the rest of the skin is still usable.
+            }
+        }
+        return skin;
+    }
+
+    /**
+     * A complete, valid set of cosmetics, used when nothing is cached for the player's uuid. A
+     * player with no skin joins with nothing rendered, which makes a bot effectively invisible
+     * when you are looking at one from a real client.
+     *
+     * @return a fresh skin, safe to modify
+     */
+    public static PlayerSkin defaultSkin() {
+        PlayerSkin skin = new PlayerSkin();
+        skin.bodyCharacteristic = "Muscular.10";
+        skin.underwear = "Suit.Green";
+        skin.face = "Face_MakeUp_HeavyEyeliner";
+        skin.ears = "Elf_Ears_Large";
+        skin.mouth = "Mouth_Cute";
+        skin.haircut = "Witch.Black";
+        skin.eyebrows = "Serious.Black";
+        skin.eyes = "Square_Eyes.GreenLight";
+        skin.pants = "Shorty_Rotten.Brown";
+        skin.overpants = "LongSocks_Plain.Default";
+        skin.undertop = "FarmerTop.Orange";
+        skin.overtop = "Pookah_Necklace.White";
+        skin.shoes = "SlipOns.Turquoise";
+        return skin;
+    }
+
+    /**
+     * Replaces the cosmetics this player will join with. Must be called before the login, so it is
+     * only useful via {@link #connect}, not the {@code join} helpers.
+     *
+     * @param skin the cosmetics to send
+     */
+    public void skin(PlayerSkin skin) {
+        this.skin = skin;
     }
 
     private void login() throws Exception {
@@ -196,11 +320,19 @@ public final class TestPlayer implements AutoCloseable {
         connect.identityToken = BotConnections.SENTINEL;
         send(connect);
 
+        // Each stage has to wait for the server to ask for it. Sending the whole sequence eagerly
+        // races the server's own handler transitions: anything that arrives before the server has
+        // moved on is rejected as an unexpected packet, and how long that takes varies with how
+        // much work the join involves — notably whether player data already exists on disk.
+        awaitPacket(RequestInsecurePlayerOptions.class, 30_000);
+
         InsecurePlayerOptions options = new InsecurePlayerOptions();
         options.uuid = uuid;
         options.username = username;
-        options.skin = null;
+        options.skin = skin;
         send(options);
+
+        awaitPacket(ConnectAccept.class, 30_000);
 
         RequestAssets requestAssets = new RequestAssets();
         requestAssets.assets = new Asset[0];
@@ -212,10 +344,50 @@ public final class TestPlayer implements AutoCloseable {
 
         send(new SetupFinalize());
 
+        // SetupPacketHandler accepts only the three setup packets above; ClientReady is rejected
+        // as unexpected until the server has moved the player into the world. How long that takes
+        // depends on the join — reusing an existing player's data is slower than creating one — so
+        // wait for JoinWorld rather than assuming the transition already happened.
+        awaitPacket(JoinWorld.class, 60_000);
+
         ClientReady ready = new ClientReady();
         ready.readyForChunks = true;
         ready.readyForGameplay = false;
         send(ready);
+    }
+
+    /**
+     * Blocks until a packet of {@code type} has been received, or the timeout elapses. Nudges the
+     * world for the same reason {@link #awaitJoined} does: the packets the login waits on are
+     * produced by world-thread work, so on a world that is not ticking they would never arrive.
+     */
+    private void awaitPacket(Class<? extends Packet> type, long timeoutMillis)
+            throws InterruptedException {
+        long deadline = System.nanoTime() + timeoutMillis * 1_000_000L;
+        TestWorld testWorld = TestServer.get().world();
+        World world = testWorld == null ? null : testWorld.raw();
+        WorldTicker ticker = testWorld == null ? null : testWorld.ticker();
+        long lastTick = world == null ? 0 : world.getTick();
+        long lastProgressNanos = System.nanoTime();
+
+        while (receivedPackets(type).isEmpty()) {
+            if (System.nanoTime() > deadline) {
+                throw new AssertionError("'" + username + "' timed out after " + timeoutMillis
+                    + "ms waiting for " + type.getSimpleName() + " during login. received="
+                    + inboundPacketNames() + ", serverMessages=" + serverMessages());
+            }
+            if (world != null && ticker != null) {
+                long now = world.getTick();
+                if (now != lastTick) {
+                    lastTick = now;
+                    lastProgressNanos = System.nanoTime();
+                } else if (System.nanoTime() - lastProgressNanos > 1_000_000_000L) {
+                    ticker.stepTicks(40);
+                    lastProgressNanos = System.nanoTime();
+                }
+            }
+            Thread.sleep(5);
+        }
     }
 
     /**
@@ -433,21 +605,37 @@ public final class TestPlayer implements AutoCloseable {
             sendMovement(startX + (x - startX) * fraction,
                 startY + (y - startY) * fraction,
                 startZ + (z - startZ) * fraction,
-                heading, 0f, walkingStates());
-            Thread.sleep(120);
+                heading, 0f, walkingStates(), false);
+            Thread.sleep((long) (STEP_SECONDS * 1000));
         }
         return sendMovement(x, y, z, heading, 0f, standingStates());
     }
 
     private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
                                     float pitchDegrees, MovementStates states) throws Exception {
+        return sendMovement(x, y, z, yawDegrees, pitchDegrees, states, true);
+    }
+
+    /**
+     * Sends one movement update. With {@code absolute} the server applies the position directly,
+     * which is a hard set — fine for placing a player, but it reads as a teleport rather than
+     * movement. Walking must send the step as a relative delta instead: the server only integrates
+     * {@code relativePosition} when no absolute position is present.
+     */
+    private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
+                                    float pitchDegrees, MovementStates states, boolean absolute)
+            throws Exception {
+        double dx = positionKnown ? x - posX : 0.0;
+        double dy = positionKnown ? y - posY : 0.0;
+        double dz = positionKnown ? z - posZ : 0.0;
+
         ClientMovement movement = new ClientMovement();
-        movement.absolutePosition = new Position(x, y, z);
-        movement.relativePosition = new HalfFloatPosition((short) 0, (short) 0, (short) 0);
+        movement.absolutePosition = absolute ? new Position(x, y, z) : null;
+        movement.relativePosition = fixedPoint(dx, dy, dz);
         movement.bodyOrientation = new Direction(yawDegrees, pitchDegrees, 0f);
         movement.lookOrientation = new Direction(yawDegrees, pitchDegrees, 0f);
-        movement.wishMovement = new Position(0, 0, 0);
-        movement.velocity = new Vector3d();
+        movement.wishMovement = new Position(dx, dy, dz);
+        movement.velocity = new Vector3d(dx / STEP_SECONDS, dy / STEP_SECONDS, dz / STEP_SECONDS);
         movement.movementStates = states;
         send(movement);
 
@@ -458,6 +646,16 @@ public final class TestPlayer implements AutoCloseable {
         pitch = pitchDegrees;
         positionKnown = true;
         return this;
+    }
+
+    /** {@code relativePosition} is fixed point: the server divides each axis by 10000. */
+    private static HalfFloatPosition fixedPoint(double dx, double dy, double dz) {
+        return new HalfFloatPosition(toFixedPoint(dx), toFixedPoint(dy), toFixedPoint(dz));
+    }
+
+    private static short toFixedPoint(double delta) {
+        long scaled = Math.round(delta * 10_000.0);
+        return (short) Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, scaled));
     }
 
     private static MovementStates standingStates() {
