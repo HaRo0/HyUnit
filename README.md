@@ -226,15 +226,21 @@ listener; elsewhere, call `installAgent()` as the first thing your process does,
 
 ## Modules
 
-| Artifact | Contents |
-|---|---|
-| `hyunit-core` | The `World`/`WorldTicker` bytecode transform. ASM only. |
-| `hyunit-testkit` | `TestServer`, `TestWorld`, `TestPlayer`. No test-framework dependency. |
-| `hyunit-testkit-junit5` | JUnit 5 extension, parameter injection, `HytaleServerTest`. |
-| `net.haro0.hyunit` | Gradle plugin registering the `hyunitTest` task. |
+| Module | Published | Contents |
+|---|---|---|
+| [`hyunit-core`](hyunit-core/README.md) | yes | The bytecode transforms. ASM only. |
+| [`hyunit-testkit`](hyunit-testkit/README.md) | yes | `TestServer`, `TestWorld`, `TestPlayer`. No test-framework dependency. |
+| [`hyunit-testkit-junit5`](hyunit-testkit-junit5/README.md) | yes | JUnit 5 extension, parameter injection, `HytaleServerTest`. |
+| [`net.haro0.hyunit`](hyunit-gradle-plugin/README.md) | yes | Gradle plugin registering the `hyunitTest` task. |
+| [`hyunit-calibration`](hyunit-calibration/README.md) | no | Plugin that records real client traffic, for matching the simulated player to it. |
+| [`example`](example/README.md) | no | Consumer probe keeping the documented setup honest. |
 
 Depend on `hyunit-testkit-junit5` and the rest arrives transitively. `hyunit-core` is published
 for the plugin's benefit and is not intended as a direct dependency.
+
+Every module applies the `hytale-mod` Gradle plugin, and every one of them needs it: `hyunit-core`,
+`hyunit-testkit` and `hyunit-calibration` compile against engine types, `example`'s mod sources do
+too, and `hyunit-testkit-junit5` relies on it bringing `java-library`.
 
 ## Limitations
 
