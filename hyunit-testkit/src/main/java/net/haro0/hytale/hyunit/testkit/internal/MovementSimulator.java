@@ -1,0 +1,99 @@
+package net.haro0.hytale.hyunit.testkit.internal;
+
+import com.hypixel.hytale.protocol.Direction;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.Position;
+import com.hypixel.hytale.protocol.Vector3d;
+import com.hypixel.hytale.protocol.packets.player.ClientMovement;
+
+/**
+ * Turns intended motion into the movement packets a real client sends.
+ *
+ * <p>Every fact encoded here was measured against a running client or read out of the engine, and
+ * is recorded in {@code CLAUDE.md}. Nothing outside this class writes a simulated player's
+ * position, so there is one place to correct when a capture contradicts it.
+ *
+ * <p>Internal: not published API, and not subject to the compatibility promise.
+ */
+public final class MovementSimulator {
+
+    /**
+     * Wall-clock spacing between movement updates, also used to derive a velocity from each step.
+     * A real client sends roughly every 16.7ms — once a frame at 60fps, not once a tick — and that
+     * rate is what makes movement look continuous rather than stepped.
+     */
+    public static final double STEP_SECONDS = 1.0 / 60.0;
+
+    /** Blocks per second a real client covers at a normal run. */
+    public static final double RUN_SPEED = 5.5;
+
+    private MovementSimulator() {
+    }
+
+    /** The engine derives yaw from a direction as {@code atan2(-x, -z)}; this API takes degrees. */
+    public static float headingDegrees(double dx, double dz) {
+        return (float) Math.toDegrees(Math.atan2(-dx, -dz));
+    }
+
+    /** How many updates a distance takes at running pace, at least one. */
+    public static int stepsFor(double distance) {
+        return Math.max(1, (int) Math.ceil(distance / (RUN_SPEED * STEP_SECONDS)));
+    }
+
+    /** The state a client reports standing still, and in its first packet after joining. */
+    public static MovementStates standing() {
+        MovementStates states = new MovementStates();
+        states.idle = true;
+        states.horizontalIdle = true;
+        states.onGround = true;
+        return states;
+    }
+
+    /**
+     * The state a real client reports while moving normally. It sets {@code running}, not
+     * {@code walking} — {@code walking} shows up only in passing, so using it gives a gait the
+     * client does not normally render.
+     */
+    public static MovementStates running() {
+        MovementStates states = new MovementStates();
+        states.running = true;
+        states.onGround = true;
+        return states;
+    }
+
+    /**
+     * Builds one update carrying an absolute destination, with the velocity implied by the step
+     * away from {@code fromX/fromY/fromZ}.
+     *
+     * @param fromX previous x, used only to derive velocity
+     * @param fromY previous y
+     * @param fromZ previous z
+     * @param x destination x
+     * @param y destination y
+     * @param z destination z
+     * @param yawDegrees horizontal rotation in degrees
+     * @param pitchDegrees vertical rotation in degrees
+     * @param states the movement states to report
+     * @return the packet to send
+     */
+    public static ClientMovement update(double fromX, double fromY, double fromZ,
+                                        double x, double y, double z,
+                                        float yawDegrees, float pitchDegrees,
+                                        MovementStates states) {
+        // A real client sends an absolute position every update and never populates the relative
+        // or wish fields; the server ignores relativePosition when an absolute one is present.
+        ClientMovement movement = new ClientMovement();
+        movement.absolutePosition = new Position(x, y, z);
+        movement.relativePosition = null;
+        // Direction is radians on the wire.
+        float yawRadians = (float) Math.toRadians(yawDegrees);
+        float pitchRadians = (float) Math.toRadians(pitchDegrees);
+        movement.bodyOrientation = new Direction(yawRadians, pitchRadians, 0f);
+        movement.lookOrientation = new Direction(yawRadians, pitchRadians, 0f);
+        movement.wishMovement = null;
+        movement.velocity = new Vector3d((x - fromX) / STEP_SECONDS,
+            (y - fromY) / STEP_SECONDS, (z - fromZ) / STEP_SECONDS);
+        movement.movementStates = states;
+        return movement;
+    }
+}

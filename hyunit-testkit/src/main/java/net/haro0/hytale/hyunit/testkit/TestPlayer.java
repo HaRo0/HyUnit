@@ -18,15 +18,12 @@ import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.protocol.Asset;
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.protocol.BlockRotation;
-import com.hypixel.hytale.protocol.Direction;
 import com.hypixel.hytale.protocol.MouseButtonEvent;
 import com.hypixel.hytale.protocol.MouseButtonState;
 import com.hypixel.hytale.protocol.MouseButtonType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.PlayerSkin;
-import com.hypixel.hytale.protocol.Position;
 import com.hypixel.hytale.protocol.Rotation;
-import com.hypixel.hytale.protocol.Vector3d;
 import com.hypixel.hytale.protocol.WorldInteraction;
 import com.hypixel.hytale.protocol.packets.inventory.DropItemStack;
 import com.hypixel.hytale.protocol.packets.inventory.MoveItemStack;
@@ -45,6 +42,7 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import net.haro0.hytale.hyunit.auth.BotConnections;
+import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
@@ -93,16 +91,6 @@ public final class TestPlayer implements AutoCloseable {
     private static final int PROTOCOL_CRC = 1316766548;
 
     private static final int MAX_DECODED_PAYLOAD = 64 * 1024;
-
-    /**
-     * Wall-clock spacing between movement updates, also used to derive a velocity from each step.
-     * A real client sends roughly every 16.7ms — once a frame at 60fps, not once a tick — and that
-     * rate is what makes movement look continuous rather than stepped.
-     */
-    private static final double STEP_SECONDS = 1.0 / 60.0;
-
-    /** Blocks per second a real client covers at a normal run. */
-    private static final double RUN_SPEED = 5.5;
 
     /**
      * The player's hotbar. Inventory section ids are negative; passing an id the player does not
@@ -428,7 +416,7 @@ public final class TestPlayer implements AutoCloseable {
                     // has no movement state, and other clients render it mid-stride.
                     org.joml.Vector3d at = position();
                     if (at != null) {
-                        sendMovement(at.x, at.y, at.z, yaw, pitch, standingStates());
+                        sendMovement(at.x, at.y, at.z, yaw, pitch, MovementSimulator.standing());
                     }
                 } catch (Exception e) {
                     throw new IllegalStateException("Failed to signal gameplay readiness", e);
@@ -458,6 +446,8 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /** Sends chat as this player. A message starting with {@code /} runs a command. */
+    @Sends(ChatMessage.class)
+    @Uncalibrated(area = "chat")
     public void chat(String message) throws Exception {
         send(new ChatMessage(message));
     }
@@ -535,6 +525,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
     public TestPlayer moveTo(double x, double y, double z) throws Exception {
         return move(x, y, z, yaw, pitch);
     }
@@ -549,6 +541,8 @@ public final class TestPlayer implements AutoCloseable {
      *     would move the player to the origin
      * @throws Exception if the write fails
      */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
     public TestPlayer lookAt(float yawDegrees, float pitchDegrees) throws Exception {
         if (!positionKnown) {
             throw new IllegalStateException("Call moveTo(...) before lookAt(...): a movement packet"
@@ -569,9 +563,11 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
     public TestPlayer move(double x, double y, double z, float yawDegrees, float pitchDegrees)
             throws Exception {
-        return sendMovement(x, y, z, yawDegrees, pitchDegrees, standingStates());
+        return sendMovement(x, y, z, yawDegrees, pitchDegrees, MovementSimulator.standing());
     }
 
     /**
@@ -589,12 +585,13 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if a write fails
      */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
     public TestPlayer walkTo(double x, double y, double z) throws Exception {
         org.joml.Vector3d from = positionKnown
             ? new org.joml.Vector3d(posX, posY, posZ) : position();
         double distance = from == null ? 0.0 : from.distance(x, y, z);
-        int paced = (int) Math.ceil(distance / (RUN_SPEED * STEP_SECONDS));
-        return walkTo(x, y, z, Math.max(1, paced));
+        return walkTo(x, y, z, MovementSimulator.stepsFor(distance));
     }
 
     /**
@@ -608,6 +605,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if a write fails
      */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
     public TestPlayer walkTo(double x, double y, double z, int steps) throws Exception {
         if (!positionKnown) {
             org.joml.Vector3d current = position();
@@ -623,40 +622,26 @@ public final class TestPlayer implements AutoCloseable {
         double startX = posX;
         double startY = posY;
         double startZ = posZ;
-        // The engine derives yaw from a direction as atan2(-x, -z).
-        float heading = (float) Math.toDegrees(Math.atan2(-(x - startX), -(z - startZ)));
+        float heading = MovementSimulator.headingDegrees(x - startX, z - startZ);
 
         for (int i = 1; i <= count; i++) {
             double fraction = (double) i / count;
             sendMovement(startX + (x - startX) * fraction,
                 startY + (y - startY) * fraction,
                 startZ + (z - startZ) * fraction,
-                heading, 0f, runningStates());
-            Thread.sleep(Math.max(1L, Math.round(STEP_SECONDS * 1000)));
+                heading, 0f, MovementSimulator.running());
+            Thread.sleep(Math.max(1L, Math.round(MovementSimulator.STEP_SECONDS * 1000)));
         }
-        return sendMovement(x, y, z, heading, 0f, standingStates());
+        return sendMovement(x, y, z, heading, 0f, MovementSimulator.standing());
     }
 
     private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
                                     float pitchDegrees, MovementStates states) throws Exception {
-        double dx = positionKnown ? x - posX : 0.0;
-        double dy = positionKnown ? y - posY : 0.0;
-        double dz = positionKnown ? z - posZ : 0.0;
-
-        // A real client sends an absolute position every update and never populates the relative
-        // or wish fields; the server ignores relativePosition when an absolute one is present.
-        ClientMovement movement = new ClientMovement();
-        movement.absolutePosition = new Position(x, y, z);
-        movement.relativePosition = null;
-        // Direction is radians on the wire; this API takes degrees.
-        float yawRadians = (float) Math.toRadians(yawDegrees);
-        float pitchRadians = (float) Math.toRadians(pitchDegrees);
-        movement.bodyOrientation = new Direction(yawRadians, pitchRadians, 0f);
-        movement.lookOrientation = new Direction(yawRadians, pitchRadians, 0f);
-        movement.wishMovement = null;
-        movement.velocity = new Vector3d(dx / STEP_SECONDS, dy / STEP_SECONDS, dz / STEP_SECONDS);
-        movement.movementStates = states;
-        send(movement);
+        double fromX = positionKnown ? posX : x;
+        double fromY = positionKnown ? posY : y;
+        double fromZ = positionKnown ? posZ : z;
+        send(MovementSimulator.update(fromX, fromY, fromZ, x, y, z, yawDegrees, pitchDegrees,
+            states));
 
         posX = x;
         posY = y;
@@ -665,26 +650,6 @@ public final class TestPlayer implements AutoCloseable {
         pitch = pitchDegrees;
         positionKnown = true;
         return this;
-    }
-
-    private static MovementStates standingStates() {
-        MovementStates states = new MovementStates();
-        states.idle = true;
-        states.horizontalIdle = true;
-        states.onGround = true;
-        return states;
-    }
-
-    /**
-     * The state a real client reports while moving normally. It sets {@code running}, not
-     * {@code walking} — {@code walking} shows up only in passing, so using it gives a gait the
-     * client does not normally render.
-     */
-    private static MovementStates runningStates() {
-        MovementStates states = new MovementStates();
-        states.running = true;
-        states.onGround = true;
-        return states;
     }
 
 
@@ -699,6 +664,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
     public TestPlayer clickBlock(int x, int y, int z, MouseButtonType button, MouseButtonState state)
             throws Exception {
         MouseInteraction interaction = new MouseInteraction();
@@ -729,6 +696,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
     public TestPlayer breakBlock(int x, int y, int z) throws Exception {
         clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Pressed);
         return clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Released);
@@ -743,6 +712,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
     public TestPlayer useBlock(int x, int y, int z) throws Exception {
         clickBlock(x, y, z, MouseButtonType.Right, MouseButtonState.Pressed);
         return clickBlock(x, y, z, MouseButtonType.Right, MouseButtonState.Released);
@@ -762,6 +733,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(ClientPlaceBlock.class)
+    @Uncalibrated(area = "interaction")
     public TestPlayer placeBlock(int x, int y, int z, int blockTypeId) throws Exception {
         ClientPlaceBlock place = new ClientPlaceBlock();
         place.position = new BlockPosition(x, y, z);
@@ -801,6 +774,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(SetActiveSlot.class)
+    @Uncalibrated(area = "inventory")
     public TestPlayer selectSlot(int inventorySectionId, int slot) throws Exception {
         SetActiveSlot select = new SetActiveSlot();
         select.inventorySectionId = inventorySectionId;
@@ -819,6 +794,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(DropItemStack.class)
+    @Uncalibrated(area = "inventory")
     public TestPlayer dropItem(int inventorySectionId, int slot, int quantity) throws Exception {
         DropItemStack drop = new DropItemStack();
         drop.inventorySectionId = inventorySectionId;
@@ -839,6 +816,8 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player
      * @throws Exception if the write fails
      */
+    @Sends(MoveItemStack.class)
+    @Uncalibrated(area = "inventory")
     public TestPlayer moveItem(int fromSectionId, int fromSlot, int quantity,
                                int toSectionId, int toSlot) throws Exception {
         MoveItemStack moveItem = new MoveItemStack();
