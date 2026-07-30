@@ -52,3 +52,119 @@ Things the wire format demands, learned by measuring a real client:
 
 `PROTOCOL_CRC` is a literal pinned to the server build; a Hytale update breaks joining until it is
 re-read from `InitialPacketHandler`.
+
+## The to-server surface
+
+All **123** packets this server build accepts from a client are reachable. `ToServerCoverageTest`
+derives that number from `PacketRegistry` and asserts equality, not a floor, so a Hytale update that
+adds or drops a packet fails the build and names it.
+
+Breadth is not fidelity. Read the next section before trusting any of it.
+
+### Tier 1 — modelled sends (52)
+
+Hand-written methods on `TestPlayer` for the 32 core-play and 20 session/media packets. They take
+ordinary values — coordinates, degrees, slot indices, ids — and populate the packet the way the
+code's author believes a client does.
+
+The packets the private `login()` sequence sends (`sendConnect`, `sendPlayerOptions`,
+`requestAssets`, `viewRadius`, `setupFinalize`, `clientReady`) are also public methods. `login()`
+calls them, so the bytes are identical, but they are **stages, not a recipe**: the waits between
+them are load-bearing and calling them in sequence yourself does not reproduce a login.
+
+### Semantic actions (14)
+
+Intent rather than packets, marked `@SemanticAction` and returning the player for chaining:
+
+```java
+player.moveForward(5).strafe(-2).jump().attack();
+```
+
+`moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
+`useHeldItem`, `selectHotbarSlot`, `swapSlots`, `drop`, `clickWindowSlot`.
+
+Each one is implemented by calling a tier-1 send; none constructs a packet inline. The marker is
+enforced, not decorative — `SemanticActionsTest` reflects over it and fails any method that returns
+something other than `TestPlayer` or takes a `com.hypixel.hytale.protocol` type.
+
+### Tier 2 — tooling facades (71)
+
+The asset editor, builder tools and trigger volumes are a large, undocumented set that moves
+wholesale with the game, and no recording of any of them exists. Rather than invent a parameter
+list, each packet gets a typed door that takes the packet:
+
+```java
+player.builderTools().stackArea(packet);
+player.assetEditor().createAsset(packet);
+player.triggerVolumes().create(packet);
+```
+
+Naming the *type* and never a field is deliberate: when Hytale renames a field, the caller's own
+packet construction stops compiling, which is where that breakage belongs.
+
+Each facade is a generated base (`*ToolSends.java`, never hand-edited) plus a hand-written subclass
+that survives regeneration and carries the calibration marker. `ToolSendsGenerator` is committed
+beside its output and `GeneratedSendsUpToDateTest` re-runs it and demands byte-identical results, so
+a Hytale packet-set change arrives as a diff a human reads instead of as silent drift.
+
+`send(anyToServerPacket)` remains, and always works.
+
+## Calibration status — what `@Uncalibrated` means
+
+**`@Uncalibrated` means the wire shape was derived from Hytale's protocol definitions and has never
+been checked against a recording of a real client.** The server accepts it. That is all it means.
+Fields may be populated wrongly, left null where a client sets them, or sent at a cadence no client
+uses, and none of that makes the server complain — this project already spent weeks sending
+plausible-looking movement no client ever sends.
+
+**147 published members are marked `@Uncalibrated`, and no area has been calibrated yet.**
+Everything the 123-packet work added is marked. Only the handful of movement and login facts listed
+above, measured against a real client before that work, is evidence-backed.
+
+In particular, **`jump()`'s gravity arc is invented, not measured.** The arc assertions in
+`SemanticActionsTest` are a regression lock — they prove the simulation still does what it did
+yesterday, and are not evidence that Hytale behaves that way. Treat "the server did not disconnect"
+as non-evidence.
+
+Annotated members may change shape, including in a caller-breaking way, without a major version.
+That is stated in the annotation's own Javadoc, which is the authority — there is no status table
+here to drift out of date. To see whether something is calibrated, look at the member's Javadoc, or
+at whether `hyunit-testkit-junit5/src/test/resources/calibration/` contains its area's capture.
+
+The table below is derived from the annotations by `CalibrationStatusTest`, which fails the build if
+this file and the code disagree, so it cannot go stale:
+
+<!-- calibration-status:begin -->
+| Area | Members awaiting a capture |
+|---|---|
+| `asset-editor` | 30 |
+| `builder-tools` | 25 |
+| `trigger-volumes` | 19 |
+| `inventory` | 18 |
+| `interaction` | 17 |
+| `movement` | 14 |
+| `session` | 11 |
+| `media` | 5 |
+| `chat` | 4 |
+| `worldmap` | 4 |
+<!-- calibration-status:end -->
+
+### The graduation path
+
+An area name is the file name of the capture that retires it.
+
+1. Record it with a real client — see [`hyunit-calibration`](../hyunit-calibration/README.md) — and
+   commit the capture under `hyunit-testkit-junit5/src/test/resources/calibration/`.
+2. Write the calibration test from the capture's per-field population counts.
+3. Drop `@Uncalibrated` from the members that capture covers and lower
+   `calibration/uncalibrated-count.txt` in the same change.
+
+Three guards make each half of that mandatory. `CalibrationStatusTest` fails when a send is neither
+marked nor covered by a capture, and fails again when an annotation is still present after its
+capture lands — so a capture cannot be committed and quietly ignored. The count in
+`uncalibrated-count.txt` is a **ratchet**: it is a maximum, so it trips on additions, and it comes
+down only when evidence arrives. `ApiSurfaceTest` holds the whole published surface to the committed
+snapshot at `hyunit-testkit/api/hyunit-testkit.api`, regenerated with
+`./gradlew :hyunit-testkit-junit5:apiDump`, because this build has no binary-compatibility tooling.
+
+Calibration is the next step, and none of it has happened yet.

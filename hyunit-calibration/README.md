@@ -21,6 +21,15 @@ Join with a real client, then in chat:
 It records for 60 seconds, then writes `calibration/breaking-a-block.txt` in the server's working
 directory and prints the path.
 
+**The name matters.** It is the calibration *area*, and it is what retires the `@Uncalibrated`
+markers on the testkit's send methods. Commit the capture to
+`hyunit-testkit-junit5/src/test/resources/calibration/` under that exact name and
+`CalibrationStatusTest` starts demanding the annotations for that area come off. Which areas are
+waiting, and how many members each holds, is the table in
+[`hyunit-testkit`](../hyunit-testkit/README.md#calibration-status--what-uncalibrated-means) — the
+same test generates it from the annotations, so it is never out of date. Every area is waiting:
+nothing has been calibrated yet.
+
 The capture is **not filtered by packet type**. Which packets make up an action is exactly what a
 calibration is for, so naming the action and capturing everything beats guessing a filter — an
 action spanning several packet types comes out whole.
@@ -35,6 +44,35 @@ action spanning several packet types comes out whole.
 
 Fields are dumped reflectively, one level into nested protocol objects, so packets nobody has
 written code for are covered and it survives Hytale renaming things.
+
+## Redaction
+
+Captures are **committed to the repository** — that is the point of them, since a calibration is
+only useful if the test that consumes it can be re-read and re-checked later. A reflective dump of
+every field of every packet would commit live credentials along with them: `Connect.identityToken`
+and `referralData`, `AuthToken.accessToken` and `serverAuthorizationGrant`, `PasswordResponse.hash`,
+and the joining account's uuid.
+
+So `PacketDump` renders **allowlist-or-mask by default**. Numbers, booleans and enums render freely
+because they cannot carry a secret. Anything of credential-capable shape — `CharSequence`, `UUID`,
+any array — renders only when its field name is on an explicit allowlist of names known to be
+benign, and otherwise renders as `REDACTED`.
+
+Mask-by-default is the whole design. A list of known-bad names only hides credentials someone has
+already heard of; a credential field added by a future Hytale build would go straight into a commit.
+Under this rule it is masked before anyone knows it exists, and the allowlist grows by review as
+real captures show which benign strings a calibration actually needs.
+
+The rule is applied in **both** render paths — the top-level field loop and the one-level nested
+`Type{field=value}` recursion — because nested structs leak just as well as top-level ones do.
+
+`REDACTED` is deliberately distinct from `-`, which means null. Per-field population counts are the
+most useful part of a report, and they only work if "populated but withheld" and "the client never
+set this" stay tellable apart. Masking loses the value and keeps the fact.
+
+`CaptureRedactionTest` in `hyunit-testkit-junit5` reads every committed capture and fails if any of
+those field names is followed by anything other than `-` or `REDACTED`, in either form. That is what
+makes committing captures safe. Still read a capture before committing it.
 
 The per-packet log is capped at 2000 entries because a login alone streams hundreds of asset
 packets. Counts and field statistics still cover everything, and the file says when the cap bit.

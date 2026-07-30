@@ -165,7 +165,7 @@ player.moveItem(TestPlayer.HOTBAR_SECTION, 0, 1, TestPlayer.STORAGE_SECTION, 0);
 
 player.position();                       // live position from the entity
 player.component(SomeComponent.getComponentType());
-player.send(anyToServerPacket);          // escape hatch for the rest of the protocol
+player.send(anyToServerPacket);          // raw escape hatch, always available
 ```
 
 Two things the server is strict about, both of which **disconnect the player** if you get them
@@ -182,6 +182,42 @@ Movement is validated server-side, so assert on `position()` rather than assumin
 effect. Whether a break or place actually changes the world depends on reach, tool and gamemode
 checks that HyUnit does not set up — the packets are accepted, but the outcome is the server's
 call. When you want world state rather than client behaviour, use `TestWorld.setBlock`.
+
+### Semantic actions
+
+Movement and interaction also read as intent, in world units, chained:
+
+```java
+player.moveForward(5).strafe(-2).jump();
+player.selectHotbarSlot(3).useHeldItem("Tool_Pickaxe_Iron").attack();
+```
+
+`moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
+`useHeldItem`, `selectHotbarSlot`, `swapSlots`, `drop` and `clickWindowSlot`. Each is implemented by
+a typed send; none of them takes a protocol type.
+
+### The whole to-server protocol
+
+All **123** packets this server build accepts from a client are reachable through a typed method —
+52 modelled sends on `TestPlayer` for core play and session, and 71 typed passthrough sends on three
+tooling facades:
+
+```java
+player.assetEditor().createAsset(packet);
+player.builderTools().stackArea(packet);
+player.triggerVolumes().create(packet);
+```
+
+That number is derived from the server's own `PacketRegistry` by a test that asserts equality, so a
+Hytale update which changes the packet set fails the build and names what moved.
+
+**Reach is not fidelity.** Almost all of that surface is marked `@Uncalibrated`, which means its
+wire shape was derived from Hytale's protocol definitions and has *never* been checked against a
+recording of a real client. The server accepting a packet is not evidence that a client would have
+sent it that way — `jump()`'s gravity arc, for one, is invented rather than measured. Annotated
+methods may change shape without a major version. See
+[`hyunit-testkit`](hyunit-testkit/README.md#calibration-status--what-uncalibrated-means) for how to
+read the status and [`hyunit-calibration`](hyunit-calibration/README.md) for how to retire it.
 
 ## Inspecting a bot
 
@@ -258,8 +294,10 @@ too, and `hyunit-testkit-junit5` relies on it bringing `java-library`.
   its own, and that value is a constant inside the server. HyUnit currently hardcodes it, so a
   Hytale update can break simulated players until HyUnit is updated.
 
-- **No player-action packets beyond the above.** Chat, movement, block interaction and inventory
-  are covered; anything else needs `player.send(...)` with the packet built by hand.
+- **Almost nothing on the player surface is calibrated.** Every to-server packet is reachable, but
+  only the movement and login facts HyUnit measured against a real client are known to match one.
+  The rest is marked `@Uncalibrated` and is plausible rather than verified. Calibration is the next
+  piece of work and no area has been done yet.
 
 - **One server per JVM**, shared by every test, and stopping it terminates the JVM. Tests that
   change global state — freezing the world, world config — should restore it afterwards.
