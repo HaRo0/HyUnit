@@ -8,6 +8,5 @@ apply plugin: 'hytale-mod'
 
 dependencies {
     hyunitTestImplementation project(':hyunit-testkit-junit5')
-    hyunitTestImplementation project(':hyunit')
     hyunitTestImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
 }

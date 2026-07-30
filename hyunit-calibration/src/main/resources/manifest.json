@@ -1,8 +1,8 @@
 {
     "Group": "HaRo0",
-    "Name": "HyUnit",
+    "Name": "HyUnitCalibration",
     "Version": "0.1.0",
-    "Description": "Unit testing library for Hytale mods. Boots a real Hytale server in-process and gives tests deterministic control over world ticking.",
+    "Description": "Records what a real client sends, so HyUnit's simulated player can be matched to it.",
     "Authors": [
         {
             "Name": "HaRo0"
@@ -13,6 +13,6 @@
     "OptionalDependencies": {
     },
     "DisabledByDefault": false,
-    "Main": "net.haro0.hytale.hyunit.HyUnit",
+    "Main": "net.haro0.hytale.hyunit.calibration.CalibrationPlugin",
     "IncludesAssetPack": false
 }

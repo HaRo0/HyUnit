@@ -20,7 +20,7 @@ plugins {
 rootProject.name = 'HyUnit'
 
 include 'hyunit-core'
-include 'hyunit'
 include 'hyunit-testkit'
 include 'hyunit-testkit-junit5'
+include 'hyunit-calibration'
 include 'example'

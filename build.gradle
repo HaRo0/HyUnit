@@ -20,9 +20,10 @@ allprojects {
     }
 }
 
-// The example is built and tested but never published — it exists to keep the documented
-// consumer setup honest, not to be consumed.
-def publishedProjects = subprojects.findAll { it.name != 'example' }
+// Neither is published: the example keeps the documented consumer setup honest, and calibration
+// holds throwaway tools for reading real client behaviour off the wire.
+def unpublishedProjects = ['example', 'hyunit-calibration']
+def publishedProjects = subprojects.findAll { !unpublishedProjects.contains(it.name) }
 
 subprojects {
     apply plugin: 'java'

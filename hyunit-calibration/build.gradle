@@ -1,0 +1,36 @@
+apply plugin: 'hytale-mod'
+
+def hytaleHome = "${System.getProperty('user.home')}/AppData/Roaming/Hytale"
+def patchline = rootProject.hasProperty('patchline') ? rootProject.property('patchline') : 'release'
+
+dependencies {
+    implementation project(':hyunit-testkit')
+}
+
+// Boots a server with this module on the classpath, so the server finds its manifest.json and
+// loads the calibration plugin. Uses -javaagent rather than the JUnit listener, since there is no
+// JUnit session here.
+tasks.register('calibrationServer', JavaExec) {
+    group = 'calibration'
+    description = 'Runs a server a real client can join to drive /calibrate.'
+    dependsOn ':hyunit-testkit:jar'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'net.haro0.hytale.hyunit.calibration.CalibrationServer'
+    systemProperty 'hyunit.holdSeconds', (project.findProperty('holdSeconds') ?: '900')
+    systemProperty 'hyunit.port', (project.findProperty('port') ?: '25599')
+    systemProperty 'hyunit.authMode', (project.findProperty('authMode') ?: 'authenticated')
+
+    doFirst {
+        def agentJar = project(':hyunit-testkit').tasks.named('jar').get().archiveFile.get().asFile
+        jvmArgs = [
+            "-javaagent:${agentJar.absolutePath}",
+            '-Djdk.attach.allowAttachSelf=true',
+            '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager',
+            '-XX:+EnableDynamicAgentLoading'
+        ]
+        systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
+        def serverDir = new File(System.getProperty('java.io.tmpdir'), 'hyunit-calibration-server')
+        serverDir.mkdirs()
+        workingDir = serverDir
+    }
+}

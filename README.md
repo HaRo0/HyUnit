@@ -229,7 +229,6 @@ listener; elsewhere, call `installAgent()` as the first thing your process does,
 | Artifact | Contents |
 |---|---|
 | `hyunit-core` | The `World`/`WorldTicker` bytecode transform. ASM only. |
-| `hyunit` | Optional runtime server plugin providing `/hyunit speedup`. |
 | `hyunit-testkit` | `TestServer`, `TestWorld`, `TestPlayer`. No test-framework dependency. |
 | `hyunit-testkit-junit5` | JUnit 5 extension, parameter injection, `HytaleServerTest`. |
 | `net.haro0.hyunit` | Gradle plugin registering the `hyunitTest` task. |
