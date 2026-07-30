@@ -73,3 +73,34 @@ tasks.register('listenerGuardTest', Test) {
 tasks.named('check') {
     dependsOn 'listenerGuardTest'
 }
+
+// Boots a server with bots connected and holds it, so a spawn can be inspected by hand.
+// Uses -javaagent rather than the JUnit listener, since there is no JUnit session here.
+tasks.register('botServer', JavaExec) {
+    group = 'verification'
+    description = 'Runs a server with simulated players connected, for manual inspection.'
+    dependsOn ':hyunit-testkit:jar'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'net.haro0.hytale.hyunit.test.ManualBotServer'
+    systemProperty 'hyunit.holdSeconds', (project.findProperty('holdSeconds') ?: '300')
+    systemProperty 'hyunit.bots', (project.findProperty('bots') ?: '1')
+    systemProperty 'hyunit.simulateVisitor', (project.findProperty('simulateVisitor') ?: 'false')
+    systemProperty 'hyunit.walkDelaySeconds', (project.findProperty('walkDelaySeconds') ?: '60')
+    systemProperty 'hyunit.port', (project.findProperty('port') ?: '25599')
+    standardInput = System.in
+
+    doFirst {
+        def agentJar = project(':hyunit-testkit').tasks.named('jar').get().archiveFile.get().asFile
+        jvmArgs = [
+            "-javaagent:${agentJar.absolutePath}",
+            '-Djdk.attach.allowAttachSelf=true',
+            '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager',
+            '-XX:+EnableDynamicAgentLoading'
+        ]
+        systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
+        def serverDir = new File(System.getProperty('java.io.tmpdir'), 'hyunit-bot-server')
+        delete serverDir
+        serverDir.mkdirs()
+        workingDir = serverDir
+    }
+}

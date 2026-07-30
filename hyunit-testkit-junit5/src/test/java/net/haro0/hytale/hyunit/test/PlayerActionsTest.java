@@ -41,6 +41,21 @@ class PlayerActionsTest extends HytaleServerTest {
     }
 
     @Test
+    void walkingCoversTheDistanceInSteps(TestServer server) throws Exception {
+        try (TestPlayer player = server.join("Strider")) {
+            Vector3d start = player.position();
+            assertNotNull(start);
+
+            player.walkTo(start.x + 3.0, start.y, start.z, 6);
+
+            Vector3d end = player.position();
+            assertNotNull(end);
+            assertTrue(end.distance(start) > 2.0,
+                "walking should cover most of the distance; start=" + start + " end=" + end);
+        }
+    }
+
+    @Test
     void turningInPlaceDoesNotRequireAPositionArgument(TestServer server, TestWorld world) throws Exception {
         try (TestPlayer player = server.join("Turner")) {
             Vector3d start = player.position();

@@ -389,6 +389,54 @@ public final class TestPlayer implements AutoCloseable {
      */
     public TestPlayer move(double x, double y, double z, float yawDegrees, float pitchDegrees)
             throws Exception {
+        return sendMovement(x, y, z, yawDegrees, pitchDegrees, standingStates());
+    }
+
+    /**
+     * Walks towards a position in small steps, reporting walking movement states and facing the
+     * direction of travel.
+     *
+     * <p>Unlike {@link #moveTo}, which sends one packet with idle states, this sends a series of
+     * packets so other clients see continuous motion rather than a jump. It sleeps between steps,
+     * so it takes roughly {@code steps * 120}ms of real time.
+     *
+     * @param x target x
+     * @param y target y
+     * @param z target z
+     * @param steps how many packets to spread the movement over, at least 1
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    public TestPlayer walkTo(double x, double y, double z, int steps) throws Exception {
+        if (!positionKnown) {
+            org.joml.Vector3d current = position();
+            if (current == null) {
+                throw new IllegalStateException("Cannot walk before " + username + " has a position");
+            }
+            posX = current.x;
+            posY = current.y;
+            posZ = current.z;
+            positionKnown = true;
+        }
+        int count = Math.max(1, steps);
+        double startX = posX;
+        double startY = posY;
+        double startZ = posZ;
+        float heading = (float) Math.toDegrees(Math.atan2(x - startX, z - startZ));
+
+        for (int i = 1; i <= count; i++) {
+            double fraction = (double) i / count;
+            sendMovement(startX + (x - startX) * fraction,
+                startY + (y - startY) * fraction,
+                startZ + (z - startZ) * fraction,
+                heading, 0f, walkingStates());
+            Thread.sleep(120);
+        }
+        return sendMovement(x, y, z, heading, 0f, standingStates());
+    }
+
+    private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
+                                    float pitchDegrees, MovementStates states) throws Exception {
         ClientMovement movement = new ClientMovement();
         movement.absolutePosition = new Position(x, y, z);
         movement.relativePosition = new HalfFloatPosition((short) 0, (short) 0, (short) 0);
@@ -396,7 +444,7 @@ public final class TestPlayer implements AutoCloseable {
         movement.lookOrientation = new Direction(yawDegrees, pitchDegrees, 0f);
         movement.wishMovement = new Position(0, 0, 0);
         movement.velocity = new Vector3d();
-        movement.movementStates = standingStates();
+        movement.movementStates = states;
         send(movement);
 
         posX = x;
@@ -412,6 +460,13 @@ public final class TestPlayer implements AutoCloseable {
         MovementStates states = new MovementStates();
         states.idle = true;
         states.horizontalIdle = true;
+        states.onGround = true;
+        return states;
+    }
+
+    private static MovementStates walkingStates() {
+        MovementStates states = new MovementStates();
+        states.walking = true;
         states.onGround = true;
         return states;
     }

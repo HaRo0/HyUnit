@@ -27,6 +27,9 @@ public final class HyUnitAgent {
         // Registered without retransform capability, matching Can-Retransform-Classes in the
         // manifest: at premain time no server class has loaded, so there is nothing to redefine.
         instrumentation.addTransformer(new HyUnitAgentTransformer());
+        // Without this, a later defensive TestServer.installAgent() would add a second transformer
+        // and the JVM would reject World with a duplicate worldTicker field.
+        TestServer.markAgentInstalled();
     }
 
     /**

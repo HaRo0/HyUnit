@@ -43,6 +43,18 @@ public final class TestServer {
      * {@code WorldTicker} class is loaded, because the instrumentation-based transform can only
      * add the {@code worldTicker} field on first load.
      */
+    /**
+     * Records that the transform is already installed, so a later {@link #installAgent()} does not
+     * add a second transformer.
+     *
+     * <p>Installing twice makes the JVM reject {@code World} with
+     * {@code ClassFormatError: Duplicate field name "worldTicker"}, which is what would otherwise
+     * happen when a process launched with {@code -javaagent} also calls {@code installAgent()}.
+     */
+    static synchronized void markAgentInstalled() {
+        agentInstalled = true;
+    }
+
     public static synchronized void installAgent() {
         if (agentInstalled) {
             return;

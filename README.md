@@ -183,6 +183,32 @@ effect. Whether a break or place actually changes the world depends on reach, to
 checks that HyUnit does not set up — the packets are accepted, but the outcome is the server's
 call. When you want world state rather than client behaviour, use `TestWorld.setBlock`.
 
+## Inspecting a bot
+
+A retail Hytale client **cannot** join a server that simulated players can join. The auth modes are
+mutually exclusive:
+
+| Mode | Retail client | Simulated players |
+|---|---|---|
+| `authenticated` | connects | rejected — `InsecurePlayerOptions` is answered with `unexpectedPacket` |
+| `insecure` | refuses: "Server requires development mode which is not supported in this build" | connect |
+| `offline` | — | one player only, and it must be the world owner |
+
+What the client objects to is `RequestInsecurePlayerOptions`, which the server sends whenever auth
+mode is not `authenticated`. There is no flag to suppress it — that packet *is* the request. A bot
+needs that flow and cannot perform the authenticated one, which requires real session tokens.
+
+So inspection is terminal-side rather than in-game:
+
+```
+./gradlew :hyunit-testkit-junit5:botServer -Pbots=2 -PsimulateVisitor=true
+```
+
+That connects the bots plus a third simulated player, prints spawn coordinates and the server's
+player count, then walks the bots and reports how far each moved. `PlayerVisibilityTest` is the
+assertion form: it proves one connected client is told about another by uuid, which the server does
+only for a player that genuinely spawned.
+
 ## Without JUnit
 
 The `hyunit-testkit` artifact has no test-framework dependency; `hyunit-testkit-junit5` is a thin
