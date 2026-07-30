@@ -1,0 +1,4 @@
+dependencies {
+    api project(':hyunit-core')
+    api 'net.bytebuddy:byte-buddy-agent:1.15.10'
+}

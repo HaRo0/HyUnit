@@ -1,0 +1,37 @@
+def hytaleHome = "${System.getProperty('user.home')}/AppData/Roaming/Hytale"
+def patchline = rootProject.hasProperty('patchline') ? rootProject.property('patchline') : 'release'
+
+dependencies {
+    api project(':hyunit-testkit')
+    api 'org.junit.jupiter:junit-jupiter-api:5.11.3'
+    api 'org.junit.platform:junit-platform-launcher'
+
+    testImplementation project(':hyunit')
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
+    testCompileOnly 'org.projectlombok:lombok:1.18.40'
+    testAnnotationProcessor 'org.projectlombok:lombok:1.18.40'
+}
+
+test {
+    useJUnitPlatform()
+
+    // Run the test server outside the project tree: a universe under the IDE-/Gradle-watched
+    // project dir hits transient Windows file locks during the server's periodic saves, which
+    // crash the world thread and make runs flaky.
+    def testServerDir = new File(System.getProperty('java.io.tmpdir'), 'hyunit-test-server')
+    doFirst {
+        delete testServerDir
+        testServerDir.mkdirs()
+    }
+    workingDir = testServerDir
+
+    jvmArgs '-Djdk.attach.allowAttachSelf=true',
+            '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager',
+            '-XX:+EnableDynamicAgentLoading'
+    systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
+    maxParallelForks = 1
+    testLogging {
+        showStandardStreams = true
+        events 'passed', 'failed', 'skipped'
+    }
+}
