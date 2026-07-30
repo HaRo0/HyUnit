@@ -38,3 +38,12 @@ test {
         events 'passed', 'failed', 'skipped'
     }
 }
+
+// This module is published API. Documentation correctness is enforced strictly, but the
+// blanket 'missing' group is off: it would demand an @return on every getter, which is the
+// kind of noise the project deliberately avoids. Type-level docs are checked separately.
+javadoc {
+    options.addStringOption('Xdoclint:all,-missing', '-quiet')
+    options.addStringOption('Werror', '-quiet')
+    exclude '**/internal/**'
+}

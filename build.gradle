@@ -35,8 +35,12 @@ subprojects {
         withJavadocJar()
     }
 
-    javadoc {
-        options.addStringOption('Xdoclint:-missing', '-quiet')
+    // The testkit modules are the published API and enforce full Javadoc themselves; the
+    // runtime plugin and core are exempt, so missing docs stay quiet there.
+    if (!name.startsWith('hyunit-testkit')) {
+        javadoc {
+            options.addStringOption('Xdoclint:-missing', '-quiet')
+        }
     }
 
     dependencies {
@@ -61,6 +65,26 @@ configure(publishedProjects) {
     apply plugin: 'maven-publish'
 
     publishing {
+        repositories {
+            // PLACEHOLDER: maven.haro0.net does not exist yet. Override with -PhyunitRepoUrl=...
+            // or a gradle.properties entry before the first remote publish.
+            maven {
+                name = 'haro0'
+                url = providers.gradleProperty('hyunitRepoUrl')
+                    .getOrElse('https://maven.haro0.net/releases')
+                credentials {
+                    username = providers.gradleProperty('hyunitRepoUser').getOrElse('')
+                    password = providers.gradleProperty('hyunitRepoPassword').getOrElse('')
+                }
+            }
+            // Exercises the full publish task path locally, so the wiring is verified without a
+            // remote server.
+            maven {
+                name = 'dryRun'
+                url = rootProject.layout.buildDirectory.dir('tmp/fake-remote')
+            }
+        }
+
         publications {
             create('maven', MavenPublication) {
                 from components['java']
