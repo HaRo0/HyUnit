@@ -44,6 +44,30 @@ test {
     }
 }
 
+// The guard tests read files in this module, in hyunit-testkit and at the repo root, but the test
+// task above repoints the working directory outside the project tree. Paths therefore have to be
+// handed in rather than resolved relative to anything.
+tasks.withType(Test).configureEach {
+    systemProperty 'hyunit.apiFile',
+        rootProject.file('hyunit-testkit/api/hyunit-testkit.api').absolutePath
+    systemProperty 'hyunit.captureDir', file('src/test/resources/calibration').absolutePath
+    systemProperty 'hyunit.generatedDir',
+        rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit/tools').absolutePath
+}
+
+// Rewrites the committed API snapshot instead of comparing against it. ApiSurfaceTest serves both
+// directions, so the generator and the check cannot describe the surface differently.
+tasks.register('apiDump', Test) {
+    group = 'verification'
+    description = 'Regenerates hyunit-testkit/api/hyunit-testkit.api from the compiled classes.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching '*ApiSurfaceTest' }
+    systemProperty 'hyunit.api.write', 'true'
+    outputs.upToDateWhen { false }
+}
+
 // This module is published API. Documentation correctness is enforced strictly, but the
 // blanket 'missing' group is off: it would demand an @return on every getter, which is the
 // kind of noise the project deliberately avoids. Type-level docs are checked separately.
