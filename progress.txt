@@ -71,7 +71,37 @@ Learnings:
 - `login()` stays private and its waits stay load-bearing. The promoted methods are stages, not a
   sequence to reassemble; each one's Javadoc says so.
 
+## US-006 Documentation and publish check — PASSED (2026-07-31)
+
+Documented in `hyunit-testkit/README.md` (two tiers, the semantic layer, the tooling facades, what
+`@Uncalibrated` actually means, the graduation path), `hyunit-calibration/README.md` (redaction, and
+that captures being committed is what makes it necessary), `README.md` (the surface claim and the
+fidelity caveat) and `CLAUDE.md` (architecture, markers, guards, areas, plus the two plan defects).
+
+Verified: `:hyunit-testkit:publishAllPublicationsToDryRunRepository` BUILD SUCCESSFUL into a cleaned
+`build/tmp/fake-remote` — jar, sources jar, javadoc jar, `.module`, `.pom` and checksums, the pom
+carrying only `hyunit-core` and `byte-buddy-agent`, the javadoc jar carrying the `tools` package and
+`Uncalibrated` and excluding `internal`. `:hyunit-testkit:javadoc :hyunit-testkit-junit5:javadoc`
+succeed under `-Werror`; 15 guard tests pass.
+
+Learnings:
+- The plan's "generate the status table from the annotation" was taken literally: the status table
+  in `hyunit-testkit/README.md` is delimited by `<!-- calibration-status:begin/end -->` and
+  `CalibrationStatusTest.theStatusTableInTheReadmeIsTheOneTheAnnotationsImply` derives it from the
+  annotations and fails on any disagreement. Falsified by writing `movement` as 13 (failed), then
+  reverted. It is the single copy — `hyunit-calibration/README.md` and `CLAUDE.md` link to it rather
+  than restating counts.
+- `:example:build` was NOT run: it runs `hyunitTest`, which boots a server on port 25599 and would
+  collide with the user's session. `:example:assemble :example:compileTestJava
+  :example:compileHyunitTestJava` succeed, which proves the plugin and the published testkit still
+  resolve for a consumer but does not exercise the consumer's tests. PRD US-006 criterion 5 is
+  therefore only partly evidenced.
+- Two facts worth keeping straight in any doc: tool facade methods are de-prefixed
+  (`builderTools().stackArea(...)`, not `builderToolStackArea`), and the login stages are
+  `sendConnect`/`sendPlayerOptions`, not `connect`/`insecurePlayerOptions`.
+
 ## Remaining
-US-005 (first calibrated area) and US-006 (docs/publish check). US-005 is genuinely blocked on the
-user recording `movement` and `breaking-a-block` captures with a real client — deferred by the
-user, so everything above ships `@Uncalibrated` by design rather than by omission.
+US-005 (first calibrated area). It is genuinely blocked on the user recording `movement` and
+`breaking-a-block` captures with a real client — deferred by the user, so everything above ships
+`@Uncalibrated` by design rather than by omission. Nothing has been calibrated; `jump()`'s gravity
+arc in particular is invented, and `SemanticActionsTest`'s arc assertions lock in made-up behaviour.
