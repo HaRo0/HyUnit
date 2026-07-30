@@ -1,0 +1,30 @@
+Plan: .omc/plans/testplayer-complete-mock-consensus.md
+PRD: .omc/prd.json (US-001..US-006, foundational-first order)
+
+Execution started.
+
+## US-001 Foundations — PASSED (2026-07-31)
+Commits: 7d48c9c redaction, 36f17c6 markers + MovementSimulator, e285c6b shutdown guard,
+87b1f50 guard tests + API snapshot + ratchet.
+
+Verified: compileJava/compileTestJava/javadoc across three modules BUILD SUCCESSFUL; 7 guard
+tests pass. Every guard test was falsified first (planted credential, planted capture, removed
+annotation, raised count) then reverted — they fail for the right reasons.
+
+Learnings for later iterations:
+- @Sends(Class...) was added because coverage cannot be detected from parameter types for
+  hand-modelled tier-1 methods; without it tier-1 coverage reads 0.
+- Coverage floor is 7, not 14. Seven of the "14 covered packets" are inside the private login()
+  and get promoted in Step 3.
+- PLAN DEFECT: verification step 7 says removing an @Uncalibrated trips the ratchet. It cannot —
+  the ratchet is a maximum, so removal lowers it. It trips on additions. Rule is right, the
+  plan's example of how to falsify it is wrong.
+- Uncalibrated area names in use: movement, interaction, inventory, chat. Step 5 captures MUST
+  be named to match or the annotations never come off.
+- Gravity/jump arc deliberately absent from MovementSimulator; it belongs to Step 2.
+- GeneratedSendsUpToDateTest not written (Step 4 owns the generator); hyunit.generatedDir is
+  already wired for it.
+
+## US-002 Semantic layer + core-play sends — BLOCKED
+Needs a `movement` capture from a real client before the semantic layer is evidence-backed
+rather than self-consistent. Request it from the user; do not fabricate one.
