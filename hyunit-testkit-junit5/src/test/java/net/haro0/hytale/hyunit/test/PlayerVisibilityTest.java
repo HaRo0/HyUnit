@@ -60,6 +60,25 @@ class PlayerVisibilityTest extends HytaleServerTest {
         }
     }
 
+    @Test
+    void theSpawnedPlayerIsAnEntityInTheWorldAtTheSpawnPoint(TestServer server) throws Exception {
+        try (TestPlayer player = server.join("Spawned")) {
+            Vector3d position = player.position();
+            assertNotNull(position, "a spawned player must have a transform component");
+
+            // The universe knows the name, and the entity reference resolves — the second is what
+            // distinguishes a real spawn from a player the server has merely registered.
+            assertNotNull(player.playerRef(), "the universe should know the player");
+            assertNotNull(player.playerRef().getReference(), "the player should have an entity");
+            assertTrue(player.playerRef().getReference().isValid(),
+                "the player's entity reference should be live in the store");
+
+            System.out.println("[HyUnit] '" + player.username() + "' spawned at "
+                + String.format("(%.1f, %.1f, %.1f)", position.x, position.y, position.z)
+                + " uuid=" + player.uuid());
+        }
+    }
+
     /** True once the watcher has been told about the other player, by name or by uuid. */
     private static boolean wasAnnounced(TestPlayer watcher, TestPlayer other) {
         return namesAnnouncedTo(watcher).contains(other.username())
@@ -89,25 +108,6 @@ class PlayerVisibilityTest extends HytaleServerTest {
             }
         }
         return uuids;
-    }
-
-    @Test
-    void theSpawnedPlayerIsAnEntityInTheWorldAtTheSpawnPoint(TestServer server) throws Exception {
-        try (TestPlayer player = server.join("Spawned")) {
-            Vector3d position = player.position();
-            assertNotNull(position, "a spawned player must have a transform component");
-
-            // The universe knows the name, and the entity reference resolves — the second is what
-            // distinguishes a real spawn from a player the server has merely registered.
-            assertNotNull(player.playerRef(), "the universe should know the player");
-            assertNotNull(player.playerRef().getReference(), "the player should have an entity");
-            assertTrue(player.playerRef().getReference().isValid(),
-                "the player's entity reference should be live in the store");
-
-            System.out.println("[HyUnit] '" + player.username() + "' spawned at "
-                + String.format("(%.1f, %.1f, %.1f)", position.x, position.y, position.z)
-                + " uuid=" + player.uuid());
-        }
     }
 
     private static List<String> namesAnnouncedTo(TestPlayer player) {

@@ -43,18 +43,6 @@ public final class TestServer {
      * {@code WorldTicker} class is loaded, because the instrumentation-based transform can only
      * add the {@code worldTicker} field on first load.
      */
-    /**
-     * Records that the transform is already installed, so a later {@link #installAgent()} does not
-     * add a second transformer.
-     *
-     * <p>Installing twice makes the JVM reject {@code World} with
-     * {@code ClassFormatError: Duplicate field name "worldTicker"}, which is what would otherwise
-     * happen when a process launched with {@code -javaagent} also calls {@code installAgent()}.
-     */
-    static synchronized void markAgentInstalled() {
-        agentInstalled = true;
-    }
-
     public static synchronized void installAgent() {
         if (agentInstalled) {
             return;
@@ -99,6 +87,20 @@ public final class TestServer {
         return boot();
     }
 
+    /** Shuts the server down. Note that the server terminates the JVM when it stops. */
+    public static void shutdown() {
+        // Touching HytaleServer at all initialises it, and its static init reads command-line
+        // options that only boot() sets up. A run that never booted must not reach it, or the
+        // JVM dies on ExceptionInInitializerError at session close.
+        if (!booted) {
+            return;
+        }
+        HytaleServer server = HytaleServer.get();
+        if (server != null) {
+            server.shutdownServer();
+        }
+    }
+
     /**
      * The auth mode the server boots with, from {@code hyunit.authMode}, defaulting to
      * {@code insecure}.
@@ -130,26 +132,6 @@ public final class TestServer {
         return levels == null || levels.isBlank() ? "WARNING,SOUT:INFO" : levels;
     }
 
-    private static String[] buildArgs() {
-        String assets = System.getProperty("hyunit.assets");
-        if (assets == null || assets.isBlank()) {
-            throw new IllegalStateException("System property 'hyunit.assets' must point at the"
-                + " Hytale Assets.zip. The hyunit Gradle plugin sets this; otherwise set it on"
-                + " the test JVM.");
-        }
-        return new String[] {
-            // Insecure rather than offline: offline restricts connections to a singleplayer
-            // world owner, which caps the server at one player and rejects simulated ones.
-            "--auth-mode=" + authMode(),
-            "--log=" + logLevels(),
-            "--assets=" + assets,
-            "--bind=127.0.0.1:" + port(),
-            "--allow-op",
-            "--disable-sentry",
-            "--disable-file-watcher",
-        };
-    }
-
     /** The world started on boot. */
     public TestWorld world() {
         if (defaultWorld == null) {
@@ -176,17 +158,35 @@ public final class TestServer {
         return Universe.get();
     }
 
-    /** Shuts the server down. Note that the server terminates the JVM when it stops. */
-    public static void shutdown() {
-        // Touching HytaleServer at all initialises it, and its static init reads command-line
-        // options that only boot() sets up. A run that never booted must not reach it, or the
-        // JVM dies on ExceptionInInitializerError at session close.
-        if (!booted) {
-            return;
+    /**
+     * Records that the transform is already installed, so a later {@link #installAgent()} does not
+     * add a second transformer.
+     *
+     * <p>Installing twice makes the JVM reject {@code World} with
+     * {@code ClassFormatError: Duplicate field name "worldTicker"}, which is what would otherwise
+     * happen when a process launched with {@code -javaagent} also calls {@code installAgent()}.
+     */
+    static synchronized void markAgentInstalled() {
+        agentInstalled = true;
+    }
+
+    private static String[] buildArgs() {
+        String assets = System.getProperty("hyunit.assets");
+        if (assets == null || assets.isBlank()) {
+            throw new IllegalStateException("System property 'hyunit.assets' must point at the"
+                + " Hytale Assets.zip. The hyunit Gradle plugin sets this; otherwise set it on"
+                + " the test JVM.");
         }
-        HytaleServer server = HytaleServer.get();
-        if (server != null) {
-            server.shutdownServer();
-        }
+        return new String[] {
+            // Insecure rather than offline: offline restricts connections to a singleplayer
+            // world owner, which caps the server at one player and rejects simulated ones.
+            "--auth-mode=" + authMode(),
+            "--log=" + logLevels(),
+            "--assets=" + assets,
+            "--bind=127.0.0.1:" + port(),
+            "--allow-op",
+            "--disable-sentry",
+            "--disable-file-watcher",
+        };
     }
 }

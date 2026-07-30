@@ -32,9 +32,6 @@ public final class Capture {
     private static final String TO_SERVER = "C>S";
     private static final String TO_CLIENT = "S>C";
 
-    private record Sample(long nanos, String direction, String name, String description) {
-    }
-
     private final String target;
     private final UUID player;
     private final List<Sample> samples = Collections.synchronizedList(new ArrayList<>());
@@ -178,5 +175,8 @@ public final class Capture {
         report.append("\nA field absent from a packet's list was never populated, and a mock");
         report.append("\nshould leave it null. Angles are radians on the wire.\n");
         return report.toString();
+    }
+
+    private record Sample(long nanos, String direction, String name, String description) {
     }
 }

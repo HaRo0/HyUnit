@@ -130,15 +130,6 @@ public final class MovementSimulator {
     }
 
     /**
-     * One update of a simulated jump.
-     *
-     * @param heightAboveGround blocks above the point the jump started from
-     * @param states the movement states to report at this point in the arc
-     */
-    public record JumpStep(double heightAboveGround, MovementStates states) {
-    }
-
-    /**
      * The vertical path of a jump, one entry per {@link #STEP_SECONDS} update, ending back on the
      * ground.
      *

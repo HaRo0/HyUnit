@@ -2,6 +2,7 @@ package net.haro0.hytale.hyunit.test;
 
 import net.haro0.hytale.hyunit.testkit.SemanticAction;
 import net.haro0.hytale.hyunit.testkit.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.internal.JumpStep;
 import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
 import org.junit.jupiter.api.Test;
 
@@ -91,7 +92,7 @@ class SemanticActionsTest {
 
     @Test
     void theJumpArcLeavesTheGroundRisesFallsAndLandsAgain() {
-        List<MovementSimulator.JumpStep> arc = MovementSimulator.jumpArc();
+        List<JumpStep> arc = MovementSimulator.jumpArc();
         assertTrue(arc.size() > 2, "A jump spread over one update is not an arc: " + arc.size());
 
         assertFalse(arc.get(0).states().onGround,

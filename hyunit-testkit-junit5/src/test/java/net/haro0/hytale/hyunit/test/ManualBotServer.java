@@ -31,38 +31,6 @@ public final class ManualBotServer {
     }
 
     /**
-     * Boots the server with {@code System.out} pointed at a sink, so its startup logging goes
-     * nowhere. The server's logger binds to whatever stream is installed when it initialises, so
-     * it stays attached to the sink afterwards and stays quiet for the rest of the run — while
-     * this class keeps printing to the real stream, captured beforehand.
-     *
-     * <p>Setting log levels does not achieve this: Hytale's loggers are not registered with
-     * {@code java.util.logging}, and its own backend ignored both the {@code --log} option and
-     * direct {@code setLevel} calls.
-     *
-     * @return the booted server
-     */
-    private static TestServer bootQuietly() {
-        if (Boolean.getBoolean("hyunit.serverLogs")) {
-            TestServer.installAgent();
-            return TestServer.boot();
-        }
-
-        PrintStream realOut = System.out;
-        PrintStream realErr = System.err;
-        PrintStream sink = new PrintStream(OutputStream.nullOutputStream(), false);
-        try {
-            System.setOut(sink);
-            System.setErr(sink);
-            TestServer.installAgent();
-            return TestServer.boot();
-        } finally {
-            System.setOut(realOut);
-            System.setErr(realErr);
-        }
-    }
-
-    /**
      * Boots the server, connects the bots and waits.
      *
      * @param args ignored
@@ -143,6 +111,38 @@ public final class ManualBotServer {
         }
         OUT.println("[HyUnit] bots disconnected; stopping.");
         TestServer.shutdown();
+    }
+
+    /**
+     * Boots the server with {@code System.out} pointed at a sink, so its startup logging goes
+     * nowhere. The server's logger binds to whatever stream is installed when it initialises, so
+     * it stays attached to the sink afterwards and stays quiet for the rest of the run — while
+     * this class keeps printing to the real stream, captured beforehand.
+     *
+     * <p>Setting log levels does not achieve this: Hytale's loggers are not registered with
+     * {@code java.util.logging}, and its own backend ignored both the {@code --log} option and
+     * direct {@code setLevel} calls.
+     *
+     * @return the booted server
+     */
+    private static TestServer bootQuietly() {
+        if (Boolean.getBoolean("hyunit.serverLogs")) {
+            TestServer.installAgent();
+            return TestServer.boot();
+        }
+
+        PrintStream realOut = System.out;
+        PrintStream realErr = System.err;
+        PrintStream sink = new PrintStream(OutputStream.nullOutputStream(), false);
+        try {
+            System.setOut(sink);
+            System.setErr(sink);
+            TestServer.installAgent();
+            return TestServer.boot();
+        } finally {
+            System.setOut(realOut);
+            System.setErr(realErr);
+        }
     }
 
     /**

@@ -105,6 +105,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.haro0.hytale.hyunit.auth.BotConnections;
+import net.haro0.hytale.hyunit.testkit.internal.JumpStep;
 import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
 import net.haro0.hytale.hyunit.testkit.tools.AssetEditorTool;
 import net.haro0.hytale.hyunit.testkit.tools.BuilderTool;
@@ -183,11 +184,29 @@ public final class TestPlayer implements AutoCloseable {
 
     private final String username;
     private final UUID uuid;
-    private PlayerSkin skin;
     private final NioEventLoopGroup group;
     private final Channel udpChannel;
     private final QuicChannel quicChannel;
+    private final List<String> inbound = Collections.synchronizedList(new ArrayList<>());
+    private final List<String> messages = Collections.synchronizedList(new ArrayList<>());
+    private final List<Packet> decoded = Collections.synchronizedList(new ArrayList<>());
+
+    private PlayerSkin skin;
     private QuicStreamChannel gameStream;
+
+    // Movement packets carry an absolute position, so the last one sent has to be remembered for
+    // lookAt() to turn in place rather than teleport to the origin.
+    private volatile double posX;
+    private volatile double posY;
+    private volatile double posZ;
+    private volatile float yaw;
+    private volatile float pitch;
+    private volatile boolean positionKnown;
+    private volatile int activeSlot;
+
+    private AssetEditorTool assetEditor;
+    private BuilderTool builderTools;
+    private TriggerVolumeTool triggerVolumes;
 
     private TestPlayer(String username, UUID uuid, NioEventLoopGroup group,
                              Channel udpChannel, QuicChannel quicChannel) {
@@ -1052,7 +1071,7 @@ public final class TestPlayer implements AutoCloseable {
     public TestPlayer jump() throws Exception {
         requirePosition("jump");
         double groundY = posY;
-        for (MovementSimulator.JumpStep step : MovementSimulator.jumpArc()) {
+        for (JumpStep step : MovementSimulator.jumpArc()) {
             sendMovement(posX, groundY + step.heightAboveGround(), posZ, yaw, pitch, step.states());
             Thread.sleep(Math.max(1L, Math.round(MovementSimulator.STEP_SECONDS * 1000)));
         }
@@ -2183,24 +2202,6 @@ public final class TestPlayer implements AutoCloseable {
         }
         return sb.toString();
     }
-
-    private final List<String> inbound = Collections.synchronizedList(new ArrayList<>());
-    private final List<String> messages = Collections.synchronizedList(new ArrayList<>());
-    private final List<Packet> decoded = Collections.synchronizedList(new ArrayList<>());
-
-    // Movement packets carry an absolute position, so the last one sent has to be remembered for
-    // lookAt() to turn in place rather than teleport to the origin.
-    private volatile double posX;
-    private volatile double posY;
-    private volatile double posZ;
-    private volatile float yaw;
-    private volatile float pitch;
-    private volatile boolean positionKnown;
-    private volatile int activeSlot;
-
-    private AssetEditorTool assetEditor;
-    private BuilderTool builderTools;
-    private TriggerVolumeTool triggerVolumes;
 
     @Sharable
     private static final class Discard extends ChannelInboundHandlerAdapter {
