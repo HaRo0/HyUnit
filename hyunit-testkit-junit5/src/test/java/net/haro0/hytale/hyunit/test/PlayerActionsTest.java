@@ -7,6 +7,8 @@ import net.haro0.hytale.hyunit.testkit.TestWorld;
 import org.junit.jupiter.api.Test;
 import org.joml.Vector3d;
 
+import java.time.Duration;
+
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -98,8 +100,11 @@ class PlayerActionsTest extends HytaleServerTest {
     void theServerKeepaliveIsReceivedAndTheConnectionSurvives(TestServer server, TestWorld world)
             throws Exception {
         try (TestPlayer player = server.join("Idler")) {
-            // The server pings once a second; TestPlayer answers automatically.
-            world.stepUntil(() -> !player.receivedPackets(Ping.class).isEmpty(), 400);
+            // The server pings once a second on its own schedule, so this waits in real time
+            // rather than driving ticks.
+            world.resume();
+            world.tryAwaitUntil(() -> !player.receivedPackets(Ping.class).isEmpty(),
+                Duration.ofSeconds(60));
 
             assertFalse(player.receivedPackets(Ping.class).isEmpty(),
                 "expected at least one keepalive ping; saw " + player.inboundPacketNames());

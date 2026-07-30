@@ -90,13 +90,29 @@ public final class TestWorld {
 
     /** Polls {@code condition} in real time, without driving ticks. */
     public void awaitUntil(BooleanSupplier condition, Duration timeout) {
+        if (!tryAwaitUntil(condition, timeout)) {
+            throw new AssertionError("Condition not met within " + timeout);
+        }
+    }
+
+    /**
+     * Like {@link #awaitUntil} but reports the outcome instead of failing, so the caller can assert
+     * with a message of its own. Use this when waiting on something the server sends on its own
+     * schedule — keepalives, player-list announcements — where stepping ticks can outrun delivery.
+     *
+     * @param condition polled until it holds
+     * @param timeout how long to keep polling
+     * @return true if {@code condition} held before the timeout
+     */
+    public boolean tryAwaitUntil(BooleanSupplier condition, Duration timeout) {
         long deadline = System.nanoTime() + timeout.toNanos();
         while (!condition.getAsBoolean()) {
             if (System.nanoTime() > deadline) {
-                throw new AssertionError("Condition not met within " + timeout);
+                return false;
             }
             sleepQuietly(5);
         }
+        return true;
     }
 
     /**

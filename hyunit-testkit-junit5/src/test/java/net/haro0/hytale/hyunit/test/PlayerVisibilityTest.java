@@ -10,6 +10,8 @@ import net.haro0.hytale.hyunit.testkit.TestWorld;
 import org.junit.jupiter.api.Test;
 import org.joml.Vector3d;
 
+import java.time.Duration;
+
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -30,12 +32,22 @@ class PlayerVisibilityTest extends HytaleServerTest {
             int namesBefore = watcher.inboundPacketNames().size();
 
             try (TestPlayer newcomer = server.join("Newcomer")) {
-                world.stepUntil(() -> wasAnnounced(watcher, newcomer), 600);
+                // The announcement is queued behind whatever the watcher has not yet received —
+                // including the tail of its own login asset stream, which is hundreds of kilobytes
+                // and slower under load. So this waits in real time, and generously.
+                world.resume();
+                world.tryAwaitUntil(() -> wasAnnounced(watcher, newcomer), Duration.ofSeconds(60));
 
                 assertTrue(wasAnnounced(watcher, newcomer),
                     "the watcher should have been told about Newcomer (" + newcomer.uuid() + ")."
                         + " Announced names=" + namesAnnouncedTo(watcher)
                         + "; announced uuids=" + uuidsAnnouncedTo(watcher)
+                        + "; watcherJoined=" + watcher.isJoined()
+                        + "; newcomerJoined=" + newcomer.isJoined()
+                        + "; watcherInboundTotal=" + watcher.inboundPacketNames().size()
+                        + " (was " + namesBefore + " before Newcomer joined)"
+                        + "; newcomerInboundTotal=" + newcomer.inboundPacketNames().size()
+                        + "; tick=" + world.tick()
                         + "; packets received after Newcomer joined="
                         + watcher.inboundPacketNames().subList(
                             Math.min(namesBefore, watcher.inboundPacketNames().size()),
