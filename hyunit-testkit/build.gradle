@@ -13,3 +13,14 @@ javadoc {
     options.addStringOption('Werror', '-quiet')
     exclude '**/internal/**'
 }
+
+// Makes the jar usable as -javaagent, which is the install path for runners other than JUnit.
+// A declared Premain-Class with no matching method makes every such JVM refuse to start, so the
+// attribute and net.haro0.hytale.hyunit.testkit.HyUnitAgent must stay in step.
+jar {
+    manifest {
+        attributes['Premain-Class'] = 'net.haro0.hytale.hyunit.testkit.HyUnitAgent'
+        attributes['Agent-Class'] = 'net.haro0.hytale.hyunit.testkit.HyUnitAgent'
+        attributes['Can-Retransform-Classes'] = 'false'
+    }
+}
