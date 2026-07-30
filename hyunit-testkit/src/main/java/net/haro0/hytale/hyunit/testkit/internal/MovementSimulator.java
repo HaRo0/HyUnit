@@ -27,6 +27,26 @@ public final class MovementSimulator {
     /** Blocks per second a real client covers at a normal run. */
     public static final double RUN_SPEED = 5.5;
 
+    /**
+     * Upward speed a simulated jump leaves the ground with, in blocks per second.
+     *
+     * <p><strong>Invented, not measured.</strong> Unlike {@link #RUN_SPEED} and
+     * {@link #STEP_SECONDS}, no recording of a real client jumping exists. This and
+     * {@link #GRAVITY} were picked together to give an apex of exactly one block — a round number
+     * chosen so the value reads as a placeholder rather than as something that was observed.
+     */
+    public static final double JUMP_SPEED = 8.0;
+
+    /** Downward acceleration applied over a jump, in blocks per second squared. Invented; see
+     * {@link #JUMP_SPEED}. */
+    public static final double GRAVITY = 32.0;
+
+    /** Blocks per second while crouched. Invented; no capture backs it. */
+    public static final double SNEAK_SPEED = 1.5;
+
+    /** Blocks per second while sprinting. Invented; no capture backs it. */
+    public static final double SPRINT_SPEED = 8.0;
+
     private MovementSimulator() {
     }
 
@@ -37,7 +57,18 @@ public final class MovementSimulator {
 
     /** How many updates a distance takes at running pace, at least one. */
     public static int stepsFor(double distance) {
-        return Math.max(1, (int) Math.ceil(distance / (RUN_SPEED * STEP_SECONDS)));
+        return stepsFor(distance, RUN_SPEED);
+    }
+
+    /**
+     * How many updates a distance takes at a given pace, at least one.
+     *
+     * @param distance blocks to cover
+     * @param blocksPerSecond the pace to cover them at
+     * @return the number of updates
+     */
+    public static int stepsFor(double distance, double blocksPerSecond) {
+        return Math.max(1, (int) Math.ceil(distance / (blocksPerSecond * STEP_SECONDS)));
     }
 
     /** The state a client reports standing still, and in its first packet after joining. */
@@ -59,6 +90,100 @@ public final class MovementSimulator {
         states.running = true;
         states.onGround = true;
         return states;
+    }
+
+    /**
+     * The state a client reports while crouched. Only {@code crouching} and {@code onGround} are
+     * set: whether a real client also reports a gait flag while crouched has never been observed,
+     * and guessing one would be inventing detail rather than leaving it absent.
+     */
+    public static MovementStates crouching() {
+        MovementStates states = new MovementStates();
+        states.crouching = true;
+        states.onGround = true;
+        return states;
+    }
+
+    /** The state a client is assumed to report while sprinting. Unverified. */
+    public static MovementStates sprinting() {
+        MovementStates states = new MovementStates();
+        states.sprinting = true;
+        states.onGround = true;
+        return states;
+    }
+
+    /** Rising off the ground. Unverified. */
+    public static MovementStates jumping() {
+        MovementStates states = new MovementStates();
+        states.jumping = true;
+        return states;
+    }
+
+    /** Descending with no ground contact. Unverified. */
+    public static MovementStates falling() {
+        MovementStates states = new MovementStates();
+        states.falling = true;
+        return states;
+    }
+
+    /**
+     * One update of a simulated jump.
+     *
+     * @param heightAboveGround blocks above the point the jump started from
+     * @param states the movement states to report at this point in the arc
+     */
+    public record JumpStep(double heightAboveGround, MovementStates states) {
+    }
+
+    /**
+     * The vertical path of a jump, one entry per {@link #STEP_SECONDS} update, ending back on the
+     * ground.
+     *
+     * <p><strong>Entirely invented.</strong> The arc is plain projectile motion under
+     * {@link #JUMP_SPEED} and {@link #GRAVITY}, neither of which has ever been compared against a
+     * recording of a real client. A test asserting this shape locks in what this method does today;
+     * it says nothing about what Hytale does.
+     *
+     * @return the steps of the arc, the last of which is back at ground level and standing
+     */
+    public static java.util.List<JumpStep> jumpArc() {
+        java.util.List<JumpStep> steps = new java.util.ArrayList<>();
+        for (int i = 1; ; i++) {
+            double elapsed = i * STEP_SECONDS;
+            double height = JUMP_SPEED * elapsed - 0.5 * GRAVITY * elapsed * elapsed;
+            if (height <= 0) {
+                break;
+            }
+            boolean rising = JUMP_SPEED - GRAVITY * elapsed > 0;
+            steps.add(new JumpStep(height, rising ? jumping() : falling()));
+        }
+        steps.add(new JumpStep(0.0, standing()));
+        return java.util.List.copyOf(steps);
+    }
+
+    /**
+     * The horizontal offset of travelling {@code blocks} along a heading, which is the inverse of
+     * {@link #headingDegrees}.
+     *
+     * @param yawDegrees the heading to travel along
+     * @param blocks how far, negative to travel backwards
+     * @return the x and z offsets, in that order
+     */
+    public static double[] forwardOffset(float yawDegrees, double blocks) {
+        double radians = Math.toRadians(yawDegrees);
+        return new double[] {-Math.sin(radians) * blocks, -Math.cos(radians) * blocks};
+    }
+
+    /**
+     * The horizontal offset of stepping sideways, along the heading a quarter turn from
+     * {@code yawDegrees}. Which side of the player that is on screen is unverified.
+     *
+     * @param yawDegrees the heading being faced
+     * @param blocks how far, negative to step the other way
+     * @return the x and z offsets, in that order
+     */
+    public static double[] strafeOffset(float yawDegrees, double blocks) {
+        return forwardOffset(yawDegrees + 90f, blocks);
     }
 
     /**

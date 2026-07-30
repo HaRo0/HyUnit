@@ -33,7 +33,7 @@ class ToServerCoverageTest {
      * land; it may never fall, and it is never asserted as an equality until the surface is
      * complete.
      */
-    private static final int COVERED_FLOOR = 7;
+    private static final int COVERED_FLOOR = 32;
 
     @Test
     void theServerAcceptsExactlyTheKnownPacketSet() {

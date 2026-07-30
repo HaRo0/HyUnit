@@ -18,19 +18,52 @@ import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.protocol.Asset;
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.protocol.BlockRotation;
+import com.hypixel.hytale.protocol.InventoryActionType;
+import com.hypixel.hytale.protocol.ItemQuantity;
 import com.hypixel.hytale.protocol.MouseButtonEvent;
 import com.hypixel.hytale.protocol.MouseButtonState;
 import com.hypixel.hytale.protocol.MouseButtonType;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.PlayerSkin;
 import com.hypixel.hytale.protocol.Rotation;
+import com.hypixel.hytale.protocol.SmartMoveType;
 import com.hypixel.hytale.protocol.WorldInteraction;
+import com.hypixel.hytale.protocol.packets.entities.MountMovement;
+import com.hypixel.hytale.protocol.packets.entities.PlayEmote;
+import com.hypixel.hytale.protocol.packets.interaction.DismountNPC;
+import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChain;
+import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChains;
+import com.hypixel.hytale.protocol.packets.interface_.ArgValuesRequest;
+import com.hypixel.hytale.protocol.packets.interface_.CommandSuggestionsRequest;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
+import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
+import com.hypixel.hytale.protocol.packets.interface_.ExecuteServersidePageCommand;
+import com.hypixel.hytale.protocol.packets.interface_.UIDataValue;
+import com.hypixel.hytale.protocol.packets.interface_.UpdateLanguage;
+import com.hypixel.hytale.protocol.packets.inventory.DropCreativeItem;
 import com.hypixel.hytale.protocol.packets.inventory.DropItemStack;
+import com.hypixel.hytale.protocol.packets.inventory.InventoryAction;
 import com.hypixel.hytale.protocol.packets.inventory.MoveItemStack;
 import com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot;
+import com.hypixel.hytale.protocol.packets.inventory.SetCreativeItem;
+import com.hypixel.hytale.protocol.packets.inventory.SmartGiveCreativeItem;
+import com.hypixel.hytale.protocol.packets.inventory.SmartMoveItemStack;
+import com.hypixel.hytale.protocol.packets.inventory.SwitchHotbarBlockSet;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 import com.hypixel.hytale.protocol.packets.player.ClientPlaceBlock;
+import com.hypixel.hytale.protocol.packets.player.LoadHotbar;
 import com.hypixel.hytale.protocol.packets.player.MouseInteraction;
+import com.hypixel.hytale.protocol.packets.player.RemoveMapMarker;
+import com.hypixel.hytale.protocol.packets.player.SaveHotbar;
+import com.hypixel.hytale.protocol.packets.player.SelectionToolShowTriggerVolumes;
+import com.hypixel.hytale.protocol.packets.player.SyncPlayerPreferences;
+import com.hypixel.hytale.protocol.packets.window.ClientOpenWindow;
+import com.hypixel.hytale.protocol.packets.window.CloseWindow;
+import com.hypixel.hytale.protocol.packets.window.SelectSlotAction;
+import com.hypixel.hytale.protocol.packets.window.SendWindowAction;
+import com.hypixel.hytale.protocol.packets.window.WindowAction;
+import com.hypixel.hytale.protocol.packets.window.WindowType;
+import com.hypixel.hytale.protocol.packets.world.SetPaused;
 import com.hypixel.hytale.protocol.packets.setup.RequestAssets;
 import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
@@ -608,16 +641,16 @@ public final class TestPlayer implements AutoCloseable {
     @Sends(ClientMovement.class)
     @Uncalibrated(area = "movement")
     public TestPlayer walkTo(double x, double y, double z, int steps) throws Exception {
-        if (!positionKnown) {
-            org.joml.Vector3d current = position();
-            if (current == null) {
-                throw new IllegalStateException("Cannot walk before " + username + " has a position");
-            }
-            posX = current.x;
-            posY = current.y;
-            posZ = current.z;
-            positionKnown = true;
-        }
+        return travelTo(x, y, z, steps, MovementSimulator.running());
+    }
+
+    /**
+     * Spreads a move over {@code steps} updates in the given movement state, facing the direction
+     * of travel and settling to standing at the destination.
+     */
+    private TestPlayer travelTo(double x, double y, double z, int steps, MovementStates states)
+            throws Exception {
+        requirePosition("walk");
         int count = Math.max(1, steps);
         double startX = posX;
         double startY = posY;
@@ -629,10 +662,169 @@ public final class TestPlayer implements AutoCloseable {
             sendMovement(startX + (x - startX) * fraction,
                 startY + (y - startY) * fraction,
                 startZ + (z - startZ) * fraction,
-                heading, 0f, MovementSimulator.running());
+                heading, 0f, states);
             Thread.sleep(Math.max(1L, Math.round(MovementSimulator.STEP_SECONDS * 1000)));
         }
         return sendMovement(x, y, z, heading, 0f, MovementSimulator.standing());
+    }
+
+    /**
+     * Adopts the entity's position as the last one sent, so a relative action has something to work
+     * from. Throws when the player has no entity yet.
+     */
+    private void requirePosition(String action) {
+        if (positionKnown) {
+            return;
+        }
+        org.joml.Vector3d current = position();
+        if (current == null) {
+            throw new IllegalStateException("Cannot " + action + " before " + username
+                + " has a position");
+        }
+        posX = current.x;
+        posY = current.y;
+        posZ = current.z;
+        positionKnown = true;
+    }
+
+    /** Travels {@code blocks} along {@code heading} at the given pace, in that movement state. */
+    private TestPlayer travel(float heading, double blocks, double blocksPerSecond,
+                              MovementStates states) throws Exception {
+        requirePosition("move");
+        double[] offset = MovementSimulator.forwardOffset(heading, blocks);
+        return travelTo(posX + offset[0], posY, posZ + offset[1],
+            MovementSimulator.stepsFor(Math.abs(blocks), blocksPerSecond), states);
+    }
+
+    /**
+     * Runs forward, in the direction the player is currently facing.
+     *
+     * @param blocks how far to travel, negative to back up
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer moveForward(double blocks) throws Exception {
+        return travel(yaw, blocks, MovementSimulator.RUN_SPEED, MovementSimulator.running());
+    }
+
+    /**
+     * Runs backwards without turning round, so the player keeps facing the way it was.
+     *
+     * <p>Note that the packets still report the heading being faced rather than the direction of
+     * travel, which is the one thing here that could not be checked against a client.
+     *
+     * @param blocks how far to travel
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer moveBackward(double blocks) throws Exception {
+        return travel(yaw, -blocks, MovementSimulator.RUN_SPEED, MovementSimulator.running());
+    }
+
+    /**
+     * Steps sideways, a quarter turn from the heading being faced.
+     *
+     * <p>Which side of the player positive {@code blocks} corresponds to on screen has never been
+     * checked against a client; only that it is consistently the opposite of a negative value.
+     *
+     * @param blocks how far to travel, negative for the other side
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer strafe(double blocks) throws Exception {
+        requirePosition("strafe");
+        double[] offset = MovementSimulator.strafeOffset(yaw, blocks);
+        return travelTo(posX + offset[0], posY, posZ + offset[1],
+            MovementSimulator.stepsFor(Math.abs(blocks)), MovementSimulator.running());
+    }
+
+    /**
+     * Crouches and creeps forward.
+     *
+     * @param blocks how far to travel
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer sneak(double blocks) throws Exception {
+        return travel(yaw, blocks, MovementSimulator.SNEAK_SPEED, MovementSimulator.crouching());
+    }
+
+    /**
+     * Sprints forward, which is the same path as {@link #moveForward} covered faster and reported
+     * in a different movement state.
+     *
+     * @param blocks how far to travel
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer sprint(double blocks) throws Exception {
+        return travel(yaw, blocks, MovementSimulator.SPRINT_SPEED, MovementSimulator.sprinting());
+    }
+
+    /**
+     * Reports standing still where the player already is, which is what a client sends when input
+     * stops. Movement helpers already finish with one of these, so this is only needed after
+     * driving the wire directly.
+     *
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer stop() throws Exception {
+        requirePosition("stop");
+        return sendMovement(posX, posY, posZ, yaw, pitch, MovementSimulator.standing());
+    }
+
+    /**
+     * Jumps on the spot, sending the whole arc as a series of updates.
+     *
+     * <p><strong>The arc is invented.</strong> Every other movement fact in this class was read off
+     * a recording of a real client; this one was not, because no capture of a client jumping exists
+     * yet. The height, the fall speed and the point at which the reported state changes from
+     * jumping to falling to standing are plain projectile motion under constants chosen to look
+     * reasonable. The server accepts it, which is not evidence of anything. A test that asserts the
+     * shape of this arc is a regression lock on invented behaviour — it proves the simulation has
+     * not changed, not that it was ever right. Only a {@code movement} capture can retire that
+     * distinction.
+     *
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer jump() throws Exception {
+        requirePosition("jump");
+        double groundY = posY;
+        for (MovementSimulator.JumpStep step : MovementSimulator.jumpArc()) {
+            sendMovement(posX, groundY + step.heightAboveGround(), posZ, yaw, pitch, step.states());
+            Thread.sleep(Math.max(1L, Math.round(MovementSimulator.STEP_SECONDS * 1000)));
+        }
+        return this;
     }
 
     private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
@@ -746,6 +938,81 @@ public final class TestPlayer implements AutoCloseable {
 
 
     /**
+     * Clicks with nothing under the crosshair, leaving the server to decide what — if anything —
+     * the gesture landed on.
+     *
+     * @param button which mouse button
+     * @param state pressed or released
+     * @param itemInHandId the item the client believes is held, or null to leave it unset
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer click(MouseButtonType button, MouseButtonState state, String itemInHandId)
+            throws Exception {
+        MouseInteraction interaction = new MouseInteraction();
+        interaction.clientTimestamp = System.currentTimeMillis();
+        interaction.activeSlot = activeSlot;
+        interaction.itemInHandId = itemInHandId;
+
+        MouseButtonEvent event = new MouseButtonEvent();
+        event.mouseButtonType = button;
+        event.state = state;
+        event.clicks = 1;
+        interaction.mouseButton = event;
+
+        send(interaction);
+        return this;
+    }
+
+    /**
+     * Swings at whatever is in front of the player: press and release of the left button with no
+     * block named.
+     *
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer attack() throws Exception {
+        click(MouseButtonType.Left, MouseButtonState.Pressed, null);
+        return click(MouseButtonType.Left, MouseButtonState.Released, null);
+    }
+
+    /**
+     * Right-clicks with nothing named, the gesture for using whatever the player is pointing at.
+     * Use {@link #useBlock} instead when the target block is known.
+     *
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer interact() throws Exception {
+        click(MouseButtonType.Right, MouseButtonState.Pressed, null);
+        return click(MouseButtonType.Right, MouseButtonState.Released, null);
+    }
+
+    /**
+     * Uses the held item, naming it the way a client does so the server can check its own view of
+     * the player's hand against the client's.
+     *
+     * @param itemId the item the player believes it is holding
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer useHeldItem(String itemId) throws Exception {
+        click(MouseButtonType.Right, MouseButtonState.Pressed, itemId);
+        return click(MouseButtonType.Right, MouseButtonState.Released, itemId);
+    }
+
+    /**
      * Sets the slot that subsequent interactions report as active, without sending a packet.
      *
      * <p>This is the safe way to change the active slot. The server rejects a bare
@@ -827,6 +1094,535 @@ public final class TestPlayer implements AutoCloseable {
         moveItem.toSectionId = toSectionId;
         moveItem.toSlotId = toSlot;
         send(moveItem);
+        return this;
+    }
+
+    /**
+     * Selects a hotbar slot.
+     *
+     * <p>Carries the same warning as {@link #selectSlot}: on its own, without an interaction to
+     * justify it, the server disconnects the player. {@link #activeSlot(int)} is what most tests
+     * want.
+     *
+     * @param slot slot index within the hotbar
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(SetActiveSlot.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer selectHotbarSlot(int slot) throws Exception {
+        return selectSlot(HOTBAR_SECTION, slot);
+    }
+
+    /**
+     * Moves a stack between two slots of one section.
+     *
+     * @param inventorySectionId the section both slots are in
+     * @param fromSlot source slot
+     * @param toSlot destination slot
+     * @param quantity how many to move
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(MoveItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer swapSlots(int inventorySectionId, int fromSlot, int toSlot, int quantity)
+            throws Exception {
+        return moveItem(inventorySectionId, fromSlot, quantity, inventorySectionId, toSlot);
+    }
+
+    /**
+     * Drops from the hotbar, which is where a player drops from without opening anything.
+     *
+     * @param slot hotbar slot index
+     * @param quantity how many to drop
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(DropItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer drop(int slot, int quantity) throws Exception {
+        return dropItem(HOTBAR_SECTION, slot, quantity);
+    }
+
+    /**
+     * Signals how much of the world the client is ready for. The login sends these itself; this is
+     * for tests that drive readiness by hand.
+     *
+     * @param readyForChunks whether the client will accept chunk data
+     * @param readyForGameplay whether the client is ready to be played
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ClientReady.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer clientReady(boolean readyForChunks, boolean readyForGameplay)
+            throws Exception {
+        ClientReady ready = new ClientReady();
+        ready.readyForChunks = readyForChunks;
+        ready.readyForGameplay = readyForGameplay;
+        send(ready);
+        return this;
+    }
+
+    /**
+     * Asks the server to restore a saved hotbar row.
+     *
+     * @param inventoryRow which row
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(LoadHotbar.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer loadHotbar(int inventoryRow) throws Exception {
+        send(new LoadHotbar((byte) inventoryRow));
+        return this;
+    }
+
+    /**
+     * Asks the server to store the current hotbar as a row.
+     *
+     * @param inventoryRow which row
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SaveHotbar.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer saveHotbar(int inventoryRow) throws Exception {
+        send(new SaveHotbar((byte) inventoryRow));
+        return this;
+    }
+
+    /**
+     * Deletes one of this player's map markers.
+     *
+     * @param markerId the marker to remove
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(RemoveMapMarker.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer removeMapMarker(String markerId) throws Exception {
+        RemoveMapMarker remove = new RemoveMapMarker();
+        remove.markerId = markerId;
+        send(remove);
+        return this;
+    }
+
+    /**
+     * Sends the player's client-side preferences.
+     *
+     * <p>Takes the packet rather than eleven parameters: no recording shows which of these a client
+     * actually varies, so naming them individually would dress a guess up as a modelled action.
+     * Build one, set the fields the test cares about, and pass it.
+     *
+     * @param preferences the preferences to report
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SyncPlayerPreferences.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer syncPlayerPreferences(SyncPlayerPreferences preferences) throws Exception {
+        send(preferences);
+        return this;
+    }
+
+    /**
+     * Turns the selection tool's trigger-volume overlay on or off.
+     *
+     * @param active whether volumes are shown
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SelectionToolShowTriggerVolumes.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer showTriggerVolumes(boolean active) throws Exception {
+        SelectionToolShowTriggerVolumes show = new SelectionToolShowTriggerVolumes();
+        show.active = active;
+        send(show);
+        return this;
+    }
+
+    /**
+     * Discards an item straight from the creative menu.
+     *
+     * @param itemId the item
+     * @param quantity how many
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(DropCreativeItem.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer dropCreativeItem(String itemId, int quantity) throws Exception {
+        DropCreativeItem drop = new DropCreativeItem();
+        drop.item = itemQuantity(itemId, quantity);
+        send(drop);
+        return this;
+    }
+
+    /**
+     * Runs a whole-section inventory operation, such as sorting or quick-stacking.
+     *
+     * @param inventorySectionId the section to act on
+     * @param actionType which operation
+     * @param actionData the operation's parameter, whose meaning depends on the type
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(InventoryAction.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer inventoryAction(int inventorySectionId, InventoryActionType actionType,
+                                      int actionData) throws Exception {
+        InventoryAction action = new InventoryAction();
+        action.inventorySectionId = inventorySectionId;
+        action.inventoryActionType = actionType;
+        action.actionData = (byte) actionData;
+        send(action);
+        return this;
+    }
+
+    /**
+     * Puts an item into a slot from the creative menu.
+     *
+     * @param inventorySectionId destination section
+     * @param slot destination slot
+     * @param itemId the item
+     * @param quantity how many
+     * @param override whether an occupied slot is replaced
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SetCreativeItem.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer setCreativeItem(int inventorySectionId, int slot, String itemId, int quantity,
+                                      boolean override) throws Exception {
+        SetCreativeItem set = new SetCreativeItem();
+        set.inventorySectionId = inventorySectionId;
+        set.slotId = slot;
+        set.item = itemQuantity(itemId, quantity);
+        set.override = override;
+        send(set);
+        return this;
+    }
+
+    /**
+     * Takes an item from the creative menu and lets the server pick where it lands.
+     *
+     * @param itemId the item
+     * @param quantity how many
+     * @param moveType where the server should prefer to put it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SmartGiveCreativeItem.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer smartGiveCreativeItem(String itemId, int quantity, SmartMoveType moveType)
+            throws Exception {
+        SmartGiveCreativeItem give = new SmartGiveCreativeItem();
+        give.item = itemQuantity(itemId, quantity);
+        give.moveType = moveType;
+        send(give);
+        return this;
+    }
+
+    /**
+     * Moves a stack out of a slot and lets the server pick the destination, which is what a
+     * shift-click does.
+     *
+     * @param fromSectionId source section
+     * @param fromSlot source slot
+     * @param quantity how many to move
+     * @param moveType where the server should prefer to put it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SmartMoveItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer smartMoveItem(int fromSectionId, int fromSlot, int quantity,
+                                    SmartMoveType moveType) throws Exception {
+        SmartMoveItemStack move = new SmartMoveItemStack();
+        move.fromSectionId = fromSectionId;
+        move.fromSlotId = fromSlot;
+        move.quantity = quantity;
+        move.moveType = moveType;
+        send(move);
+        return this;
+    }
+
+    /**
+     * Switches the hotbar to the block set an item belongs to.
+     *
+     * @param itemId the item whose set is wanted
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SwitchHotbarBlockSet.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer switchHotbarBlockSet(String itemId) throws Exception {
+        SwitchHotbarBlockSet switchSet = new SwitchHotbarBlockSet();
+        switchSet.itemId = itemId;
+        send(switchSet);
+        return this;
+    }
+
+    private static ItemQuantity itemQuantity(String itemId, int quantity) {
+        ItemQuantity item = new ItemQuantity();
+        item.itemId = itemId;
+        item.quantity = quantity;
+        return item;
+    }
+
+    /**
+     * Asks the server what values a command argument accepts, which is how the client fills in
+     * suggestions for a server-defined argument type.
+     *
+     * @param argTypeId the argument type being completed
+     * @param partial what has been typed so far
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ArgValuesRequest.class)
+    @Uncalibrated(area = "chat")
+    public TestPlayer requestArgValues(String argTypeId, String partial) throws Exception {
+        ArgValuesRequest request = new ArgValuesRequest();
+        request.argTypeId = argTypeId;
+        request.partial = partial;
+        send(request);
+        return this;
+    }
+
+    /**
+     * Asks for completions of a partially typed command.
+     *
+     * @param command the command line so far
+     * @param cursorPosition where the caret sits within it
+     * @param selectedVariant which overload the client has highlighted
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(CommandSuggestionsRequest.class)
+    @Uncalibrated(area = "chat")
+    public TestPlayer requestCommandSuggestions(String command, int cursorPosition,
+                                                int selectedVariant) throws Exception {
+        CommandSuggestionsRequest request = new CommandSuggestionsRequest();
+        request.command = command;
+        request.cursorPosition = cursorPosition;
+        request.selectedVariant = selectedVariant;
+        send(request);
+        return this;
+    }
+
+    /**
+     * Reports something that happened on a server-defined UI page.
+     *
+     * @param type what happened
+     * @param data the payload the page attaches to it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(CustomPageEvent.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer customPageEvent(CustomPageEventType type, String data) throws Exception {
+        CustomPageEvent event = new CustomPageEvent();
+        event.type = type;
+        event.data = data;
+        send(event);
+        return this;
+    }
+
+    /**
+     * Runs a command a server-defined UI page exposes.
+     *
+     * @param pageId the page
+     * @param commandId the command on it
+     * @param param the command's argument, or null when it takes none
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ExecuteServersidePageCommand.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer executePageCommand(String pageId, String commandId, UIDataValue param)
+            throws Exception {
+        ExecuteServersidePageCommand execute = new ExecuteServersidePageCommand();
+        execute.pageId = pageId;
+        execute.commandId = commandId;
+        execute.param = param;
+        send(execute);
+        return this;
+    }
+
+    /**
+     * Tells the server which language the client is displaying, so server messages come back
+     * translated to match.
+     *
+     * @param language a language tag such as {@code en_US}
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(UpdateLanguage.class)
+    @Uncalibrated(area = "chat")
+    public TestPlayer updateLanguage(String language) throws Exception {
+        UpdateLanguage update = new UpdateLanguage();
+        update.language = language;
+        send(update);
+        return this;
+    }
+
+    /**
+     * Asks the server to open a window.
+     *
+     * <p>Not marked a semantic action: the window kind is a protocol enum, and there is no world
+     * unit that stands in for it.
+     *
+     * @param type which kind of window
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ClientOpenWindow.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer openWindow(WindowType type) throws Exception {
+        ClientOpenWindow open = new ClientOpenWindow();
+        open.type = type;
+        send(open);
+        return this;
+    }
+
+    /**
+     * Closes an open window.
+     *
+     * @param windowId the window's id, as the server assigned it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(CloseWindow.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer closeWindow(int windowId) throws Exception {
+        CloseWindow close = new CloseWindow();
+        close.id = windowId;
+        send(close);
+        return this;
+    }
+
+    /**
+     * Performs an action inside an open window — crafting, sorting, selecting a slot.
+     *
+     * @param windowId the window to act on
+     * @param action what to do
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SendWindowAction.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer sendWindowAction(int windowId, WindowAction action) throws Exception {
+        SendWindowAction packet = new SendWindowAction();
+        packet.id = windowId;
+        packet.action = action;
+        send(packet);
+        return this;
+    }
+
+    /**
+     * Selects a slot inside an open window.
+     *
+     * @param windowId the window
+     * @param slot the slot within it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(SendWindowAction.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer clickWindowSlot(int windowId, int slot) throws Exception {
+        SelectSlotAction select = new SelectSlotAction();
+        select.slot = slot;
+        return sendWindowAction(windowId, select);
+    }
+
+    /**
+     * Gets off whatever the player is riding.
+     *
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(DismountNPC.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer dismount() throws Exception {
+        send(new DismountNPC());
+        return this;
+    }
+
+    /**
+     * Reports the client's view of its interaction chains, which is how it keeps long multi-step
+     * interactions in step with the server.
+     *
+     * <p>Takes the protocol structs directly: a chain carries eighteen fields whose population no
+     * recording covers, so there is nothing to model them as yet.
+     *
+     * @param updates the chains to report
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SyncInteractionChains.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer syncInteractionChains(SyncInteractionChain... updates) throws Exception {
+        SyncInteractionChains sync = new SyncInteractionChains();
+        sync.updates = updates;
+        send(sync);
+        return this;
+    }
+
+    /**
+     * Moves whatever the player is riding, which the client drives rather than the server.
+     *
+     * @param x world x
+     * @param y world y
+     * @param z world z
+     * @param yawDegrees the mount's heading
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(MountMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer mountMoveTo(double x, double y, double z, float yawDegrees) throws Exception {
+        MountMovement movement = new MountMovement();
+        movement.absolutePosition = new com.hypixel.hytale.protocol.Position(x, y, z);
+        movement.bodyOrientation = new com.hypixel.hytale.protocol.Direction(
+            (float) Math.toRadians(yawDegrees), 0f, 0f);
+        movement.movementStates = MovementSimulator.running();
+        send(movement);
+        return this;
+    }
+
+    /**
+     * Plays an emote.
+     *
+     * @param emoteId the emote to play
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(PlayEmote.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer emote(String emoteId) throws Exception {
+        send(new PlayEmote(emoteId));
+        return this;
+    }
+
+    /**
+     * Asks the server to pause or resume, which only a client with the authority to do so may.
+     *
+     * @param paused whether the world should be paused
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SetPaused.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer setPaused(boolean paused) throws Exception {
+        SetPaused pause = new SetPaused();
+        pause.paused = paused;
+        send(pause);
         return this;
     }
 

@@ -47,26 +47,12 @@ test {
 // The guard tests read files in this module, in hyunit-testkit and at the repo root, but the test
 // task above repoints the working directory outside the project tree. Paths therefore have to be
 // handed in rather than resolved relative to anything.
-def generatedToolsDir =
-    rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit/tools')
-
 tasks.withType(Test).configureEach {
     systemProperty 'hyunit.apiFile',
         rootProject.file('hyunit-testkit/api/hyunit-testkit.api').absolutePath
     systemProperty 'hyunit.captureDir', file('src/test/resources/calibration').absolutePath
-    systemProperty 'hyunit.generatedDir', generatedToolsDir.absolutePath
-}
-
-// Rewrites the generated tool facades from PacketRegistry. Deliberately not wired into any build
-// task: the published API must not become a function of whichever Hytale jar is on the classpath,
-// so regeneration is something a human runs and then reads the diff of.
-tasks.register('generateToolSends', JavaExec) {
-    group = 'build'
-    description = 'Regenerates the tool send facades in hyunit-testkit from PacketRegistry.'
-    classpath = sourceSets.test.runtimeClasspath
-    mainClass = 'net.haro0.hytale.hyunit.tools.ToolSendsGenerator'
-    args generatedToolsDir.absolutePath
-    outputs.upToDateWhen { false }
+    systemProperty 'hyunit.generatedDir',
+        rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit/tools').absolutePath
 }
 
 // The gate for protocol work. Every test named here is pure reflection or file reading, so none of
@@ -83,7 +69,6 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*CalibrationStatusTest'
         includeTestsMatching '*ApiSurfaceTest'
         includeTestsMatching '*CaptureRedactionTest'
-        includeTestsMatching '*GeneratedSendsUpToDateTest'
         includeTestsMatching '*SemanticActionsTest'
     }
     outputs.upToDateWhen { false }
