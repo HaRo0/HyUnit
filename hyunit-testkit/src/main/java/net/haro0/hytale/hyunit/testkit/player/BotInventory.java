@@ -35,7 +35,7 @@ import lombok.RequiredArgsConstructor;
  * them: a place on their own hotbar, with the section understood rather than passed.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class InventorySends {
+public final class BotInventory {
 
     /**
      * The player's hotbar. Inventory section ids are negative; passing an id the player does not

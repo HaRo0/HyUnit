@@ -18,25 +18,12 @@ net.haro0.hytale.hyunit.testkit.TestServer
   method void shutdown()
 net.haro0.hytale.hyunit.testkit.Uncalibrated
   method java.lang.String area()
-net.haro0.hytale.hyunit.testkit.player.ChatSends
+net.haro0.hytale.hyunit.testkit.player.BotChat
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestArgValues(java.lang.String, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestCommandSuggestions(java.lang.String, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer say(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateLanguage(java.lang.String)
-net.haro0.hytale.hyunit.testkit.player.Inbox
-  method boolean has(java.lang.Class)
-  method com.hypixel.hytale.protocol.Packet await(java.lang.Class, java.time.Duration)
-  method com.hypixel.hytale.protocol.Packet await(java.lang.Class, java.util.function.Predicate, java.time.Duration)
-  method java.lang.String awaitMessage(java.util.function.Predicate, java.time.Duration)
-  method java.util.List awaitCount(java.lang.Class, int, java.time.Duration)
-  method java.util.List messages()
-  method java.util.List names()
-  method java.util.List of(java.lang.Class)
-  method java.util.List packets()
-  method java.util.Optional last(java.lang.Class)
-  method net.haro0.hytale.hyunit.testkit.player.Inbox since(java.time.Instant)
-  method net.haro0.hytale.hyunit.testkit.player.Inbox sinceNow()
-net.haro0.hytale.hyunit.testkit.player.InteractionSends
+net.haro0.hytale.hyunit.testkit.player.BotInteraction
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer attack()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer breakBlock(int, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer click(com.hypixel.hytale.protocol.MouseButtonType, com.hypixel.hytale.protocol.MouseButtonState, java.lang.String)
@@ -51,7 +38,7 @@ net.haro0.hytale.hyunit.testkit.player.InteractionSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer syncPlayerPreferences(com.hypixel.hytale.protocol.packets.player.SyncPlayerPreferences)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer useBlock(int, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer useHeldItem(java.lang.String)
-net.haro0.hytale.hyunit.testkit.player.InventorySends
+net.haro0.hytale.hyunit.testkit.player.BotInventory
   field int ARMOR_SECTION
   field int HOTBAR_SECTION
   field int STORAGE_SECTION
@@ -71,13 +58,13 @@ net.haro0.hytale.hyunit.testkit.player.InventorySends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer smartMoveItem(int, int, int, com.hypixel.hytale.protocol.SmartMoveType)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer swapSlots(int, int, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer switchHotbarBlockSet(java.lang.String)
-net.haro0.hytale.hyunit.testkit.player.MediaSends
+net.haro0.hytale.hyunit.testkit.player.BotMedia
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer openStream(com.hypixel.hytale.protocol.packets.stream.StreamType)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestFlyCameraMode(boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestMachinimaActorModel(java.lang.String, java.lang.String, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateMachinimaScene(java.lang.String, java.lang.String, float, com.hypixel.hytale.protocol.packets.machinima.SceneUpdateType, byte[])
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer voiceData(int, int, byte[])
-net.haro0.hytale.hyunit.testkit.player.MovementSends
+net.haro0.hytale.hyunit.testkit.player.BotMovement
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer jump()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer lookAt(float, float)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer mountMoveTo(double, double, double, float)
@@ -91,16 +78,7 @@ net.haro0.hytale.hyunit.testkit.player.MovementSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer strafe(double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer walkTo(double, double, double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer walkTo(double, double, double, int)
-net.haro0.hytale.hyunit.testkit.player.ReceivedPacket
-  ctor <init>(java.lang.String, com.hypixel.hytale.protocol.Packet, java.time.Instant)
-  method boolean decoded()
-  method boolean equals(java.lang.Object)
-  method com.hypixel.hytale.protocol.Packet packet()
-  method int hashCode()
-  method java.lang.String name()
-  method java.lang.String toString()
-  method java.time.Instant arrivedAt()
-net.haro0.hytale.hyunit.testkit.player.SessionSends
+net.haro0.hytale.hyunit.testkit.player.BotSession
   method com.hypixel.hytale.protocol.PlayerSkin defaultSkin()
   method java.util.Optional cachedSkin(java.util.UUID)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer authToken(java.lang.String, java.lang.String)
@@ -116,46 +94,68 @@ net.haro0.hytale.hyunit.testkit.player.SessionSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer skin(com.hypixel.hytale.protocol.PlayerSkin)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateServerAccess(com.hypixel.hytale.protocol.packets.serveraccess.Access, com.hypixel.hytale.protocol.HostAddress[])
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer viewRadius(int)
-net.haro0.hytale.hyunit.testkit.player.TestPlayer
-  method boolean isJoined()
-  method com.hypixel.hytale.component.Component component(com.hypixel.hytale.component.ComponentType)
-  method com.hypixel.hytale.server.core.universe.PlayerRef playerRef()
-  method java.lang.String username()
-  method java.util.UUID uuid()
-  method net.haro0.hytale.hyunit.testkit.player.ChatSends chat()
-  method net.haro0.hytale.hyunit.testkit.player.Inbox inbox()
-  method net.haro0.hytale.hyunit.testkit.player.InteractionSends interaction()
-  method net.haro0.hytale.hyunit.testkit.player.InventorySends inventory()
-  method net.haro0.hytale.hyunit.testkit.player.MediaSends media()
-  method net.haro0.hytale.hyunit.testkit.player.MovementSends movement()
-  method net.haro0.hytale.hyunit.testkit.player.SessionSends session()
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer grantPermissions(java.lang.String[])
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, java.util.UUID)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, java.util.UUID, long)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, long)
-  method net.haro0.hytale.hyunit.testkit.player.UiSends ui()
-  method net.haro0.hytale.hyunit.testkit.player.WorldMapSends worldMap()
-  method net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorTool assetEditor()
-  method net.haro0.hytale.hyunit.testkit.player.tools.BuilderTool builderTools()
-  method net.haro0.hytale.hyunit.testkit.player.tools.TriggerVolumeTool triggerVolumes()
-  method org.joml.Vector3d position()
-  method void close()
-  method void send(com.hypixel.hytale.protocol.Packet)
-net.haro0.hytale.hyunit.testkit.player.UiSends
+net.haro0.hytale.hyunit.testkit.player.BotUi
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer clickWindowSlot(int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer closeWindow(int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer customPageEvent(com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer executePageCommand(java.lang.String, java.lang.String, com.hypixel.hytale.protocol.packets.interface_.UIDataValue)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer openWindow(com.hypixel.hytale.protocol.packets.window.WindowType)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sendWindowAction(int, com.hypixel.hytale.protocol.packets.window.WindowAction)
-net.haro0.hytale.hyunit.testkit.player.WorldMapSends
+net.haro0.hytale.hyunit.testkit.player.BotWorldMap
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer createMapMarker(float, float, java.lang.String, java.lang.String, com.hypixel.hytale.protocol.Color, boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer removeMapMarker(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer teleportToMapMarker(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer teleportToMapPosition(int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer worldMapVisible(boolean)
-net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorTool
+net.haro0.hytale.hyunit.testkit.player.Inbox
+  method boolean has(java.lang.Class)
+  method com.hypixel.hytale.protocol.Packet await(java.lang.Class, java.time.Duration)
+  method com.hypixel.hytale.protocol.Packet await(java.lang.Class, java.util.function.Predicate, java.time.Duration)
+  method java.lang.String awaitMessage(java.util.function.Predicate, java.time.Duration)
+  method java.util.List awaitCount(java.lang.Class, int, java.time.Duration)
+  method java.util.List messages()
+  method java.util.List names()
+  method java.util.List of(java.lang.Class)
+  method java.util.List packets()
+  method java.util.Optional last(java.lang.Class)
+  method net.haro0.hytale.hyunit.testkit.player.Inbox since(java.time.Instant)
+  method net.haro0.hytale.hyunit.testkit.player.Inbox sinceNow()
+net.haro0.hytale.hyunit.testkit.player.ReceivedPacket
+  ctor <init>(java.lang.String, com.hypixel.hytale.protocol.Packet, java.time.Instant)
+  method boolean decoded()
+  method boolean equals(java.lang.Object)
+  method com.hypixel.hytale.protocol.Packet packet()
+  method int hashCode()
+  method java.lang.String name()
+  method java.lang.String toString()
+  method java.time.Instant arrivedAt()
+net.haro0.hytale.hyunit.testkit.player.TestPlayer
+  method boolean isJoined()
+  method com.hypixel.hytale.component.Component component(com.hypixel.hytale.component.ComponentType)
+  method com.hypixel.hytale.server.core.universe.PlayerRef playerRef()
+  method java.lang.String username()
+  method java.util.UUID uuid()
+  method net.haro0.hytale.hyunit.testkit.player.BotChat chat()
+  method net.haro0.hytale.hyunit.testkit.player.BotInteraction interaction()
+  method net.haro0.hytale.hyunit.testkit.player.BotInventory inventory()
+  method net.haro0.hytale.hyunit.testkit.player.BotMedia media()
+  method net.haro0.hytale.hyunit.testkit.player.BotMovement movement()
+  method net.haro0.hytale.hyunit.testkit.player.BotSession session()
+  method net.haro0.hytale.hyunit.testkit.player.BotUi ui()
+  method net.haro0.hytale.hyunit.testkit.player.BotWorldMap worldMap()
+  method net.haro0.hytale.hyunit.testkit.player.Inbox inbox()
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer grantPermissions(java.lang.String[])
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, java.util.UUID)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, java.util.UUID, long)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, long)
+  method net.haro0.hytale.hyunit.testkit.player.tools.BotAssetEditor assetEditor()
+  method net.haro0.hytale.hyunit.testkit.player.tools.BotBuilderTool builderTools()
+  method net.haro0.hytale.hyunit.testkit.player.tools.BotTriggerVolume triggerVolumes()
+  method org.joml.Vector3d position()
+  method void close()
+  method void send(com.hypixel.hytale.protocol.Packet)
+net.haro0.hytale.hyunit.testkit.player.tools.BotAssetEditor
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer activateButton(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorActivateButton)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer createAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorCreateAsset)
@@ -186,7 +186,7 @@ net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorTool
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateAssetPack(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateAssetPack)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateJsonAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateJsonAsset)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateWeatherPreviewLock(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateWeatherPreviewLock)
-net.haro0.hytale.hyunit.testkit.player.tools.BuilderTool
+net.haro0.hytale.hyunit.testkit.player.tools.BotBuilderTool
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer argUpdate(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolArgUpdate)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer entityAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolEntityAction)
@@ -212,7 +212,7 @@ net.haro0.hytale.hyunit.testkit.player.tools.BuilderTool
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setNPCDebug(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetNPCDebug)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setTransformationModeState(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetTransformationModeState)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer stackArea(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolStackArea)
-net.haro0.hytale.hyunit.testkit.player.tools.TriggerVolumeTool
+net.haro0.hytale.hyunit.testkit.player.tools.BotTriggerVolume
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer create(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolCreate)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer delete(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolDelete)

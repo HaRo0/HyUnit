@@ -21,9 +21,9 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.haro0.hytale.hyunit.testkit.TestServer;
-import net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorTool;
-import net.haro0.hytale.hyunit.testkit.player.tools.BuilderTool;
-import net.haro0.hytale.hyunit.testkit.player.tools.TriggerVolumeTool;
+import net.haro0.hytale.hyunit.testkit.player.tools.BotAssetEditor;
+import net.haro0.hytale.hyunit.testkit.player.tools.BotBuilderTool;
+import net.haro0.hytale.hyunit.testkit.player.tools.BotTriggerVolume;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
@@ -94,31 +94,31 @@ public final class TestPlayer implements AutoCloseable {
     PlayerSkin skin;
 
     /**
-     * The slot interactions report as active. Shared between {@link InventorySends}, which sets it,
-     * and {@link InteractionSends}, which stamps it onto every mouse gesture.
+     * The slot interactions report as active. Shared between {@link BotInventory}, which sets it,
+     * and {@link BotInteraction}, which stamps it onto every mouse gesture.
      */
     volatile int activeSlot;
 
     private QuicStreamChannel gameStream;
 
-    private MovementSends movement;
-    private InteractionSends interaction;
-    private InventorySends inventory;
-    private UiSends ui;
-    private ChatSends chat;
-    private SessionSends session;
-    private WorldMapSends worldMap;
-    private MediaSends media;
-    private AssetEditorTool assetEditor;
-    private BuilderTool builderTools;
-    private TriggerVolumeTool triggerVolumes;
+    private BotMovement movement;
+    private BotInteraction interaction;
+    private BotInventory inventory;
+    private BotUi ui;
+    private BotChat chat;
+    private BotSession session;
+    private BotWorldMap worldMap;
+    private BotMedia media;
+    private BotAssetEditor assetEditor;
+    private BotBuilderTool builderTools;
+    private BotTriggerVolume triggerVolumes;
 
     private TestPlayer(String username, UUID uuid, NioEventLoopGroup group,
                              Channel udpChannel, QuicChannel quicChannel) {
         this.username = username;
         this.uuid = uuid;
         this.inbox = new Inbox(username);
-        this.skin = SessionSends.cachedSkin(uuid).orElseGet(SessionSends::defaultSkin);
+        this.skin = BotSession.cachedSkin(uuid).orElseGet(BotSession::defaultSkin);
         this.group = group;
         this.udpChannel = udpChannel;
         this.quicChannel = quicChannel;
@@ -251,9 +251,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's movement facade
      */
-    public MovementSends movement() {
+    public BotMovement movement() {
         if (movement == null) {
-            movement = new MovementSends(this);
+            movement = new BotMovement(this);
         }
         return movement;
     }
@@ -263,9 +263,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's interaction facade
      */
-    public InteractionSends interaction() {
+    public BotInteraction interaction() {
         if (interaction == null) {
-            interaction = new InteractionSends(this);
+            interaction = new BotInteraction(this);
         }
         return interaction;
     }
@@ -275,9 +275,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's inventory facade
      */
-    public InventorySends inventory() {
+    public BotInventory inventory() {
         if (inventory == null) {
-            inventory = new InventorySends(this);
+            inventory = new BotInventory(this);
         }
         return inventory;
     }
@@ -287,9 +287,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's UI facade
      */
-    public UiSends ui() {
+    public BotUi ui() {
         if (ui == null) {
-            ui = new UiSends(this);
+            ui = new BotUi(this);
         }
         return ui;
     }
@@ -299,9 +299,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's chat facade
      */
-    public ChatSends chat() {
+    public BotChat chat() {
         if (chat == null) {
-            chat = new ChatSends(this);
+            chat = new BotChat(this);
         }
         return chat;
     }
@@ -312,9 +312,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's session facade
      */
-    public SessionSends session() {
+    public BotSession session() {
         if (session == null) {
-            session = new SessionSends(this);
+            session = new BotSession(this);
         }
         return session;
     }
@@ -324,9 +324,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's world map facade
      */
-    public WorldMapSends worldMap() {
+    public BotWorldMap worldMap() {
         if (worldMap == null) {
-            worldMap = new WorldMapSends(this);
+            worldMap = new BotWorldMap(this);
         }
         return worldMap;
     }
@@ -336,9 +336,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's media facade
      */
-    public MediaSends media() {
+    public BotMedia media() {
         if (media == null) {
-            media = new MediaSends(this);
+            media = new BotMedia(this);
         }
         return media;
     }
@@ -348,9 +348,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's asset editor facade
      */
-    public AssetEditorTool assetEditor() {
+    public BotAssetEditor assetEditor() {
         if (assetEditor == null) {
-            assetEditor = new AssetEditorTool(this);
+            assetEditor = new BotAssetEditor(this);
         }
         return assetEditor;
     }
@@ -360,9 +360,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's builder tool facade
      */
-    public BuilderTool builderTools() {
+    public BotBuilderTool builderTools() {
         if (builderTools == null) {
-            builderTools = new BuilderTool(this);
+            builderTools = new BotBuilderTool(this);
         }
         return builderTools;
     }
@@ -372,9 +372,9 @@ public final class TestPlayer implements AutoCloseable {
      *
      * @return this player's trigger volume facade
      */
-    public TriggerVolumeTool triggerVolumes() {
+    public BotTriggerVolume triggerVolumes() {
         if (triggerVolumes == null) {
-            triggerVolumes = new TriggerVolumeTool(this);
+            triggerVolumes = new BotTriggerVolume(this);
         }
         return triggerVolumes;
     }

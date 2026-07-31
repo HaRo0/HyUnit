@@ -24,7 +24,7 @@ import lombok.RequiredArgsConstructor;
  * marked before the map surface existed.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class WorldMapSends {
+public final class BotWorldMap {
 
     private final TestPlayer player;
 

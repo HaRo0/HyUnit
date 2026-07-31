@@ -116,20 +116,26 @@ a client does.
 They are grouped behind eight facades on `TestPlayer`, reached the same way the tooling facades are.
 Every method on every facade returns the player, so a facade hop never breaks a chain.
 
+Every facade is named `Bot` plus the accessor that reaches it — one rule, tooling facades included.
+`Bot` rather than `Player` because a test about inventories imports Hytale's `Inventory`,
+`Interaction`, `BuilderTool` and `TriggerVolume`, and a facade should never be the ambiguous one in
+that file. `TestPlayer` is still the type you hold; `Bot` is the shorthand its facades carry, the
+same word the `botServer` task and `BotConnections` already use for a simulated player.
+
 | Facade | Reached by | Covers |
 |---|---|---|
-| `MovementSends` | `movement()` | absolute moves, turning in place, walking a path, riding, and where the player's last sent position is remembered |
-| `InteractionSends` | `interaction()` | mouse gestures, block placement, emotes, client-side state |
-| `InventorySends` | `inventory()` | slots, stacks, hotbar rows, the creative menu |
-| `UiSends` | `ui()` | windows and server-defined pages |
-| `ChatSends` | `chat()` | chat, commands, completion requests, language |
-| `SessionSends` | `session()` | login stages, keepalive reply, disconnect, server access |
-| `WorldMapSends` | `worldMap()` | map markers, map teleports, map visibility |
-| `MediaSends` | `media()` | voice, streams, machinima, the fly camera |
+| `BotMovement` | `movement()` | absolute moves, turning in place, walking a path, riding, and where the player's last sent position is remembered |
+| `BotInteraction` | `interaction()` | mouse gestures, block placement, emotes, client-side state |
+| `BotInventory` | `inventory()` | slots, stacks, hotbar rows, the creative menu |
+| `BotUi` | `ui()` | windows and server-defined pages |
+| `BotChat` | `chat()` | chat, commands, completion requests, language |
+| `BotSession` | `session()` | login stages, keepalive reply, disconnect, server access |
+| `BotWorldMap` | `worldMap()` | map markers, map teleports, map visibility |
+| `BotMedia` | `media()` | voice, streams, machinima, the fly camera |
 
 ```java
 player.movement().walkTo(x, y, z);
-player.inventory().dropItem(InventorySends.HOTBAR_SECTION, 0, 1);
+player.inventory().dropItem(BotInventory.HOTBAR_SECTION, 0, 1);
 player.chat().say("/mymod hello");
 ```
 
@@ -140,8 +146,8 @@ opened rather than a section of the player's own inventory.
 
 Anything phrased in a facade's vocabulary lives on that facade, whether or not it sends. The
 `HOTBAR_SECTION`, `STORAGE_SECTION`, `ARMOR_SECTION` and `UTILITY_SECTION` constants are on
-`InventorySends`, as is `activeSlot(int)`, which sets the slot locally and sends nothing. The
-cosmetics — `SessionSends.cachedSkin(uuid)`, `SessionSends.defaultSkin()` and
+`BotInventory`, as is `activeSlot(int)`, which sets the slot locally and sends nothing. The
+cosmetics — `BotSession.cachedSkin(uuid)`, `BotSession.defaultSkin()` and
 `session().skin(skin)` — are on `session()` rather than an appearance facade of their own, because
 there is no to-server appearance packet: a skin reaches the wire exactly once, as a field of
 `InsecurePlayerOptions`, which is a login stage already on that facade.
@@ -218,9 +224,8 @@ instead of as silent drift — and an edit to the generated file fails the same 
 
 That leaves nowhere to hand-write a modelled tool action, which is deliberate: nothing has needed
 one, and the usual generated-base-plus-subclass split is mechanical to reintroduce when something
-does. Emit the class as an abstract `*ToolSends` and hand-write a subclass under the name the
-facade already has, so `assetEditor()`, `builderTools()` and `triggerVolumes()` keep returning the
-type they return today.
+does. Emit the class as an abstract `Bot*Sends` and hand-write the `Bot*` subclass, so
+`assetEditor()`, `builderTools()` and `triggerVolumes()` keep returning the type they return today.
 
 `send(anyToServerPacket)` remains, and always works.
 

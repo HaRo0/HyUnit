@@ -35,7 +35,7 @@ import lombok.RequiredArgsConstructor;
  * swinging at what is in front of you is the same thing said in the player's own terms.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class InteractionSends {
+public final class BotInteraction {
 
     private final TestPlayer player;
 

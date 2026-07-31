@@ -31,8 +31,8 @@ import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
  *
  * <p>Generated from {@code PacketRegistry} and never hand-edited: a guard test compares this
  * file to what the generator emits, so an edit here fails the build. Adding a modelled action
- * means teaching the generator to emit this class as an abstract {@code TriggerVolumeToolSends}
- * and hand-writing a {@code TriggerVolumeTool} subclass, which regeneration then leaves alone.
+ * means teaching the generator to emit this class as an abstract {@code BotTriggerVolumeSends}
+ * and hand-writing a {@code BotTriggerVolume} subclass, which regeneration then leaves alone.
  *
  * <p>Regeneration is manual, so a Hytale update that adds, removes or renames a trigger volume tool
  * packet arrives as a reviewable diff rather than as a silently different published API.
@@ -43,7 +43,7 @@ import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
  */
 @Uncalibrated(area = "trigger-volumes")
 @RequiredArgsConstructor
-public final class TriggerVolumeTool {
+public final class BotTriggerVolume {
 
     private final TestPlayer player;
 

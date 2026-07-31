@@ -60,13 +60,13 @@ public final class ToolSendsGenerator {
         "notifyAll", "toString", "wait");
 
     private static final List<Facade> FACADES = List.of(
-        new Facade("AssetEditorTool", "assetEditor", "asset-editor", "asset editor",
+        new Facade("BotAssetEditor", "assetEditor", "asset-editor", "asset editor",
             List.of("AssetEditor"),
             type -> type.getPackageName().equals(ASSET_EDITOR_PACKAGE)),
-        new Facade("BuilderTool", "builderTools", "builder-tools", "builder tools",
+        new Facade("BotBuilderTool", "builderTools", "builder-tools", "builder tools",
             List.of("BuilderTools", "BuilderTool"),
             type -> type.getPackageName().equals(BUILDER_TOOLS_PACKAGE)),
-        new Facade("TriggerVolumeTool", "triggerVolumes", "trigger-volumes",
+        new Facade("BotTriggerVolume", "triggerVolumes", "trigger-volumes",
             "trigger volume tool", List.of(TRIGGER_VOLUME_PREFIX),
             type -> type.getSimpleName().startsWith(TRIGGER_VOLUME_PREFIX)));
 

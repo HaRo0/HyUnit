@@ -25,7 +25,7 @@ import lombok.RequiredArgsConstructor;
  * the server already opened.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class UiSends {
+public final class BotUi {
 
     private final TestPlayer player;
 

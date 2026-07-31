@@ -28,7 +28,7 @@ import org.joml.Vector3d;
  * it in place, and a relative action would have nothing to start from.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class MovementSends {
+public final class BotMovement {
 
     private final TestPlayer player;
 

@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
  * completion requests belong here rather than on a surface of their own.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class ChatSends {
+public final class BotChat {
 
     private final TestPlayer player;
 

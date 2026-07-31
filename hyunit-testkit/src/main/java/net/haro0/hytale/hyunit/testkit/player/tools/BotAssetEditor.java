@@ -42,8 +42,8 @@ import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
  *
  * <p>Generated from {@code PacketRegistry} and never hand-edited: a guard test compares this
  * file to what the generator emits, so an edit here fails the build. Adding a modelled action
- * means teaching the generator to emit this class as an abstract {@code AssetEditorToolSends}
- * and hand-writing a {@code AssetEditorTool} subclass, which regeneration then leaves alone.
+ * means teaching the generator to emit this class as an abstract {@code BotAssetEditorSends}
+ * and hand-writing a {@code BotAssetEditor} subclass, which regeneration then leaves alone.
  *
  * <p>Regeneration is manual, so a Hytale update that adds, removes or renames a asset editor
  * packet arrives as a reviewable diff rather than as a silently different published API.
@@ -54,7 +54,7 @@ import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
  */
 @Uncalibrated(area = "asset-editor")
 @RequiredArgsConstructor
-public final class AssetEditorTool {
+public final class BotAssetEditor {
 
     private final TestPlayer player;
 

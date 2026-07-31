@@ -50,7 +50,7 @@ import java.util.regex.Pattern;
  * transitions between them; sending ahead of one is rejected as an unexpected packet.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class SessionSends {
+public final class BotSession {
 
     /**
      * The server rejects any {@code Connect} whose CRC does not match this. The value is

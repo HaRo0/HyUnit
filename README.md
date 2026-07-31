@@ -193,9 +193,9 @@ player.interaction().clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.
 player.interaction().placeBlock(x, y, z, blockTypeId);
 
 player.inventory().activeSlot(0);           // which slot interactions report
-player.inventory().dropItem(InventorySends.HOTBAR_SECTION, 0, 1);
-player.inventory().moveItem(InventorySends.HOTBAR_SECTION, 0, 1,
-    InventorySends.STORAGE_SECTION, 0);
+player.inventory().dropItem(BotInventory.HOTBAR_SECTION, 0, 1);
+player.inventory().moveItem(BotInventory.HOTBAR_SECTION, 0, 1,
+    BotInventory.STORAGE_SECTION, 0);
 
 player.position();                       // live position from the entity
 player.component(SomeComponent.getComponentType());
@@ -206,7 +206,7 @@ Two things the server is strict about, both of which **disconnect the player** i
 wrong:
 
 - **Inventory section ids are negative.** Use the `HOTBAR_SECTION`, `STORAGE_SECTION`,
-  `ARMOR_SECTION` and `UTILITY_SECTION` constants on `InventorySends`; a section the player does not
+  `ARMOR_SECTION` and `UTILITY_SECTION` constants on `BotInventory`; a section the player does not
   have gives "Invalid inventory section ID".
 - **`inventory().selectSlot` must accompany a real interaction.** A bare hotbar-change packet is rejected with
   "Attempted to change the hotbar slot without an interaction". Use `inventory().activeSlot(int)`,

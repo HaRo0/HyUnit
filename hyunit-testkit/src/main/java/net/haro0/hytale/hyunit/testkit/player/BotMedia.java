@@ -21,7 +21,7 @@ import lombok.RequiredArgsConstructor;
  * what {@code @Uncalibrated(area = "media")} on every method here records.
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
-public final class MediaSends {
+public final class BotMedia {
 
     private final TestPlayer player;
 
