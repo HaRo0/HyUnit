@@ -1,6 +1,6 @@
 package net.haro0.hytale.hyunit.test;
 
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.testkit;
+package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.InventoryActionType;
 import com.hypixel.hytale.protocol.ItemQuantity;
@@ -16,6 +16,9 @@ import com.hypixel.hytale.protocol.packets.inventory.SwitchHotbarBlockSet;
 import com.hypixel.hytale.protocol.packets.player.LoadHotbar;
 import com.hypixel.hytale.protocol.packets.player.SaveHotbar;
 import com.hypixel.hytale.server.core.inventory.InventoryComponent;
+import net.haro0.hytale.hyunit.testkit.SemanticAction;
+import net.haro0.hytale.hyunit.testkit.Sends;
+import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 
 /**
  * The typed inventory sends, reached from {@link TestPlayer#inventory()}.
@@ -25,6 +28,9 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
  *
  * <p>The window packets are not here — a window is a server-opened surface rather than a section of
  * the player's own inventory, so they live on {@link TestPlayer#ui()}.
+ *
+ * <p>{@link #selectHotbarSlot} and {@link #drop} are the two actions phrased the way a player sees
+ * them: a place on their own hotbar, with the section understood rather than passed.
  */
 public final class InventorySends {
 
@@ -294,15 +300,49 @@ public final class InventorySends {
         return send(new SaveHotbar((byte) inventoryRow));
     }
 
-    private static ItemQuantity itemQuantity(String itemId, int quantity) {
-        ItemQuantity item = new ItemQuantity();
-        item.itemId = itemId;
-        item.quantity = quantity;
-        return item;
+    /**
+     * Selects a place on the hotbar, which is a position the player sees rather than a protocol
+     * address — the section is the player's own hotbar and is not a parameter.
+     *
+     * <p>Carries the same warning as {@link #selectSlot}: on its own, without an interaction to
+     * justify it, the server disconnects the player. {@link #activeSlot(int)} is what most tests
+     * want.
+     *
+     * @param hotbarSlot which place on the hotbar
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(SetActiveSlot.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer selectHotbarSlot(int hotbarSlot) throws Exception {
+        return selectSlot(HOTBAR_SECTION, hotbarSlot);
+    }
+
+    /**
+     * Drops from the hotbar, which is where a player drops from without opening anything.
+     *
+     * @param hotbarSlot which place on the hotbar to drop from
+     * @param quantity how many to drop
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(DropItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer drop(int hotbarSlot, int quantity) throws Exception {
+        return dropItem(HOTBAR_SECTION, hotbarSlot, quantity);
     }
 
     private TestPlayer send(Packet packet) throws Exception {
         player.send(packet);
         return player;
+    }
+
+    private static ItemQuantity itemQuantity(String itemId, int quantity) {
+        ItemQuantity item = new ItemQuantity();
+        item.itemId = itemId;
+        item.quantity = quantity;
+        return item;
     }
 }

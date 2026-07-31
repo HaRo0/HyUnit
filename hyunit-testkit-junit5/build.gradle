@@ -48,7 +48,7 @@ test {
 // task above repoints the working directory outside the project tree. Paths therefore have to be
 // handed in rather than resolved relative to anything.
 def generatedToolsDir =
-    rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit/tools')
+    rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit/player/tools')
 
 tasks.withType(Test).configureEach {
     systemProperty 'hyunit.apiFile',
@@ -87,6 +87,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*CaptureRedactionTest'
         includeTestsMatching '*GeneratedSendsUpToDateTest'
         includeTestsMatching '*SemanticActionsTest'
+        includeTestsMatching '*InboxTest'
     }
     outputs.upToDateWhen { false }
     testLogging {

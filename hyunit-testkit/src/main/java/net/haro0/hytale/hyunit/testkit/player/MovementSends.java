@@ -1,0 +1,368 @@
+package net.haro0.hytale.hyunit.testkit.player;
+
+import com.hypixel.hytale.protocol.Direction;
+import com.hypixel.hytale.protocol.MovementStates;
+import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.Position;
+import com.hypixel.hytale.protocol.packets.entities.MountMovement;
+import com.hypixel.hytale.protocol.packets.player.ClientMovement;
+import net.haro0.hytale.hyunit.testkit.SemanticAction;
+import net.haro0.hytale.hyunit.testkit.Sends;
+import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.internal.JumpStep;
+import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
+import org.joml.Vector3d;
+
+/**
+ * Everything the player does with its own position, reached from {@link TestPlayer#movement()}.
+ *
+ * <p>The typed sends take a destination and an orientation and put one {@code ClientMovement} on the
+ * wire per update. On top of them sit the semantic actions — {@link #moveForward}, {@link #jump} and
+ * the rest — which say the same thing in world units and pace themselves like a client does. Both
+ * return the player, so either kind chains.
+ *
+ * <p>The last position sent is remembered here, because a movement packet carries an absolute
+ * position: without it an orientation-only send would move the player to the origin rather than turn
+ * it in place, and a relative action would have nothing to start from.
+ */
+public final class MovementSends {
+
+    private final TestPlayer player;
+
+    private volatile double posX;
+    private volatile double posY;
+    private volatile double posZ;
+    private volatile float yaw;
+    private volatile float pitch;
+    private volatile boolean positionKnown;
+
+    MovementSends(TestPlayer player) {
+        this.player = player;
+    }
+
+    /**
+     * Moves to an absolute position, keeping the current orientation.
+     *
+     * <p>The server validates movement, so a position it considers impossible may be corrected or
+     * ignored. Assert on the entity's actual position rather than assuming the move took effect.
+     *
+     * @param x world x
+     * @param y world y
+     * @param z world z
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer moveTo(double x, double y, double z) throws Exception {
+        return move(x, y, z, yaw, pitch);
+    }
+
+    /**
+     * Turns to face a direction, keeping the last position sent.
+     *
+     * @param yawDegrees horizontal rotation
+     * @param pitchDegrees vertical rotation
+     * @return this player
+     * @throws IllegalStateException if no position has been sent yet, since orientation alone
+     *     would move the player to the origin
+     * @throws Exception if the write fails
+     */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer lookAt(float yawDegrees, float pitchDegrees) throws Exception {
+        if (!positionKnown) {
+            throw new IllegalStateException("Call moveTo(...) before lookAt(...): a movement packet"
+                + " carries an absolute position, so sending orientation alone would move "
+                + player.username() + " to the origin.");
+        }
+        return move(posX, posY, posZ, yawDegrees, pitchDegrees);
+    }
+
+    /**
+     * Sends a movement packet with both position and orientation.
+     *
+     * @param x world x
+     * @param y world y
+     * @param z world z
+     * @param yawDegrees horizontal rotation
+     * @param pitchDegrees vertical rotation
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer move(double x, double y, double z, float yawDegrees, float pitchDegrees)
+            throws Exception {
+        return sendMovement(x, y, z, yawDegrees, pitchDegrees, MovementSimulator.standing());
+    }
+
+    /**
+     * Walks towards a position in small steps, reporting walking movement states and facing the
+     * direction of travel.
+     *
+     * <p>Unlike {@link #moveTo}, which sends one packet with idle states, this sends a series of
+     * packets so other clients see continuous motion rather than a jump. Updates are spaced like a
+     * real client's, and the number of them is chosen so the player covers the distance at a normal
+     * running speed — so the call takes about {@code distance / 5.5} seconds of real time.
+     *
+     * @param x target x
+     * @param y target y
+     * @param z target z
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer walkTo(double x, double y, double z) throws Exception {
+        Vector3d from = positionKnown ? new Vector3d(posX, posY, posZ) : player.position();
+        double distance = from == null ? 0.0 : from.distance(x, y, z);
+        return walkTo(x, y, z, MovementSimulator.stepsFor(distance));
+    }
+
+    /**
+     * Walks to a position over an explicit number of updates. Prefer
+     * {@link #walkTo(double, double, double)}, which paces itself at the speed a real client runs.
+     *
+     * @param x target x
+     * @param y target y
+     * @param z target z
+     * @param steps how many packets to spread the movement over, at least 1
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer walkTo(double x, double y, double z, int steps) throws Exception {
+        return travelTo(x, y, z, steps, MovementSimulator.running());
+    }
+
+    /**
+     * Moves whatever the player is riding, which the client drives rather than the server.
+     *
+     * @param x world x
+     * @param y world y
+     * @param z world z
+     * @param yawDegrees the mount's heading
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(MountMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer mountMoveTo(double x, double y, double z, float yawDegrees) throws Exception {
+        MountMovement movement = new MountMovement();
+        movement.absolutePosition = new Position(x, y, z);
+        movement.bodyOrientation = new Direction((float) Math.toRadians(yawDegrees), 0f, 0f);
+        movement.movementStates = MovementSimulator.running();
+        return send(movement);
+    }
+
+    /**
+     * Runs forward, in the direction the player is currently facing.
+     *
+     * @param blocks how far to travel, negative to back up
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer moveForward(double blocks) throws Exception {
+        return travel(yaw, blocks, MovementSimulator.RUN_SPEED, MovementSimulator.running());
+    }
+
+    /**
+     * Runs backwards without turning round, so the player keeps facing the way it was.
+     *
+     * <p>Note that the packets still report the heading being faced rather than the direction of
+     * travel, which is the one thing here that could not be checked against a client.
+     *
+     * @param blocks how far to travel
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer moveBackward(double blocks) throws Exception {
+        return travel(yaw, -blocks, MovementSimulator.RUN_SPEED, MovementSimulator.running());
+    }
+
+    /**
+     * Steps sideways, a quarter turn from the heading being faced.
+     *
+     * <p>Which side of the player positive {@code blocks} corresponds to on screen has never been
+     * checked against a client; only that it is consistently the opposite of a negative value.
+     *
+     * @param blocks how far to travel, negative for the other side
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer strafe(double blocks) throws Exception {
+        requirePosition("strafe");
+        double[] offset = MovementSimulator.strafeOffset(yaw, blocks);
+        return travelTo(posX + offset[0], posY, posZ + offset[1],
+            MovementSimulator.stepsFor(Math.abs(blocks)), MovementSimulator.running());
+    }
+
+    /**
+     * Crouches and creeps forward.
+     *
+     * @param blocks how far to travel
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer sneak(double blocks) throws Exception {
+        return travel(yaw, blocks, MovementSimulator.SNEAK_SPEED, MovementSimulator.crouching());
+    }
+
+    /**
+     * Sprints forward, which is the same path as {@link #moveForward} covered faster and reported
+     * in a different movement state.
+     *
+     * @param blocks how far to travel
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer sprint(double blocks) throws Exception {
+        return travel(yaw, blocks, MovementSimulator.SPRINT_SPEED, MovementSimulator.sprinting());
+    }
+
+    /**
+     * Reports standing still where the player already is, which is what a client sends when input
+     * stops. The other actions already finish with one of these, so this is only needed after
+     * driving the wire directly.
+     *
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if the write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer stop() throws Exception {
+        requirePosition("stop");
+        return sendMovement(posX, posY, posZ, yaw, pitch, MovementSimulator.standing());
+    }
+
+    /**
+     * Jumps on the spot, sending the whole arc as a series of updates.
+     *
+     * <p><strong>The arc is invented.</strong> Every other movement fact in this class was read off
+     * a recording of a real client; this one was not, because no capture of a client jumping exists
+     * yet. The height, the fall speed and the point at which the reported state changes from
+     * jumping to falling to standing are plain projectile motion under constants chosen to look
+     * reasonable. The server accepts it, which is not evidence of anything. A test that asserts the
+     * shape of this arc is a regression lock on invented behaviour — it proves the simulation has
+     * not changed, not that it was ever right. Only a {@code movement} capture can retire that
+     * distinction.
+     *
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer jump() throws Exception {
+        requirePosition("jump");
+        double groundY = posY;
+        for (JumpStep step : MovementSimulator.jumpArc()) {
+            sendMovement(posX, groundY + step.heightAboveGround(), posZ, yaw, pitch, step.states());
+            Thread.sleep(Math.max(1L, Math.round(MovementSimulator.STEP_SECONDS * 1000)));
+        }
+        return player;
+    }
+
+    /**
+     * Writes one movement update and remembers where it left the player, which is what lets a later
+     * orientation-only send turn in place.
+     */
+    private TestPlayer sendMovement(double x, double y, double z, float yawDegrees,
+                                    float pitchDegrees, MovementStates states) throws Exception {
+        double fromX = positionKnown ? posX : x;
+        double fromY = positionKnown ? posY : y;
+        double fromZ = positionKnown ? posZ : z;
+        player.send(MovementSimulator.update(fromX, fromY, fromZ, x, y, z, yawDegrees, pitchDegrees,
+            states));
+
+        posX = x;
+        posY = y;
+        posZ = z;
+        yaw = yawDegrees;
+        pitch = pitchDegrees;
+        positionKnown = true;
+        return player;
+    }
+
+    /**
+     * Spreads a move over {@code steps} updates in the given movement state, facing the direction
+     * of travel and settling to standing at the destination.
+     */
+    private TestPlayer travelTo(double x, double y, double z, int steps, MovementStates states)
+            throws Exception {
+        requirePosition("walk");
+        int count = Math.max(1, steps);
+        double startX = posX;
+        double startY = posY;
+        double startZ = posZ;
+        float heading = MovementSimulator.headingDegrees(x - startX, z - startZ);
+
+        for (int i = 1; i <= count; i++) {
+            double fraction = (double) i / count;
+            sendMovement(startX + (x - startX) * fraction,
+                startY + (y - startY) * fraction,
+                startZ + (z - startZ) * fraction,
+                heading, 0f, states);
+            Thread.sleep(Math.max(1L, Math.round(MovementSimulator.STEP_SECONDS * 1000)));
+        }
+        return sendMovement(x, y, z, heading, 0f, MovementSimulator.standing());
+    }
+
+    /** Travels {@code blocks} along {@code heading} at the given pace, in that movement state. */
+    private TestPlayer travel(float heading, double blocks, double blocksPerSecond,
+                              MovementStates states) throws Exception {
+        requirePosition("move");
+        double[] offset = MovementSimulator.forwardOffset(heading, blocks);
+        return travelTo(posX + offset[0], posY, posZ + offset[1],
+            MovementSimulator.stepsFor(Math.abs(blocks), blocksPerSecond), states);
+    }
+
+    /**
+     * Adopts the entity's position as the last one sent, so a relative action has something to work
+     * from. Throws when the player has no entity yet.
+     */
+    private void requirePosition(String action) {
+        if (positionKnown) {
+            return;
+        }
+        Vector3d current = player.position();
+        if (current == null) {
+            throw new IllegalStateException("Cannot " + action + " before " + player.username()
+                + " has a position");
+        }
+        posX = current.x;
+        posY = current.y;
+        posZ = current.z;
+        positionKnown = true;
+    }
+
+    private TestPlayer send(Packet packet) throws Exception {
+        player.send(packet);
+        return player;
+    }
+}

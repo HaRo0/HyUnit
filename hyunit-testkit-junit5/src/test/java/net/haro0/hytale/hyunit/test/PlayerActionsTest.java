@@ -1,15 +1,14 @@
 package net.haro0.hytale.hyunit.test;
 
 import com.hypixel.hytale.protocol.packets.connection.Ping;
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.TestServer;
-import net.haro0.hytale.hyunit.testkit.TestWorld;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import org.junit.jupiter.api.Test;
 import org.joml.Vector3d;
 
 import java.time.Duration;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -92,7 +91,7 @@ class PlayerActionsTest extends HytaleServerTest {
 
             assertTrue(player.isJoined(),
                 "interaction packets should not disconnect the player; inbound="
-                    + player.inboundPacketNames());
+                    + player.inbox().names());
         }
     }
 
@@ -102,11 +101,10 @@ class PlayerActionsTest extends HytaleServerTest {
         try (TestPlayer player = server.join("Idler")) {
             // The server pings on its own schedule, so ticks are not what this waits on.
             world.resume();
-            world.tryAwaitUntil(() -> !player.receivedPackets(Ping.class).isEmpty(),
-                Duration.ofSeconds(60));
+            world.tryAwaitUntil(() -> player.inbox().has(Ping.class), Duration.ofSeconds(60));
 
-            assertFalse(player.receivedPackets(Ping.class).isEmpty(),
-                "expected at least one keepalive ping; saw " + player.inboundPacketNames());
+            assertTrue(player.inbox().has(Ping.class),
+                "expected at least one keepalive ping; saw " + player.inbox().names());
             assertTrue(player.isJoined(), "the player should still be connected after answering pings");
         }
     }

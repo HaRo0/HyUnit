@@ -1,7 +1,7 @@
 package net.haro0.hytale.hyunit.test;
 
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.TestServer;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

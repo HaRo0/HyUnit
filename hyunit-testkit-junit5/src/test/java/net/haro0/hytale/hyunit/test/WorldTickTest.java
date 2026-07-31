@@ -3,7 +3,7 @@ package net.haro0.hytale.hyunit.test;
 import com.hypixel.hytale.builtin.crafting.component.BenchBlock;
 import com.hypixel.hytale.builtin.crafting.component.ProcessingBenchBlock;
 import com.hypixel.hytale.server.core.inventory.ItemStack;
-import net.haro0.hytale.hyunit.testkit.TestWorld;
+import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

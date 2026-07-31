@@ -5,6 +5,8 @@ import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.Universe;
 import net.bytebuddy.agent.ByteBuddyAgent;
 import net.haro0.hytale.hyunit.test.HyUnitAgentTransformer;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 
 import java.lang.instrument.Instrumentation;
 import java.util.Locale;
@@ -132,6 +134,18 @@ public final class TestServer {
         return levels == null || levels.isBlank() ? "WARNING,SOUT:INFO" : levels;
     }
 
+    /**
+     * Records that the transform is already installed, so a later {@link #installAgent()} does not
+     * add a second transformer.
+     *
+     * <p>Installing twice makes the JVM reject {@code World} with
+     * {@code ClassFormatError: Duplicate field name "worldTicker"}, which is what would otherwise
+     * happen when a process launched with {@code -javaagent} also calls {@code installAgent()}.
+     */
+    static synchronized void markAgentInstalled() {
+        agentInstalled = true;
+    }
+
     /** The world started on boot. */
     public TestWorld world() {
         if (defaultWorld == null) {
@@ -156,18 +170,6 @@ public final class TestServer {
 
     public Universe universe() {
         return Universe.get();
-    }
-
-    /**
-     * Records that the transform is already installed, so a later {@link #installAgent()} does not
-     * add a second transformer.
-     *
-     * <p>Installing twice makes the JVM reject {@code World} with
-     * {@code ClassFormatError: Duplicate field name "worldTicker"}, which is what would otherwise
-     * happen when a process launched with {@code -javaagent} also calls {@code installAgent()}.
-     */
-    static synchronized void markAgentInstalled() {
-        agentInstalled = true;
     }
 
     private static String[] buildArgs() {

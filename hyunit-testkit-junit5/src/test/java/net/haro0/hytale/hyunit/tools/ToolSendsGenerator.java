@@ -31,7 +31,7 @@ import java.util.function.Predicate;
  */
 public final class ToolSendsGenerator {
 
-    private static final String PACKAGE = "net.haro0.hytale.hyunit.testkit.tools";
+    private static final String PACKAGE = "net.haro0.hytale.hyunit.testkit.player.tools";
 
     private static final String ASSET_EDITOR_PACKAGE =
         "com.hypixel.hytale.protocol.packets.asseteditor";
@@ -132,7 +132,7 @@ public final class ToolSendsGenerator {
         Set<String> imports = new TreeSet<>();
         imports.add(Packet.class.getName());
         imports.add("net.haro0.hytale.hyunit.testkit.Sends");
-        imports.add("net.haro0.hytale.hyunit.testkit.TestPlayer");
+        imports.add("net.haro0.hytale.hyunit.testkit.player.TestPlayer");
         imports.add("net.haro0.hytale.hyunit.testkit.Uncalibrated");
         for (PacketRegistry.PacketInfo packet : packets) {
             imports.add(packet.type().getName());

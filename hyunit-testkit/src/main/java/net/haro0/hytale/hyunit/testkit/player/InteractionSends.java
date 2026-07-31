@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.testkit;
+package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.BlockPosition;
 import com.hypixel.hytale.protocol.BlockRotation;
@@ -17,6 +17,10 @@ import com.hypixel.hytale.protocol.packets.player.MouseInteraction;
 import com.hypixel.hytale.protocol.packets.player.SelectionToolShowTriggerVolumes;
 import com.hypixel.hytale.protocol.packets.player.SyncPlayerPreferences;
 import com.hypixel.hytale.protocol.packets.world.SetPaused;
+import net.haro0.hytale.hyunit.testkit.SemanticAction;
+import net.haro0.hytale.hyunit.testkit.Sends;
+import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 
 /**
  * The typed interaction sends, reached from {@link TestPlayer#interaction()}.
@@ -24,8 +28,9 @@ import com.hypixel.hytale.protocol.packets.world.SetPaused;
  * <p>Everything a player does to the world that is not movement or inventory: mouse gestures,
  * placing blocks, riding, emoting, and the client-side state the server needs to keep in step.
  *
- * <p>The gestures the semantic layer names — {@code attack}, {@code interact},
- * {@code useHeldItem} — stay on {@link TestPlayer} and call {@link #click} here.
+ * <p>The gestures that read as intent — {@link #attack}, {@link #interact}, {@link #useHeldItem} —
+ * sit here too, on top of {@link #click}: a click with a button and a press state is the wire, and
+ * swinging at what is in front of you is the same thing said in the player's own terms.
  */
 public final class InteractionSends {
 
@@ -241,6 +246,52 @@ public final class InteractionSends {
     @Uncalibrated(area = "interaction")
     public TestPlayer syncPlayerPreferences(SyncPlayerPreferences preferences) throws Exception {
         return send(preferences);
+    }
+
+    /**
+     * Swings at whatever is in front of the player: press and release of the left button with no
+     * block named.
+     *
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer attack() throws Exception {
+        click(MouseButtonType.Left, MouseButtonState.Pressed, null);
+        return click(MouseButtonType.Left, MouseButtonState.Released, null);
+    }
+
+    /**
+     * Right-clicks with nothing named, the gesture for using whatever the player is pointing at.
+     * Use {@link #useBlock} instead when the target block is known.
+     *
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer interact() throws Exception {
+        click(MouseButtonType.Right, MouseButtonState.Pressed, null);
+        return click(MouseButtonType.Right, MouseButtonState.Released, null);
+    }
+
+    /**
+     * Uses the held item, naming it the way a client does so the server can check its own view of
+     * the player's hand against the client's.
+     *
+     * @param itemId the item the player believes it is holding
+     * @return this player
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(MouseInteraction.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer useHeldItem(String itemId) throws Exception {
+        click(MouseButtonType.Right, MouseButtonState.Pressed, itemId);
+        return click(MouseButtonType.Right, MouseButtonState.Released, itemId);
     }
 
     private TestPlayer send(Packet packet) throws Exception {

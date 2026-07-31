@@ -4,9 +4,9 @@ import com.hypixel.hytale.protocol.packets.interface_.AddToServerPlayerList;
 import com.hypixel.hytale.protocol.packets.interface_.ServerPlayerListPlayer;
 import com.hypixel.hytale.protocol.packets.interface_.ServerPlayerListUpdate;
 import com.hypixel.hytale.protocol.packets.interface_.UpdateServerPlayerList;
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.TestServer;
-import net.haro0.hytale.hyunit.testkit.TestWorld;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import org.junit.jupiter.api.Test;
 import org.joml.Vector3d;
 
@@ -32,7 +32,7 @@ class PlayerVisibilityTest extends HytaleServerTest {
     void onePlayerIsAnnouncedToAnother(TestServer server, TestWorld world) throws Exception {
         try (TestPlayer watcher = server.join("Watcher")) {
             // Only what arrives after this point counts as an announcement of the next player.
-            int namesBefore = watcher.inboundPacketNames().size();
+            int namesBefore = watcher.inbox().names().size();
 
             try (TestPlayer newcomer = server.join("Newcomer")) {
                 // The announcement queues behind the tail of the watcher's own login asset stream,
@@ -46,14 +46,14 @@ class PlayerVisibilityTest extends HytaleServerTest {
                         + "; announced uuids=" + uuidsAnnouncedTo(watcher)
                         + "; watcherJoined=" + watcher.isJoined()
                         + "; newcomerJoined=" + newcomer.isJoined()
-                        + "; watcherInboundTotal=" + watcher.inboundPacketNames().size()
+                        + "; watcherInboundTotal=" + watcher.inbox().names().size()
                         + " (was " + namesBefore + " before Newcomer joined)"
-                        + "; newcomerInboundTotal=" + newcomer.inboundPacketNames().size()
+                        + "; newcomerInboundTotal=" + newcomer.inbox().names().size()
                         + "; tick=" + world.tick()
                         + "; packets received after Newcomer joined="
-                        + watcher.inboundPacketNames().subList(
-                            Math.min(namesBefore, watcher.inboundPacketNames().size()),
-                            watcher.inboundPacketNames().size()));
+                        + watcher.inbox().names().subList(
+                            Math.min(namesBefore, watcher.inbox().names().size()),
+                            watcher.inbox().names().size()));
 
                 assertTrue(newcomer.isJoined());
             }
@@ -87,7 +87,7 @@ class PlayerVisibilityTest extends HytaleServerTest {
 
     private static List<UUID> uuidsAnnouncedTo(TestPlayer player) {
         List<UUID> uuids = new ArrayList<>();
-        for (AddToServerPlayerList packet : player.receivedPackets(AddToServerPlayerList.class)) {
+        for (AddToServerPlayerList packet : player.inbox().of(AddToServerPlayerList.class)) {
             if (packet.players == null) {
                 continue;
             }
@@ -97,7 +97,7 @@ class PlayerVisibilityTest extends HytaleServerTest {
                 }
             }
         }
-        for (UpdateServerPlayerList packet : player.receivedPackets(UpdateServerPlayerList.class)) {
+        for (UpdateServerPlayerList packet : player.inbox().of(UpdateServerPlayerList.class)) {
             if (packet.players == null) {
                 continue;
             }
@@ -112,7 +112,7 @@ class PlayerVisibilityTest extends HytaleServerTest {
 
     private static List<String> namesAnnouncedTo(TestPlayer player) {
         List<String> names = new ArrayList<>();
-        for (AddToServerPlayerList packet : player.receivedPackets(AddToServerPlayerList.class)) {
+        for (AddToServerPlayerList packet : player.inbox().of(AddToServerPlayerList.class)) {
             if (packet.players == null) {
                 continue;
             }

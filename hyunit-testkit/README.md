@@ -3,6 +3,19 @@
 The machinery: boot a server, control the world, connect simulated players. **No test-framework
 dependency** — deliberately, so runners other than JUnit can use it.
 
+## Packages
+
+| Package | Holds |
+|---|---|
+| `net.haro0.hytale.hyunit.testkit` | `TestServer`, the agent entry point, and the `@Sends`, `@SemanticAction` and `@Uncalibrated` markers |
+| `...testkit.world` | `TestWorld` |
+| `...testkit.player` | `TestPlayer`, the eight core-play send facades, and `Inbox`/`ReceivedPacket` |
+| `...testkit.player.tools` | the three generated tooling facades and their hand-written subclasses |
+| `...testkit.internal` | movement simulation; not published surface, excluded from javadoc |
+
+The player's facades share a package with `TestPlayer` rather than sitting under it, because they
+reach state it does not publish — the slot interactions report as active, the skin the login sends.
+
 ## Booting
 
 ```java
@@ -53,6 +66,39 @@ Things the wire format demands, learned by measuring a real client:
 `PROTOCOL_CRC` is a literal pinned to the server build; a Hytale update breaks joining until it is
 re-read from `InitialPacketHandler`.
 
+## The inbox
+
+`player.inbox()` is the other direction from the sends. Its waits return the packet, so a test reads
+what the server actually said:
+
+```java
+ClientOpenWindow window = player.inbox().await(ClientOpenWindow.class, Duration.ofSeconds(5));
+```
+
+`of(type)`, `last(type)`, `has(type)`, `names()` and `messages()` read what has already arrived;
+`await`, `awaitCount` and `awaitMessage` block for it. Reads cover the whole connection, login
+included, and an `await` that matches something already received returns it at once — a wait that
+only looked forward would miss a packet that arrived while the caller was still setting up.
+
+When only new traffic counts, take a view **before** the action rather than discarding history.
+Every packet is stamped with the moment it arrived, so `sinceNow()` and `since(instant)` are just
+starting points into the one stream:
+
+```java
+Inbox replies = player.inbox().sinceNow();
+player.chat().say("/mymod hello");
+String reply = replies.awaitMessage(m -> m.contains("mymod.hello"), Duration.ofSeconds(5));
+```
+
+`packets()` hands back each one as a `ReceivedPacket` — its name, the decoded packet, and
+`arrivedAt()`. Payloads over 64 KiB are not decoded, so those carry a null packet and are counted
+by name only.
+
+The waits poll in real time and never advance the world, the same contract as
+`TestWorld.tryAwaitUntil`. On a frozen world, drive ticks instead:
+`world.stepUntil(() -> player.inbox().has(Type.class), 200)`. A login is the exception — it drives
+ticks itself, because a join has to work whatever a test did to the world.
+
 ## The to-server surface
 
 All **123** packets this server build accepts from a client are reachable. `ToServerCoverageTest`
@@ -72,7 +118,7 @@ Every method on every facade returns the player, so a facade hop never breaks a 
 
 | Facade | Reached by | Covers |
 |---|---|---|
-| `MovementSends` | `movement()` | absolute moves, turning in place, walking a path, riding |
+| `MovementSends` | `movement()` | absolute moves, turning in place, walking a path, riding, and where the player's last sent position is remembered |
 | `InteractionSends` | `interaction()` | mouse gestures, block placement, emotes, client-side state |
 | `InventorySends` | `inventory()` | slots, stacks, hotbar rows, the creative menu |
 | `UiSends` | `ui()` | windows and server-defined pages |
@@ -100,8 +146,8 @@ cosmetics — `SessionSends.cachedSkin(uuid)`, `SessionSends.defaultSkin()` and
 there is no to-server appearance packet: a skin reaches the wire exactly once, as a field of
 `InsecurePlayerOptions`, which is a login stage already on that facade.
 
-Lifecycle and identity stay flat on `TestPlayer`: `join`, `close`, `position`, `username`, `uuid`,
-`playerRef`, `component`, `send`, `receivedPackets`, `inboundPacketNames`, `serverMessages`. So does
+What is left flat on `TestPlayer` is lifecycle and identity: `join`, `close`, `position`,
+`username`, `uuid`, `playerRef`, `component`, `send`, and `inbox()` for the other direction. So is
 `grantPermissions`, the one member that neither sends nor reads: it writes server-side state keyed
 by this player's uuid, the same subject as `playerRef` and `component`, and putting it behind a
 facade named after packets it does not send would be worse than the exception.
@@ -116,16 +162,21 @@ between them are load-bearing and calling them in sequence yourself does not rep
 Intent rather than packets, marked `@SemanticAction` and returning the player for chaining:
 
 ```java
-player.moveForward(5).strafe(-2).jump().attack();
+player.movement().moveForward(5);
+player.inventory().selectHotbarSlot(3).interaction().useHeldItem("Tool_Pickaxe_Iron");
 ```
 
-`moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
-`useHeldItem`, `selectHotbarSlot`, `drop`.
+| Facade | Actions |
+|---|---|
+| `movement()` | `moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump` |
+| `interaction()` | `attack`, `interact`, `useHeldItem` |
+| `inventory()` | `selectHotbarSlot`, `drop` |
 
-These stay flat on `TestPlayer` rather than moving to a facade: they express intent, several of them
-cut across more than one facade, and a hop in the middle would ruin the sentence.
+Each sits on the facade whose vocabulary it speaks, beside the typed send it is built from — the
+same rule the rest of the surface follows. It costs a facade hop mid-sentence, which is the price of
+there being one place to look for everything a player does with its position.
 
-Each one is implemented by calling a tier-1 send on the relevant facade; none constructs a packet
+Each one is implemented by calling a tier-1 send on the same facade; none constructs a packet
 inline. The marker is enforced, not decorative — `SemanticActionsTest` reflects over it and fails
 any method that returns something other than `TestPlayer`, takes a `com.hypixel.hytale.protocol`
 type, or takes a parameter whose **name** is outside a fixed world-unit vocabulary: `blocks`,
@@ -139,10 +190,10 @@ has to be argued into the vocabulary rather than merely avoid a blocklist, and `
 compiles with `-parameters` to make the names visible; the test fails on `arg0` rather than passing
 vacuously.
 
-That rule is what put `swapSlots` on `inventory()` and `clickWindowSlot` on `ui()` instead of here:
-a section id is a negative magic number and a window id is assigned by the server, and a player
-cannot express either. `selectHotbarSlot(hotbarSlot)` and `drop(hotbarSlot, quantity)` stayed —
-a place on the player's own hotbar is something they see and point at, which a bare `slot` with no
+That rule is what leaves `swapSlots` and `clickWindowSlot` unmarked: a section id is a negative
+magic number and a window id is assigned by the server, and a player cannot express either.
+`selectHotbarSlot(hotbarSlot)` and `drop(hotbarSlot, quantity)` are marked, on the same facade — a
+place on the player's own hotbar is something they see and point at, which a bare `slot` with no
 section beside it is not.
 
 ### Tier 2 — tooling facades (71)

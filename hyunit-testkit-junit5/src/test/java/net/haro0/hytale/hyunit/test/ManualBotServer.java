@@ -1,8 +1,8 @@
 package net.haro0.hytale.hyunit.test;
 
 import com.hypixel.hytale.server.core.universe.PlayerRef;
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.TestServer;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import org.joml.Vector3d;
 
 import java.io.FileDescriptor;

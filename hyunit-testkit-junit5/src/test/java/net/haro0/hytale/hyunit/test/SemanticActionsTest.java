@@ -1,9 +1,9 @@
 package net.haro0.hytale.hyunit.test;
 
 import net.haro0.hytale.hyunit.testkit.SemanticAction;
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.internal.JumpStep;
 import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;

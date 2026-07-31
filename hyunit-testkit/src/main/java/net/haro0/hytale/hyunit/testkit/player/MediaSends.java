@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.testkit;
+package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.camera.RequestFlyCameraMode;
@@ -8,6 +8,8 @@ import com.hypixel.hytale.protocol.packets.machinima.UpdateMachinimaScene;
 import com.hypixel.hytale.protocol.packets.stream.StreamOpen;
 import com.hypixel.hytale.protocol.packets.stream.StreamType;
 import com.hypixel.hytale.protocol.packets.voice.VoiceData;
+import net.haro0.hytale.hyunit.testkit.Sends;
+import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 
 /**
  * The typed audio, video and machinima sends, reached from {@link TestPlayer#media()}.

@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.testkit.tools;
+package net.haro0.hytale.hyunit.testkit.player.tools;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolCreate;
@@ -20,8 +20,8 @@ import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetKeepLoaded
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetTargetTypes;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolUngroup;
 import net.haro0.hytale.hyunit.testkit.Sends;
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 
 /**
  * The 18 trigger volume tool packets this build's server accepts, one typed send each.

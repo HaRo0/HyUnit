@@ -1,7 +1,7 @@
 package net.haro0.hytale.hyunit.test;
 
 import net.haro0.hytale.hyunit.testkit.TestServer;
-import net.haro0.hytale.hyunit.testkit.TestWorld;
+import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;

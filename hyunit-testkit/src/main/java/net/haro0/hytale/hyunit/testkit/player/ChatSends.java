@@ -1,10 +1,12 @@
-package net.haro0.hytale.hyunit.testkit;
+package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.interface_.ArgValuesRequest;
 import com.hypixel.hytale.protocol.packets.interface_.ChatMessage;
 import com.hypixel.hytale.protocol.packets.interface_.CommandSuggestionsRequest;
 import com.hypixel.hytale.protocol.packets.interface_.UpdateLanguage;
+import net.haro0.hytale.hyunit.testkit.Sends;
+import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 
 /**
  * The typed chat and command sends, reached from {@link TestPlayer#chat()}.

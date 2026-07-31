@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.testkit;
+package net.haro0.hytale.hyunit.testkit.world;
 
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
@@ -31,7 +31,14 @@ public final class TestWorld {
     private final World world;
     private final WorldTicker ticker;
 
-    TestWorld(World world) {
+    /**
+     * Wraps an engine world and takes hold of its ticker. {@code TestServer.world()} hands out the
+     * one for the world the server booted, which is the world a test wants; construct one directly
+     * only to control a world the server started later.
+     *
+     * @param world the engine world to drive
+     */
+    public TestWorld(World world) {
         this.world = world;
         this.ticker = WorldTickers.of(world);
     }

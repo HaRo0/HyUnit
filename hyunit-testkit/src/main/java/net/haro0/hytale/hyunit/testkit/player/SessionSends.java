@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.testkit;
+package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Asset;
 import com.hypixel.hytale.protocol.HostAddress;
@@ -23,6 +23,8 @@ import com.hypixel.hytale.protocol.packets.setup.RequestAssets;
 import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
 import net.haro0.hytale.hyunit.auth.BotConnections;
+import net.haro0.hytale.hyunit.testkit.Sends;
+import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -58,31 +60,6 @@ public final class SessionSends {
 
     SessionSends(TestPlayer player) {
         this.player = player;
-    }
-
-    /**
-     * Opens a connection with this build's protocol CRC, the client version the testkit claims,
-     * and the sentinel identity token that marks the connection as simulated so a server running
-     * in authenticated mode still accepts the development login.
-     *
-     * <p>Only meaningful as the first packet on a fresh stream. The login sends this itself; call
-     * it directly only when driving the staged handshake by hand, in which case the server's
-     * {@code RequestInsecurePlayerOptions} must be awaited before the next step.
-     *
-     * @return this player
-     * @throws Exception if the write fails
-     */
-    @Sends(Connect.class)
-    @Uncalibrated(area = "session")
-    public TestPlayer sendConnect() throws Exception {
-        Connect connect = new Connect();
-        connect.protocolCrc = PROTOCOL_CRC;
-        connect.protocolBuildNumber = 100;
-        connect.clientVersion = "0.5.7";
-        connect.clientType = ClientType.Game;
-        connect.language = "en_US";
-        connect.identityToken = BotConnections.SENTINEL;
-        return send(connect);
     }
 
     /**
@@ -139,6 +116,31 @@ public final class SessionSends {
         skin.overtop = "Pookah_Necklace.White";
         skin.shoes = "SlipOns.Turquoise";
         return skin;
+    }
+
+    /**
+     * Opens a connection with this build's protocol CRC, the client version the testkit claims,
+     * and the sentinel identity token that marks the connection as simulated so a server running
+     * in authenticated mode still accepts the development login.
+     *
+     * <p>Only meaningful as the first packet on a fresh stream. The login sends this itself; call
+     * it directly only when driving the staged handshake by hand, in which case the server's
+     * {@code RequestInsecurePlayerOptions} must be awaited before the next step.
+     *
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(Connect.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer sendConnect() throws Exception {
+        Connect connect = new Connect();
+        connect.protocolCrc = PROTOCOL_CRC;
+        connect.protocolBuildNumber = 100;
+        connect.clientVersion = "0.5.7";
+        connect.clientType = ClientType.Game;
+        connect.language = "en_US";
+        connect.identityToken = BotConnections.SENTINEL;
+        return send(connect);
     }
 
     /**
@@ -354,6 +356,11 @@ public final class SessionSends {
         return send(update);
     }
 
+    private TestPlayer send(Packet packet) throws Exception {
+        player.send(packet);
+        return player;
+    }
+
     /** Reads the flat {@code "field": "value"} form the client writes, ignoring nulls. */
     private static PlayerSkin parseSkin(String json) {
         PlayerSkin skin = new PlayerSkin();
@@ -370,10 +377,5 @@ public final class SessionSends {
             }
         }
         return skin;
-    }
-
-    private TestPlayer send(Packet packet) throws Exception {
-        player.send(packet);
-        return player;
     }
 }

@@ -1,7 +1,7 @@
-package net.haro0.hytale.hyunit.testkit.tools;
+package net.haro0.hytale.hyunit.testkit.player.tools;
 
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 
 /**
  * The asset editor's to-server surface, reached from {@code TestPlayer.assetEditor()}.

@@ -1,9 +1,9 @@
 package com.example.mod;
 
 import net.haro0.hytale.hyunit.test.HytaleServerTest;
-import net.haro0.hytale.hyunit.testkit.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.TestServer;
-import net.haro0.hytale.hyunit.testkit.TestWorld;
+import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import org.junit.jupiter.api.Test;
 
 import java.time.Duration;

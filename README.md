@@ -131,18 +131,47 @@ extra dependency.
 try (TestPlayer player = server.join("Alice")) {
     player.grantPermissions("mymod.command");
     player.chat().say("/mymod hello");
-    assertTrue(player.serverMessages().stream().anyMatch(m -> m.contains("mymod.hello.success")));
+    String reply = player.inbox().awaitMessage(m -> m.contains("mymod.hello.success"),
+        Duration.ofSeconds(5));
 }
 ```
 
 A freshly connected player has **no permissions at all**, so commands are refused with
 `server.commands.parsing.error.noPermissionForCommand` until you call `grantPermissions`.
 
-`serverMessages()` returns the text of every server message received, which is how you assert on
-command output. `receivedPackets(Type.class)` gives you the decoded packets of one type, and
-`inboundPacketNames()` lists everything the server sent, which is useful when debugging. Payloads
-over 64 KiB are not decoded — the login asset stream is hundreds of kilobytes per packet — but
-they still appear in the names.
+### What the server sent back
+
+`player.inbox()` is everything the server has sent, and its waits **return the packet** rather than
+only reporting that one arrived:
+
+```java
+ClientOpenWindow window = player.inbox().await(ClientOpenWindow.class, Duration.ofSeconds(5));
+assertEquals(WindowType.Chest, window.windowType);          // read the packet's fields
+
+player.inbox().of(ServerMessage.class);   // decoded packets of one type
+player.inbox().messages();                // the text of every server message
+player.inbox().names();                   // everything that arrived, for debugging
+player.inbox().last(UpdateHealth.class);  // the server's latest word
+```
+
+Reads cover the whole connection, login included. When only new traffic counts, take a view
+**before** the action instead of clearing anything — every packet is stamped with the moment it
+arrived, so a view is just a starting point:
+
+```java
+Inbox replies = player.inbox().sinceNow();
+player.chat().say("/mymod hello");
+String reply = replies.awaitMessage(m -> m.contains("mymod.hello"), Duration.ofSeconds(5));
+```
+
+Views share one stream, so the player's own `inbox()` still sees everything, and any number can be
+open at once. `inbox().packets()` gives each one as a `ReceivedPacket` with its `arrivedAt()`.
+
+The waits poll in real time and never advance the world. On a world you have frozen, drive ticks
+instead — `world.stepUntil(() -> player.inbox().has(Type.class), 200)` — and read afterwards.
+
+Payloads over 64 KiB are not decoded — the login asset stream is hundreds of kilobytes per packet —
+but they still appear in `names()`.
 
 Multiple players can be connected at once, and the server's keepalive pings are answered
 automatically.
@@ -191,17 +220,18 @@ call. When you want world state rather than client behaviour, use `TestWorld.set
 
 ### Semantic actions
 
-Movement and interaction also read as intent, in world units, chained:
+Movement, interaction and inventory also read as intent, in world units, chained:
 
 ```java
-player.moveForward(5).strafe(-2).jump();
-player.selectHotbarSlot(3).useHeldItem("Tool_Pickaxe_Iron").attack();
+player.movement().moveForward(5);
+player.movement().jump();
+player.inventory().selectHotbarSlot(3).interaction().useHeldItem("Tool_Pickaxe_Iron");
 ```
 
-`moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
-`useHeldItem`, `selectHotbarSlot` and `drop`. These stay flat on `TestPlayer` rather than behind a
-facade: each is implemented by a typed send on one, each takes only world units, and several cut
-across more than one facade.
+`movement()` has `moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop` and `jump`;
+`interaction()` has `attack`, `interact` and `useHeldItem`; `inventory()` has `selectHotbarSlot` and
+`drop`. Each sits on the facade whose vocabulary it speaks, and is implemented by a typed send
+there rather than by building a packet inline.
 
 A test enforces that, down to the parameter names: a semantic action may take a distance, an angle,
 a coordinate, a place on the player's own hotbar, an item id or a count, and nothing else. An
