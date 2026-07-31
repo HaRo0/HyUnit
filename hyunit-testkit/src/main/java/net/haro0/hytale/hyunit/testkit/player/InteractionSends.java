@@ -21,6 +21,8 @@ import net.haro0.hytale.hyunit.testkit.SemanticAction;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The typed interaction sends, reached from {@link TestPlayer#interaction()}.
@@ -32,13 +34,10 @@ import net.haro0.hytale.hyunit.testkit.world.TestWorld;
  * sit here too, on top of {@link #click}: a click with a button and a press state is the wire, and
  * swinging at what is in front of you is the same thing said in the player's own terms.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class InteractionSends {
 
     private final TestPlayer player;
-
-    InteractionSends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * Clicks a block, which is how breaking and using are expressed on the wire.

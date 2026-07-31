@@ -13,6 +13,8 @@ import com.hypixel.hytale.protocol.packets.window.WindowAction;
 import com.hypixel.hytale.protocol.packets.window.WindowType;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The typed sends for surfaces the server puts on screen, reached from {@link TestPlayer#ui()}.
@@ -22,13 +24,10 @@ import net.haro0.hytale.hyunit.testkit.Uncalibrated;
  * nothing here is a semantic action: a player cannot express a window id, only act inside a window
  * the server already opened.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class UiSends {
 
     private final TestPlayer player;
-
-    UiSends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * Asks the server to open a window.

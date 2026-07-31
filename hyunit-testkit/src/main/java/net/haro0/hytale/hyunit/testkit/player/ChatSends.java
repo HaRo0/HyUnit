@@ -7,6 +7,8 @@ import com.hypixel.hytale.protocol.packets.interface_.CommandSuggestionsRequest;
 import com.hypixel.hytale.protocol.packets.interface_.UpdateLanguage;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The typed chat and command sends, reached from {@link TestPlayer#chat()}.
@@ -14,13 +16,10 @@ import net.haro0.hytale.hyunit.testkit.Uncalibrated;
  * <p>Commands travel as chat: a message starting with {@code /} is a command, which is why the
  * completion requests belong here rather than on a surface of their own.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class ChatSends {
 
     private final TestPlayer player;
-
-    ChatSends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * Sends chat as this player. A message starting with {@code /} runs a command.

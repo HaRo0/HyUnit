@@ -11,6 +11,8 @@ import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 import net.haro0.hytale.hyunit.testkit.internal.JumpStep;
 import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 import org.joml.Vector3d;
 
 /**
@@ -25,6 +27,7 @@ import org.joml.Vector3d;
  * position: without it an orientation-only send would move the player to the origin rather than turn
  * it in place, and a relative action would have nothing to start from.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class MovementSends {
 
     private final TestPlayer player;
@@ -35,10 +38,6 @@ public final class MovementSends {
     private volatile float yaw;
     private volatile float pitch;
     private volatile boolean positionKnown;
-
-    MovementSends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * Moves to an absolute position, keeping the current orientation.

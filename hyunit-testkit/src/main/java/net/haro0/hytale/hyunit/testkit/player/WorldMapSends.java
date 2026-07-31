@@ -9,6 +9,8 @@ import com.hypixel.hytale.protocol.packets.worldmap.TeleportToWorldMapPosition;
 import com.hypixel.hytale.protocol.packets.worldmap.UpdateWorldMapVisible;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The typed world map sends, reached from {@link TestPlayer#worldMap()}.
@@ -21,13 +23,10 @@ import net.haro0.hytale.hyunit.testkit.Uncalibrated;
  * {@code interaction}: an area names the capture that retires the annotation, and the packet was
  * marked before the map surface existed.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class WorldMapSends {
 
     private final TestPlayer player;
-
-    WorldMapSends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * Drops a marker on the world map.

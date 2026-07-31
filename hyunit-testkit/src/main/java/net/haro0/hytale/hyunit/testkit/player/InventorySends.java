@@ -19,6 +19,8 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import net.haro0.hytale.hyunit.testkit.SemanticAction;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The typed inventory sends, reached from {@link TestPlayer#inventory()}.
@@ -32,6 +34,7 @@ import net.haro0.hytale.hyunit.testkit.Uncalibrated;
  * <p>{@link #selectHotbarSlot} and {@link #drop} are the two actions phrased the way a player sees
  * them: a place on their own hotbar, with the section understood rather than passed.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class InventorySends {
 
     /**
@@ -50,10 +53,6 @@ public final class InventorySends {
     public static final int UTILITY_SECTION = InventoryComponent.UTILITY_SECTION_ID;
 
     private final TestPlayer player;
-
-    InventorySends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * Sends a hotbar-selection packet.

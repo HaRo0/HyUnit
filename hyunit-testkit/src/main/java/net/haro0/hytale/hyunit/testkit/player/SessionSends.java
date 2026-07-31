@@ -25,6 +25,8 @@ import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
 import net.haro0.hytale.hyunit.auth.BotConnections;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,6 +49,7 @@ import java.util.regex.Pattern;
  * hand. {@link TestPlayer#join(String)} drives them in order and waits for the server's handler
  * transitions between them; sending ahead of one is rejected as an unexpected packet.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class SessionSends {
 
     /**
@@ -57,10 +60,6 @@ public final class SessionSends {
     private static final int PROTOCOL_CRC = 1316766548;
 
     private final TestPlayer player;
-
-    SessionSends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * The cosmetics the game has cached for a player, if it has ever seen them. The client writes

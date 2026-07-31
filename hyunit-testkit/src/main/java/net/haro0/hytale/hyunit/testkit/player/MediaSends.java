@@ -10,6 +10,8 @@ import com.hypixel.hytale.protocol.packets.stream.StreamType;
 import com.hypixel.hytale.protocol.packets.voice.VoiceData;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
 
 /**
  * The typed audio, video and machinima sends, reached from {@link TestPlayer#media()}.
@@ -18,13 +20,10 @@ import net.haro0.hytale.hyunit.testkit.Uncalibrated;
  * observed describes. A test that sends one frame is not sending what a real client sends; that is
  * what {@code @Uncalibrated(area = "media")} on every method here records.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class MediaSends {
 
     private final TestPlayer player;
-
-    MediaSends(TestPlayer player) {
-        this.player = player;
-    }
 
     /**
      * Sends a frame of encoded voice chat.
