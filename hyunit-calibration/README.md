@@ -6,6 +6,34 @@ player can be matched against it rather than guessed at. Not published.
 This module exists because guessing was expensive: the simulated player spent a long time sending
 plausible-looking movement that a real client never sends.
 
+## Not built yet: the test recorder for modders
+
+**Wanted, not done.** Tracked here rather than left implicit, the same way every `@Uncalibrated`
+marker tracks what has not been measured.
+
+A modder should be able to record a test instead of hand-writing one: play the scenario in-game and
+get back the `player.movement()…` / `player.interaction()…` calls that reproduce it. Hand-writing a
+bot script means learning the send surface before you can express an intention, which is backwards
+for a consumer.
+
+Half of it is here already. This module captures a real client's traffic and renders it, so what is
+missing is a renderer from captured packets *to testkit calls* — the inverse of the tier-1 sends:
+`ClientMovement` back to `movement().walkTo(...)`, a `MouseInteraction` pair back to
+`interaction().breakBlock(...)`.
+
+Two constraints for whoever builds it:
+
+- **It must not depend on the auth override above.** That is repo-only and stays repo-only. A modder
+  records against *their own ordinary server* with a recorder plugin on it, never against a HyUnit
+  test server a retail client joins. Only the rendering half is shared with this module.
+- **Rendering is lossy, and the output should admit it.** A capture is packets; a testkit call is
+  intent. Several packets collapse into one semantic action, and anything with no modelled send has
+  to fall back to `player.send(packet)`. A comment at that point beats output that looks
+  hand-written and is not.
+
+Calibration is not a prerequisite for building it, but it bounds how good it can be: an
+uncalibrated send renders code that compiles and may not reproduce what the modder actually did.
+
 ## Why the auth override lives here
 
 A retail client refuses a server in `insecure` mode, and a simulated player cannot perform the

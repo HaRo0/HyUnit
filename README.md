@@ -23,7 +23,7 @@ class FurnaceTest extends HytaleServerTest {
     @Test
     void aPlayerCanRunMyCommand(TestServer server) throws Exception {
         try (TestPlayer player = server.join("Tester")) {
-            player.grantPermissions("mymod.command");
+            player.onServer().grantPermissions("mymod.command");
             player.chat().say("/mymod hello");
         }
     }
@@ -129,7 +129,7 @@ extra dependency.
 
 ```java
 try (TestPlayer player = server.join("Alice")) {
-    player.grantPermissions("mymod.command");
+    player.onServer().grantPermissions("mymod.command");
     player.chat().say("/mymod hello");
     String reply = player.inbox().awaitMessage(m -> m.contains("mymod.hello.success"),
         Duration.ofSeconds(5));
@@ -197,10 +197,24 @@ player.inventory().dropItem(BotInventory.HOTBAR_SECTION, 0, 1);
 player.inventory().moveItem(BotInventory.HOTBAR_SECTION, 0, 1,
     BotInventory.STORAGE_SECTION, 0);
 
-player.position();                       // live position from the entity
-player.component(SomeComponent.getComponentType());
-player.send(anyToServerPacket);          // raw escape hatch, always available
+player.send(anyToServerPacket);             // raw escape hatch, always available
 ```
+
+Those all put a packet on the wire. What the **server** holds is a separate facade, `onServer()`,
+which bypasses the protocol entirely:
+
+```java
+player.onServer().position();               // where the server actually has the player
+player.onServer().joined();                 // is the entity live in the world
+player.onServer().component(SomeComponent.getComponentType());
+player.onServer().grantPermissions("mymod.command");
+```
+
+The split is worth internalising, because it is the difference between what the bot *claimed* and
+what is *true*: `movement().moveTo(x, y, z)` asks the server to move the player and the server may
+decline it, while `onServer().position()` reports where the player ended up. So a test asserts on
+`onServer()` and acts through the `Bot*` facades. `inbox()` is the third relationship — what the
+server sent back.
 
 Two things the server is strict about, both of which **disconnect the player** if you get them
 wrong:

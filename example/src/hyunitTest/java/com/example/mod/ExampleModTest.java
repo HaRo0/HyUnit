@@ -37,8 +37,8 @@ class ExampleModTest extends HytaleServerTest {
     @Test
     void aPlayerCanJoin(TestServer server) throws Exception {
         try (TestPlayer player = server.join("ExampleBot")) {
-            assertTrue(player.isJoined(), "the player should be live in the world");
-            assertEquals("ExampleBot", player.playerRef().getUsername());
+            assertTrue(player.onServer().joined(), "the player should be live in the world");
+            assertEquals("ExampleBot", player.onServer().playerRef().getUsername());
         }
     }
 }

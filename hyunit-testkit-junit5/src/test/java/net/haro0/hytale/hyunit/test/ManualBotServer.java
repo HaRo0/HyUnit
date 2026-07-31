@@ -67,8 +67,8 @@ public final class ManualBotServer {
         OUT.println(" Connect a Hytale client to that address to look at the bots.");
         OUT.println();
         for (TestPlayer bot : bots) {
-            Vector3d at = bot.position();
-            OUT.printf(" %-12s joined=%-5s at %s%n", bot.username(), bot.isJoined(),
+            Vector3d at = bot.onServer().position();
+            OUT.printf(" %-12s joined=%-5s at %s%n", bot.username(), bot.onServer().joined(),
                 at == null ? "unknown" : String.format("(%.1f, %.1f, %.1f)", at.x, at.y, at.z));
         }
         OUT.println();
@@ -218,7 +218,7 @@ public final class ManualBotServer {
     /** Walks each bot a few blocks out and back, so the motion is visible to other clients. */
     private static void walkBots(List<TestPlayer> bots) throws Exception {
         for (TestPlayer bot : bots) {
-            Vector3d from = bot.position();
+            Vector3d from = bot.onServer().position();
             if (from == null) {
                 continue;
             }
@@ -226,13 +226,13 @@ public final class ManualBotServer {
                 bot.username(), from.x, from.y, from.z);
 
             bot.movement().walkTo(from.x + 3.0, from.y, from.z);
-            Vector3d far = bot.position();
+            Vector3d far = bot.onServer().position();
             OUT.printf("   reached (%.1f, %.1f, %.1f) — moved %.2f blocks%n",
                 far.x, far.y, far.z, far.distance(from));
 
             Thread.sleep(600);
             bot.movement().walkTo(from.x, from.y, from.z);
-            Vector3d back = bot.position();
+            Vector3d back = bot.onServer().position();
             OUT.printf("   returned to (%.1f, %.1f, %.1f)%n", back.x, back.y, back.z);
         }
     }

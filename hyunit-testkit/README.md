@@ -46,7 +46,7 @@ needed ships in the Hytale server jar.
 
 ```java
 try (TestPlayer player = server.join("Alice")) {
-    player.grantPermissions("mymod.command");
+    player.onServer().grantPermissions("mymod.command");
     player.chat().say("/mymod hello");
 }
 ```

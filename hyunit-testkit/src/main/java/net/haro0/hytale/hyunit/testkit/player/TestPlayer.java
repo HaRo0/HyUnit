@@ -1,7 +1,5 @@
 package net.haro0.hytale.hyunit.testkit.player;
 
-import com.hypixel.hytale.component.Component;
-import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.PacketRegistry;
 import com.hypixel.hytale.protocol.PlayerSkin;
@@ -12,14 +10,8 @@ import com.hypixel.hytale.protocol.packets.connection.Ping;
 import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.protocol.packets.connection.RequestInsecurePlayerOptions;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
-import com.hypixel.hytale.server.core.NameMatching;
-import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
-import com.hypixel.hytale.server.core.permissions.PermissionsModule;
-import com.hypixel.hytale.server.core.universe.PlayerRef;
-import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
-import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import net.haro0.hytale.hyunit.testkit.player.tools.BotAssetEditor;
 import net.haro0.hytale.hyunit.testkit.player.tools.BotBuilderTool;
@@ -50,8 +42,6 @@ import io.netty.util.ReferenceCountUtil;
 import org.joml.Vector3d;
 
 import java.net.InetSocketAddress;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
@@ -64,21 +54,28 @@ import java.util.function.BooleanSupplier;
  * <p>Everything needed is on the Hytale server jar: it bundles Netty's QUIC codec,
  * BoringSSL and the platform natives, so there is no extra dependency.
  *
- * <p>What lives here is lifecycle and identity. Everything the player <em>does</em> is on a facade,
- * and every facade returns this player, so a hop never breaks a chain: {@link #movement()},
- * {@link #interaction()}, {@link #inventory()}, {@link #ui()}, {@link #chat()}, {@link #session()},
- * {@link #worldMap()} and {@link #media()} for core play, {@link #assetEditor()},
- * {@link #builderTools()} and {@link #triggerVolumes()} for the in-game tooling. Anything phrased
- * in a facade's own vocabulary belongs there, the actions that read as intent included:
+ * <p>This class holds identity and lifecycle. Everything else is a facade, and each facade is one
+ * relationship with the server:
+ *
+ * <ul>
+ *   <li>{@code Bot*} — what the bot <strong>sends</strong>: {@link #movement()},
+ *       {@link #interaction()}, {@link #inventory()}, {@link #ui()}, {@link #chat()},
+ *       {@link #session()}, {@link #worldMap()} and {@link #media()} for core play,
+ *       {@link #assetEditor()}, {@link #builderTools()} and {@link #triggerVolumes()} for the
+ *       in-game tooling.</li>
+ *   <li>{@link Inbox} — what the server <strong>sends the bot</strong>, reached by {@link #inbox()}.
+ *       </li>
+ *   <li>{@link PlayerOnServer} — what the server <strong>holds</strong> for the bot, reached by
+ *       {@link #onServer()} and read without the protocol at all.</li>
+ * </ul>
+ *
+ * <p>That last one is the distinction worth keeping straight. {@code movement().moveTo(x, y, z)}
+ * asks the server to move the bot and the server may decline; {@code onServer().position()} says
+ * where the bot actually is. One is what the bot claimed, the other is what is true.
+ *
+ * <p>Every facade returns this player, so a hop never breaks a chain, and anything phrased in a
+ * facade's own vocabulary belongs there — the actions that read as intent included:
  * {@code movement().moveForward(5)}, {@code interaction().attack()}, {@code inventory().drop(0, 1)}.
- *
- * <p>{@link #inbox()} is the other direction — what the server has sent, and the waits that return
- * a packet rather than merely reporting that one arrived.
- *
- * <p>{@link #grantPermissions} is the one member here that neither sends nor reads: it writes
- * server-side state for this player's uuid, which is the same subject as {@link #playerRef()} and
- * {@link #component} and belongs beside them rather than behind a facade named after packets it
- * does not send.
  */
 public final class TestPlayer implements AutoCloseable {
 
@@ -101,6 +98,7 @@ public final class TestPlayer implements AutoCloseable {
 
     private QuicStreamChannel gameStream;
 
+    private PlayerOnServer onServer;
     private BotMovement movement;
     private BotInteraction interaction;
     private BotInventory inventory;
@@ -180,69 +178,16 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /**
-     * True once the player's entity is live in the world.
+     * What the server holds for this player — its position, its components, its permissions —
+     * read without the protocol. Nothing here is a packet, so nothing here can be declined.
      *
-     * <p>Deliberately not {@code Universe.getPlayerCount()} — the universe registers the
-     * player before the world-thread work that inserts the entity, so the count rises
-     * while the entity is still absent.
+     * @return this player's server-side view
      */
-    public boolean isJoined() {
-        PlayerRef ref = playerRef();
-        return ref != null && ref.getReference() != null && ref.getReference().isValid();
-    }
-
-    public PlayerRef playerRef() {
-        Universe universe = Universe.get();
-        return universe == null ? null : universe.getPlayerByUsername(username, NameMatching.EXACT);
-    }
-
-    /**
-     * A live component of this player's entity, read on the world thread.
-     *
-     * @param <T> component type
-     * @param type the component type to fetch
-     * @return the component, or null if the player has no entity or no such component
-     */
-    public <T extends Component<EntityStore>> T component(ComponentType<EntityStore, T> type) {
-        return TestServer.get().world().call(() -> {
-            PlayerRef ref = playerRef();
-            if (ref == null) {
-                return null;
-            }
-            var reference = ref.getReference();
-            if (reference == null || !reference.isValid()) {
-                return null;
-            }
-            return reference.getStore().getComponent(reference, type);
-        });
-    }
-
-    /**
-     * This player's current position in the world.
-     *
-     * @return a copy of the entity's position, or null if it has no entity yet
-     */
-    public Vector3d position() {
-        TransformComponent transform = component(TransformComponent.getComponentType());
-        return transform == null ? null : new Vector3d(transform.getPosition());
-    }
-
-    /**
-     * Grants permission nodes to this player. Without this, commands are refused with
-     * {@code server.commands.parsing.error.noPermissionForCommand} — a freshly connected
-     * player has no permissions at all.
-     */
-    public TestPlayer grantPermissions(String... nodes) {
-        var module = PermissionsModule.get();
-        if (module == null) {
-            throw new IllegalStateException("PermissionsModule is not loaded");
+    public PlayerOnServer onServer() {
+        if (onServer == null) {
+            onServer = new PlayerOnServer(this);
         }
-        var provider = module.getFirstPermissionProvider();
-        if (provider == null) {
-            throw new IllegalStateException("no PermissionProvider is registered");
-        }
-        provider.addUserPermissions(uuid, new HashSet<>(Arrays.asList(nodes)));
-        return this;
+        return onServer;
     }
 
     /**
@@ -454,7 +399,7 @@ public final class TestPlayer implements AutoCloseable {
 
     /** Waits for the join to complete, then reports the readiness a real client reports. */
     private void awaitJoined(long timeoutMillis) throws InterruptedException {
-        if (!awaitDrivingTheWorld(this::isJoined, timeoutMillis)) {
+        if (!awaitDrivingTheWorld(onServer()::joined, timeoutMillis)) {
             throw new AssertionError("Player '" + username + "' did not join within "
                 + timeoutMillis + "ms");
         }
@@ -462,7 +407,7 @@ public final class TestPlayer implements AutoCloseable {
             session().clientReady(true, true);
             // A real client's first movement packet reports idle. Without one the player has no
             // movement state, and other clients render it mid-stride.
-            Vector3d at = position();
+            Vector3d at = onServer().position();
             if (at != null) {
                 movement().moveTo(at.x, at.y, at.z);
             }

@@ -119,6 +119,12 @@ net.haro0.hytale.hyunit.testkit.player.Inbox
   method java.util.Optional last(java.lang.Class)
   method net.haro0.hytale.hyunit.testkit.player.Inbox since(java.time.Instant)
   method net.haro0.hytale.hyunit.testkit.player.Inbox sinceNow()
+net.haro0.hytale.hyunit.testkit.player.PlayerOnServer
+  method boolean joined()
+  method com.hypixel.hytale.component.Component component(com.hypixel.hytale.component.ComponentType)
+  method com.hypixel.hytale.server.core.universe.PlayerRef playerRef()
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer grantPermissions(java.lang.String[])
+  method org.joml.Vector3d position()
 net.haro0.hytale.hyunit.testkit.player.ReceivedPacket
   ctor <init>(java.lang.String, com.hypixel.hytale.protocol.Packet, java.time.Instant)
   method boolean decoded()
@@ -129,9 +135,6 @@ net.haro0.hytale.hyunit.testkit.player.ReceivedPacket
   method java.lang.String toString()
   method java.time.Instant arrivedAt()
 net.haro0.hytale.hyunit.testkit.player.TestPlayer
-  method boolean isJoined()
-  method com.hypixel.hytale.component.Component component(com.hypixel.hytale.component.ComponentType)
-  method com.hypixel.hytale.server.core.universe.PlayerRef playerRef()
   method java.lang.String username()
   method java.util.UUID uuid()
   method net.haro0.hytale.hyunit.testkit.player.BotChat chat()
@@ -143,7 +146,7 @@ net.haro0.hytale.hyunit.testkit.player.TestPlayer
   method net.haro0.hytale.hyunit.testkit.player.BotUi ui()
   method net.haro0.hytale.hyunit.testkit.player.BotWorldMap worldMap()
   method net.haro0.hytale.hyunit.testkit.player.Inbox inbox()
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer grantPermissions(java.lang.String[])
+  method net.haro0.hytale.hyunit.testkit.player.PlayerOnServer onServer()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, java.util.UUID)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, java.util.UUID, long)
@@ -151,7 +154,6 @@ net.haro0.hytale.hyunit.testkit.player.TestPlayer
   method net.haro0.hytale.hyunit.testkit.player.tools.BotAssetEditor assetEditor()
   method net.haro0.hytale.hyunit.testkit.player.tools.BotBuilderTool builderTools()
   method net.haro0.hytale.hyunit.testkit.player.tools.BotTriggerVolume triggerVolumes()
-  method org.joml.Vector3d position()
   method void close()
   method void send(com.hypixel.hytale.protocol.Packet)
 net.haro0.hytale.hyunit.testkit.player.tools.BotAssetEditor
