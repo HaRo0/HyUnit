@@ -31,7 +31,7 @@ already does, and it only ever applies to a server this process booted itself.
 Join with a real client, then in chat:
 
 ```
-/calibrate breaking-a-block
+/hyunit calibrate breaking-a-block
 ```
 
 It records for 60 seconds, then writes `calibration/breaking-a-block.txt` in the server's working
@@ -49,6 +49,34 @@ nothing has been calibrated yet.
 The capture is **not filtered by packet type**. Which packets make up an action is exactly what a
 calibration is for, so naming the action and capturing everything beats guessing a filter — an
 action spanning several packet types comes out whole.
+
+## Starting a test from in-game
+
+Every command lives under `/hyunit`, and the other one holds a test until you are watching it:
+
+```
+./gradlew :hyunit-testkit-junit5:test --tests "*PlayerActionsTest" \
+    -PauthMode=authenticated -PawaitIngameStart
+```
+
+The server boots, each test runs its setup, and then stops. Join with a client, look at whatever
+the test arranged, and run:
+
+```
+/hyunit start
+```
+
+That releases one test. The next one sets up and waits again, so a gated run is stepped through a
+test at a time rather than flashing past. `-PingameStartTimeoutSeconds` bounds the wait, default
+600.
+
+A start signal typed early is remembered rather than missed, so there is no race between joining
+and the test reaching the gate. Without `-PawaitIngameStart` nothing waits and the suite runs
+normally — the extension is registered for every test and does nothing at all until asked.
+
+`-PauthMode=authenticated` is what makes the server joinable, and it is what pulls in the transform
+above. Both are repo-only, so this workflow does not exist for anyone consuming the published
+artifacts.
 
 ## What the report contains
 

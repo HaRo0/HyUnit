@@ -41,6 +41,15 @@ test {
     if (project.hasProperty('serverLog')) {
         systemProperty 'hyunit.serverLog', project.property('serverLog')
     }
+    // Holds each test after its setup until a player runs '/hyunit start'. Needs a server a real
+    // client will join, so pair it with -PauthMode=authenticated. Both are repo-only.
+    if (project.hasProperty('awaitIngameStart')) {
+        systemProperty 'hyunit.awaitIngameStart', 'true'
+    }
+    if (project.hasProperty('ingameStartTimeoutSeconds')) {
+        systemProperty 'hyunit.ingameStartTimeoutSeconds',
+            project.property('ingameStartTimeoutSeconds')
+    }
     maxParallelForks = 1
     testLogging {
         showStandardStreams = true

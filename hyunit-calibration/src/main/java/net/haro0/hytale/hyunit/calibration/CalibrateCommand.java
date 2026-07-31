@@ -14,13 +14,13 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * {@code /calibrate <name>} — records everything the caller's client sends for a while, then
+ * {@code /hyunit calibrate <name>} — records everything the caller's client sends for a while, then
  * writes it to {@code <name>.txt}.
  *
  * <p>The recording is not filtered by packet type. Which packets make up an action is exactly what
  * a calibration is meant to reveal, so naming the action and capturing the lot is more useful than
- * guessing a filter: {@code /calibrate breaking-a-block}, break one, and the file holds the whole
- * exchange in order.
+ * guessing a filter: {@code /hyunit calibrate breaking-a-block}, break one, and the file holds the
+ * whole exchange in order.
  */
 public class CalibrateCommand extends AbstractCommand {
 
