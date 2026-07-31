@@ -19,13 +19,19 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 
 /**
- * Emits the generated halves of the three tooling facades from {@code PacketRegistry}.
+ * Emits the three tooling facades from {@code PacketRegistry}.
  *
  * <p>Hytale's tooling packets are a large, flat, undocumented set that changes wholesale with the
  * game. Hand-writing 71 passthrough sends invites a stale list; generating them at build time would
  * make the published API a function of whichever Hytale jar happens to be on the classpath. So this
  * runs by hand, its output is committed, and {@code GeneratedSendsUpToDateTest} fails when the two
  * disagree — a Hytale update shows up as a diff a human reads and approves.
+ *
+ * <p>Each facade is one generated class rather than a generated base and an empty hand-written
+ * subclass. The split is what makes a hand-written method possible next to generated ones, but
+ * nothing has ever needed it, and reintroducing it is mechanical: emit {@code XSends} as abstract
+ * and hand-write {@code X extends XSends}. The name consumers use — the one
+ * {@code TestPlayer.assetEditor()} and friends return — is the same either way.
  *
  * <p>Run it with {@code ./gradlew :hyunit-testkit-junit5:generateToolSends}.
  */
@@ -109,7 +115,7 @@ public final class ToolSendsGenerator {
                         + " packets, or a packet gains two names that send the same thing.");
                 }
             }
-            files.put(facade.type() + "Sends.java", render(facade, packets));
+            files.put(facade.type() + ".java", render(facade, packets));
         }
         return files;
     }
@@ -131,6 +137,7 @@ public final class ToolSendsGenerator {
 
         Set<String> imports = new TreeSet<>();
         imports.add(Packet.class.getName());
+        imports.add("lombok.RequiredArgsConstructor");
         imports.add("net.haro0.hytale.hyunit.testkit.Sends");
         imports.add("net.haro0.hytale.hyunit.testkit.player.TestPlayer");
         imports.add("net.haro0.hytale.hyunit.testkit.Uncalibrated");
@@ -148,43 +155,27 @@ public final class ToolSendsGenerator {
             .append(" * <p>Reached from {@code TestPlayer.").append(facade.accessor())
             .append("()}.\n")
             .append(" *\n")
-            .append(" * <p>Generated from {@code PacketRegistry} and never hand-edited — see\n")
-            .append(" * {@link ").append(facade.type()).append("} for the half that is. Regeneration is manual, so a\n")
-            .append(" * Hytale update that adds, removes or renames a ").append(facade.subject())
-            .append(" packet arrives as a\n")
-            .append(" * reviewable diff rather than as a silently different published API.\n")
+            .append(" * <p>Generated from {@code PacketRegistry} and never hand-edited: a guard test compares this\n")
+            .append(" * file to what the generator emits, so an edit here fails the build. Adding a modelled action\n")
+            .append(" * means teaching the generator to emit this class as an abstract {@code ")
+            .append(facade.type()).append("Sends}\n")
+            .append(" * and hand-writing a {@code ").append(facade.type())
+            .append("} subclass, which regeneration then leaves alone.\n")
+            .append(" *\n")
+            .append(" * <p>Regeneration is manual, so a Hytale update that adds, removes or renames a ")
+            .append(facade.subject()).append("\n")
+            .append(" * packet arrives as a reviewable diff rather than as a silently different published API.\n")
             .append(" *\n")
             .append(" * <p>Every method names a packet <em>type</em> and never a field. When Hytale renames or drops\n")
             .append(" * a field, the caller's own packet construction stops compiling, which is where that breakage\n")
             .append(" * belongs; the testkit does not quietly keep sending something else.\n")
             .append(" */\n");
 
-        out.append("public abstract class ").append(facade.type()).append("Sends {\n\n");
+        out.append("@Uncalibrated(area = \"").append(facade.area()).append("\")\n")
+            .append("@RequiredArgsConstructor\n")
+            .append("public final class ").append(facade.type()).append(" {\n\n");
 
-        out.append("    /** The player whose connection these sends are written to. */\n")
-            .append("    protected final TestPlayer player;\n\n");
-
-        out.append("    /**\n")
-            .append("     * Binds the ").append(facade.subject()).append("'s sends to a player.\n")
-            .append("     *\n")
-            .append("     * @param player the player the packets are sent as\n")
-            .append("     */\n")
-            .append("    protected ").append(facade.type()).append("Sends(TestPlayer player) {\n")
-            .append("        this.player = player;\n")
-            .append("    }\n\n");
-
-        out.append("    /**\n")
-            .append("     * Writes a packet and hands the player back, so a hand-written addition on\n")
-            .append("     * {@link ").append(facade.type()).append("} chains exactly like a generated send.\n")
-            .append("     *\n")
-            .append("     * @param packet a populated to-server packet\n")
-            .append("     * @return the player, for chaining\n")
-            .append("     * @throws Exception if the connection write fails\n")
-            .append("     */\n")
-            .append("    protected final TestPlayer send(Packet packet) throws Exception {\n")
-            .append("        player.send(packet);\n")
-            .append("        return player;\n")
-            .append("    }\n");
+        out.append("    private final TestPlayer player;\n");
 
         Set<String> names = new TreeSet<>();
         for (PacketRegistry.PacketInfo packet : packets) {
@@ -197,6 +188,11 @@ public final class ToolSendsGenerator {
             out.append('\n');
             appendMethod(out, facade, name, simple, packet.id());
         }
+
+        out.append("\n    private TestPlayer send(Packet packet) throws Exception {\n")
+            .append("        player.send(packet);\n")
+            .append("        return player;\n")
+            .append("    }\n");
 
         out.append("}\n");
         return out.toString();

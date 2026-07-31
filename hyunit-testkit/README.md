@@ -10,7 +10,7 @@ dependency** — deliberately, so runners other than JUnit can use it.
 | `net.haro0.hytale.hyunit.testkit` | `TestServer`, the agent entry point, and the `@Sends`, `@SemanticAction` and `@Uncalibrated` markers |
 | `...testkit.world` | `TestWorld` |
 | `...testkit.player` | `TestPlayer`, the eight core-play send facades, and `Inbox`/`ReceivedPacket` |
-| `...testkit.player.tools` | the three generated tooling facades and their hand-written subclasses |
+| `...testkit.player.tools` | the three generated tooling facades |
 | `...testkit.internal` | movement simulation; not published surface, excluded from javadoc |
 
 The player's facades share a package with `TestPlayer` rather than sitting under it, because they
@@ -211,11 +211,16 @@ player.triggerVolumes().create(packet);
 Naming the *type* and never a field is deliberate: when Hytale renames a field, the caller's own
 packet construction stops compiling, which is where that breakage belongs.
 
-Unlike the tier-1 facades, each of these is a generated base (`*ToolSends.java`, never hand-edited)
-plus a hand-written subclass
-that survives regeneration and carries the calibration marker. `ToolSendsGenerator` is committed
-beside its output and `GeneratedSendsUpToDateTest` re-runs it and demands byte-identical results, so
-a Hytale packet-set change arrives as a diff a human reads instead of as silent drift.
+Each of these is one generated class, never hand-edited, carrying the calibration marker at type
+level. `ToolSendsGenerator` is committed beside its output and `GeneratedSendsUpToDateTest` re-runs
+it and demands byte-identical results, so a Hytale packet-set change arrives as a diff a human reads
+instead of as silent drift — and an edit to the generated file fails the same test.
+
+That leaves nowhere to hand-write a modelled tool action, which is deliberate: nothing has needed
+one, and the usual generated-base-plus-subclass split is mechanical to reintroduce when something
+does. Emit the class as an abstract `*ToolSends` and hand-write a subclass under the name the
+facade already has, so `assetEditor()`, `builderTools()` and `triggerVolumes()` keep returning the
+type they return today.
 
 `send(anyToServerPacket)` remains, and always works.
 

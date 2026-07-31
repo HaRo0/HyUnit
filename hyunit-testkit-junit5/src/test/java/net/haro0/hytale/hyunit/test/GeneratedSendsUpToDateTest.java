@@ -49,15 +49,16 @@ class GeneratedSendsUpToDateTest {
         Set<String> committed = new TreeSet<>();
         try (Stream<Path> files = Files.list(GuardPaths.generatedDir())) {
             files.map(file -> file.getFileName().toString())
-                .filter(name -> name.endsWith("Sends.java"))
+                .filter(name -> name.endsWith(".java"))
                 .forEach(committed::add);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
 
         assertEquals(emitted, committed,
-            "The generated facades on disk are not the set the generator emits, so one is an"
-                + " orphan of an earlier protocol. " + REFRESH);
+            "The tools directory is not the set the generator emits, so one file is an orphan of an"
+                + " earlier protocol. The generator owns every file in there; a hand-written"
+                + " addition needs the generated/subclass split back first. " + REFRESH);
     }
 
     private static String read(Path file) {

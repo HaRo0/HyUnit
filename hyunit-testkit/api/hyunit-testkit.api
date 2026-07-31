@@ -157,9 +157,6 @@ net.haro0.hytale.hyunit.testkit.player.WorldMapSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer worldMapVisible(boolean)
 net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorTool
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
-net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorToolSends
-  ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
-  field net.haro0.hytale.hyunit.testkit.player.TestPlayer player
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer activateButton(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorActivateButton)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer createAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorCreateAsset)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer createAssetPack(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorCreateAssetPack)
@@ -181,7 +178,6 @@ net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorToolSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestChildrenList(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestChildrenList)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestDataset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestDataset)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer selectAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSelectAsset)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer send(com.hypixel.hytale.protocol.Packet)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setGameTime(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSetGameTime)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer subscribeModifiedAssetsChanges(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSubscribeModifiedAssetsChanges)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer successReply(com.hypixel.hytale.protocol.packets.asseteditor.SuccessReply)
@@ -192,9 +188,6 @@ net.haro0.hytale.hyunit.testkit.player.tools.AssetEditorToolSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateWeatherPreviewLock(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateWeatherPreviewLock)
 net.haro0.hytale.hyunit.testkit.player.tools.BuilderTool
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
-net.haro0.hytale.hyunit.testkit.player.tools.BuilderToolSends
-  ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
-  field net.haro0.hytale.hyunit.testkit.player.TestPlayer player
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer argUpdate(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolArgUpdate)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer entityAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolEntityAction)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer extrudeAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolExtrudeAction)
@@ -211,7 +204,6 @@ net.haro0.hytale.hyunit.testkit.player.tools.BuilderToolSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer selectionToolAskForClipboard(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSelectionToolAskForClipboard)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer selectionTransform(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSelectionTransform)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer selectionUpdate(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSelectionUpdate)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer send(com.hypixel.hytale.protocol.Packet)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setEntityCollision(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityCollision)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setEntityLight(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityLight)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setEntityPickupEnabled(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityPickupEnabled)
@@ -222,9 +214,6 @@ net.haro0.hytale.hyunit.testkit.player.tools.BuilderToolSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer stackArea(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolStackArea)
 net.haro0.hytale.hyunit.testkit.player.tools.TriggerVolumeTool
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
-net.haro0.hytale.hyunit.testkit.player.tools.TriggerVolumeToolSends
-  ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
-  field net.haro0.hytale.hyunit.testkit.player.TestPlayer player
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer create(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolCreate)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer delete(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolDelete)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer duplicate(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolDuplicate)
@@ -235,7 +224,6 @@ net.haro0.hytale.hyunit.testkit.player.tools.TriggerVolumeToolSends
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer multiMove(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolMultiMove)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer resize(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolResize)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer select(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSelect)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer send(com.hypixel.hytale.protocol.Packet)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setActivationDelay(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetActivationDelay)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setCancelDelayedOnExit(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetCancelDelayedOnExit)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setColor(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetColor)
