@@ -163,9 +163,10 @@ player.interaction().useBlock(x, y, z);     // right press + release
 player.interaction().clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Pressed);
 player.interaction().placeBlock(x, y, z, blockTypeId);
 
-player.activeSlot(0);                       // which slot interactions report
-player.inventory().dropItem(TestPlayer.HOTBAR_SECTION, 0, 1);
-player.inventory().moveItem(TestPlayer.HOTBAR_SECTION, 0, 1, TestPlayer.STORAGE_SECTION, 0);
+player.inventory().activeSlot(0);           // which slot interactions report
+player.inventory().dropItem(InventorySends.HOTBAR_SECTION, 0, 1);
+player.inventory().moveItem(InventorySends.HOTBAR_SECTION, 0, 1,
+    InventorySends.STORAGE_SECTION, 0);
 
 player.position();                       // live position from the entity
 player.component(SomeComponent.getComponentType());
@@ -176,11 +177,12 @@ Two things the server is strict about, both of which **disconnect the player** i
 wrong:
 
 - **Inventory section ids are negative.** Use the `HOTBAR_SECTION`, `STORAGE_SECTION`,
-  `ARMOR_SECTION` and `UTILITY_SECTION` constants; a section the player does not have gives
-  "Invalid inventory section ID".
+  `ARMOR_SECTION` and `UTILITY_SECTION` constants on `InventorySends`; a section the player does not
+  have gives "Invalid inventory section ID".
 - **`inventory().selectSlot` must accompany a real interaction.** A bare hotbar-change packet is rejected with
-  "Attempted to change the hotbar slot without an interaction". Use `activeSlot(int)`, which sets
-  the slot locally without sending anything, unless the packet itself is what you are testing.
+  "Attempted to change the hotbar slot without an interaction". Use `inventory().activeSlot(int)`,
+  which sets the slot locally without sending anything, unless the packet itself is what you are
+  testing.
 
 Movement is validated server-side, so assert on `position()` rather than assuming a move took
 effect. Whether a break or place actually changes the world depends on reach, tool and gamemode
@@ -197,9 +199,14 @@ player.selectHotbarSlot(3).useHeldItem("Tool_Pickaxe_Iron").attack();
 ```
 
 `moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
-`useHeldItem`, `selectHotbarSlot`, `swapSlots`, `drop` and `clickWindowSlot`. These stay flat on
-`TestPlayer` rather than behind a facade: each is implemented by a typed send on one, none of them
-takes a protocol type, and several cut across more than one.
+`useHeldItem`, `selectHotbarSlot` and `drop`. These stay flat on `TestPlayer` rather than behind a
+facade: each is implemented by a typed send on one, each takes only world units, and several cut
+across more than one facade.
+
+A test enforces that, down to the parameter names: a semantic action may take a distance, an angle,
+a coordinate, a place on the player's own hotbar, an item id or a count, and nothing else. An
+identifier the server assigned is not intent, which is why swapping slots within a section is
+`inventory().swapSlots(...)` and clicking inside an open window is `ui().clickWindowSlot(...)`.
 
 ### The whole to-server protocol
 

@@ -5,6 +5,14 @@ dependencies {
     api 'net.bytebuddy:byte-buddy-agent:1.15.10'
 }
 
+// Parameter names are load-bearing, not a convenience: SemanticActionsTest holds every
+// @SemanticAction to a vocabulary of world-unit parameter names, and without MethodParameters
+// reflection sees arg0/arg1 and the rule passes vacuously. The test fails loudly if they are
+// missing rather than skipping the check.
+compileJava {
+    options.compilerArgs << '-parameters'
+}
+
 // This module is published API. Documentation correctness is enforced strictly, but the
 // blanket 'missing' group is off: it would demand an @return on every getter, which is the
 // kind of noise the project deliberately avoids. Type-level docs are checked separately.

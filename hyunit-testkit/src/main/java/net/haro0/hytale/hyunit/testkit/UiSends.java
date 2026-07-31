@@ -7,6 +7,7 @@ import com.hypixel.hytale.protocol.packets.interface_.ExecuteServersidePageComma
 import com.hypixel.hytale.protocol.packets.interface_.UIDataValue;
 import com.hypixel.hytale.protocol.packets.window.ClientOpenWindow;
 import com.hypixel.hytale.protocol.packets.window.CloseWindow;
+import com.hypixel.hytale.protocol.packets.window.SelectSlotAction;
 import com.hypixel.hytale.protocol.packets.window.SendWindowAction;
 import com.hypixel.hytale.protocol.packets.window.WindowAction;
 import com.hypixel.hytale.protocol.packets.window.WindowType;
@@ -15,10 +16,9 @@ import com.hypixel.hytale.protocol.packets.window.WindowType;
  * The typed sends for surfaces the server puts on screen, reached from {@link TestPlayer#ui()}.
  *
  * <p>Windows and server-defined pages are grouped together because both are opened by the server
- * and addressed by an id it assigned, rather than by anything the client owns.
- *
- * <p>{@link TestPlayer#clickWindowSlot} is the one semantic action over this surface and stays on
- * the player; it calls {@link #sendWindowAction} here.
+ * and addressed by an id it assigned, rather than by anything the client owns. That id is why
+ * nothing here is a semantic action: a player cannot express a window id, only act inside a window
+ * the server already opened.
  */
 public final class UiSends {
 
@@ -76,6 +76,23 @@ public final class UiSends {
         packet.id = windowId;
         packet.action = action;
         return send(packet);
+    }
+
+    /**
+     * Selects a slot inside an open window, which is {@link #sendWindowAction} with the one action
+     * that needs no fields beyond the slot.
+     *
+     * @param windowId the window
+     * @param slot the slot within it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(SendWindowAction.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer clickWindowSlot(int windowId, int slot) throws Exception {
+        SelectSlotAction select = new SelectSlotAction();
+        select.slot = slot;
+        return sendWindowAction(windowId, select);
     }
 
     /**

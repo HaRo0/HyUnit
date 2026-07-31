@@ -85,7 +85,7 @@ class PlayerActionsTest extends HytaleServerTest {
             world.step(5);
 
             player.movement().moveTo(at.x, at.y, at.z);
-            player.activeSlot(0);
+            player.inventory().activeSlot(0);
             player.interaction().breakBlock(x, y, z);
             player.interaction().useBlock(x, y, z);
             world.step(40);

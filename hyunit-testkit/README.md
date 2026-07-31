@@ -83,7 +83,7 @@ Every method on every facade returns the player, so a facade hop never breaks a 
 
 ```java
 player.movement().walkTo(x, y, z);
-player.inventory().dropItem(TestPlayer.HOTBAR_SECTION, 0, 1);
+player.inventory().dropItem(InventorySends.HOTBAR_SECTION, 0, 1);
 player.chat().say("/mymod hello");
 ```
 
@@ -92,16 +92,26 @@ The split follows what the packets are, not what class they arrived in: `removeM
 the window packets sit on `ui()` rather than `inventory()` because a window is a surface the server
 opened rather than a section of the player's own inventory.
 
+Anything phrased in a facade's vocabulary lives on that facade, whether or not it sends. The
+`HOTBAR_SECTION`, `STORAGE_SECTION`, `ARMOR_SECTION` and `UTILITY_SECTION` constants are on
+`InventorySends`, as is `activeSlot(int)`, which sets the slot locally and sends nothing. The
+cosmetics — `SessionSends.cachedSkin(uuid)`, `SessionSends.defaultSkin()` and
+`session().skin(skin)` — are on `session()` rather than an appearance facade of their own, because
+there is no to-server appearance packet: a skin reaches the wire exactly once, as a field of
+`InsecurePlayerOptions`, which is a login stage already on that facade.
+
 Lifecycle and identity stay flat on `TestPlayer`: `join`, `close`, `position`, `username`, `uuid`,
-`playerRef`, `component`, `send`, `receivedPackets`, `inboundPacketNames`, `serverMessages`,
-`grantPermissions`, `activeSlot`.
+`playerRef`, `component`, `send`, `receivedPackets`, `inboundPacketNames`, `serverMessages`. So does
+`grantPermissions`, the one member that neither sends nor reads: it writes server-side state keyed
+by this player's uuid, the same subject as `playerRef` and `component`, and putting it behind a
+facade named after packets it does not send would be worse than the exception.
 
 The packets the private `login()` sequence sends (`sendConnect`, `sendPlayerOptions`,
 `requestAssets`, `viewRadius`, `setupFinalize`, `clientReady`) are also public, on `session()`.
 `login()` calls them, so the bytes are identical, but they are **stages, not a recipe**: the waits
 between them are load-bearing and calling them in sequence yourself does not reproduce a login.
 
-### Semantic actions (14)
+### Semantic actions (12)
 
 Intent rather than packets, marked `@SemanticAction` and returning the player for chaining:
 
@@ -110,15 +120,30 @@ player.moveForward(5).strafe(-2).jump().attack();
 ```
 
 `moveForward`, `moveBackward`, `strafe`, `sneak`, `sprint`, `stop`, `jump`, `attack`, `interact`,
-`useHeldItem`, `selectHotbarSlot`, `swapSlots`, `drop`, `clickWindowSlot`.
+`useHeldItem`, `selectHotbarSlot`, `drop`.
 
 These stay flat on `TestPlayer` rather than moving to a facade: they express intent, several of them
 cut across more than one facade, and a hop in the middle would ruin the sentence.
 
 Each one is implemented by calling a tier-1 send on the relevant facade; none constructs a packet
 inline. The marker is enforced, not decorative — `SemanticActionsTest` reflects over it and fails
-any method that returns something other than `TestPlayer` or takes a `com.hypixel.hytale.protocol`
-type.
+any method that returns something other than `TestPlayer`, takes a `com.hypixel.hytale.protocol`
+type, or takes a parameter whose **name** is outside a fixed world-unit vocabulary: `blocks`,
+`degrees`, `yaw`, `pitch`, `x`, `y`, `z`, `seconds`, `hotbarSlot`, `itemId`, `blockTypeId`,
+`quantity`.
+
+The name rule is there because the type rule cannot see a protocol handle passed as an `int` — a
+window id, an inventory section id and a distance in blocks are all `int`, so a wire operation could
+wear the marker and pass. It is an allow-list rather than a list of banned names, so a new parameter
+has to be argued into the vocabulary rather than merely avoid a blocklist, and `hyunit-testkit`
+compiles with `-parameters` to make the names visible; the test fails on `arg0` rather than passing
+vacuously.
+
+That rule is what put `swapSlots` on `inventory()` and `clickWindowSlot` on `ui()` instead of here:
+a section id is a negative magic number and a window id is assigned by the server, and a player
+cannot express either. `selectHotbarSlot(hotbarSlot)` and `drop(hotbarSlot, quantity)` stayed —
+a place on the player's own hotbar is something they see and point at, which a bare `slot` with no
+section beside it is not.
 
 ### Tier 2 — tooling facades (71)
 

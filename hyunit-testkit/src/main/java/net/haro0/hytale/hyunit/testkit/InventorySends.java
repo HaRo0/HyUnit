@@ -15,17 +15,33 @@ import com.hypixel.hytale.protocol.packets.inventory.SmartMoveItemStack;
 import com.hypixel.hytale.protocol.packets.inventory.SwitchHotbarBlockSet;
 import com.hypixel.hytale.protocol.packets.player.LoadHotbar;
 import com.hypixel.hytale.protocol.packets.player.SaveHotbar;
+import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 
 /**
  * The typed inventory sends, reached from {@link TestPlayer#inventory()}.
  *
- * <p>Section ids are negative and come from the {@code *_SECTION} constants on {@link TestPlayer};
- * passing one the player does not have disconnects them.
+ * <p>Section ids are negative and come from the {@code *_SECTION} constants below; passing one the
+ * player does not have disconnects them.
  *
  * <p>The window packets are not here — a window is a server-opened surface rather than a section of
  * the player's own inventory, so they live on {@link TestPlayer#ui()}.
  */
 public final class InventorySends {
+
+    /**
+     * The player's hotbar. Inventory section ids are negative; passing an id the player does not
+     * have disconnects them with "Invalid inventory section ID".
+     */
+    public static final int HOTBAR_SECTION = InventoryComponent.HOTBAR_SECTION_ID;
+
+    /** The player's main storage section. */
+    public static final int STORAGE_SECTION = InventoryComponent.STORAGE_SECTION_ID;
+
+    /** The player's armour section. */
+    public static final int ARMOR_SECTION = InventoryComponent.ARMOR_SECTION_ID;
+
+    /** The player's utility section. */
+    public static final int UTILITY_SECTION = InventoryComponent.UTILITY_SECTION_ID;
 
     private final TestPlayer player;
 
@@ -38,11 +54,11 @@ public final class InventorySends {
      *
      * <p><strong>The server disconnects the player unless this accompanies a real interaction</strong>
      * ("Attempted to change the hotbar slot without an interaction"), and an id the player does not
-     * have gives "Invalid inventory section ID". Prefer {@link TestPlayer#activeSlot(int)} unless
-     * the behaviour under test is the packet itself. Section ids come from the
-     * {@code *_SECTION} constants on {@link TestPlayer}.
+     * have gives "Invalid inventory section ID". Prefer {@link #activeSlot(int)} unless the
+     * behaviour under test is the packet itself. Section ids come from the {@code *_SECTION}
+     * constants on this class.
      *
-     * @param inventorySectionId inventory section, e.g. {@link TestPlayer#HOTBAR_SECTION}
+     * @param inventorySectionId inventory section, e.g. {@link #HOTBAR_SECTION}
      * @param slot slot index within the section
      * @return this player
      * @throws Exception if the write fails
@@ -99,6 +115,41 @@ public final class InventorySends {
         moveItem.toSectionId = toSectionId;
         moveItem.toSlotId = toSlot;
         return send(moveItem);
+    }
+
+    /**
+     * Moves a stack between two slots of one section.
+     *
+     * <p>{@link #moveItem} with the section named once. Not a semantic action: the section id is a
+     * protocol handle rather than anything the player perceives.
+     *
+     * @param inventorySectionId the section both slots are in
+     * @param fromSlot source slot
+     * @param toSlot destination slot
+     * @param quantity how many to move
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(MoveItemStack.class)
+    @Uncalibrated(area = "inventory")
+    public TestPlayer swapSlots(int inventorySectionId, int fromSlot, int toSlot, int quantity)
+            throws Exception {
+        return moveItem(inventorySectionId, fromSlot, quantity, inventorySectionId, toSlot);
+    }
+
+    /**
+     * Sets the slot that subsequent interactions report as active, without sending a packet.
+     *
+     * <p>This is the safe way to change the active slot. The server rejects a bare
+     * {@link #selectSlot} with "Attempted to change the hotbar slot without an interaction" and
+     * disconnects, because a real client only changes slots as part of an interaction.
+     *
+     * @param slot slot index
+     * @return this player
+     */
+    public TestPlayer activeSlot(int slot) {
+        player.activeSlot = slot;
+        return player;
     }
 
     /**

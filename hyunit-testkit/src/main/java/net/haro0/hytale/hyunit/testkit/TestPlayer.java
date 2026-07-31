@@ -17,15 +17,11 @@ import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.protocol.packets.connection.RequestInsecurePlayerOptions;
 import com.hypixel.hytale.protocol.packets.interface_.ServerMessage;
 import com.hypixel.hytale.protocol.packets.inventory.DropItemStack;
-import com.hypixel.hytale.protocol.packets.inventory.MoveItemStack;
 import com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.protocol.packets.player.MouseInteraction;
-import com.hypixel.hytale.protocol.packets.window.SelectSlotAction;
-import com.hypixel.hytale.protocol.packets.window.SendWindowAction;
 import com.hypixel.hytale.server.core.NameMatching;
-import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import com.hypixel.hytale.server.core.modules.entity.component.TransformComponent;
 import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
@@ -63,18 +59,13 @@ import io.netty.util.ReferenceCountUtil;
 import org.joml.Vector3d;
 
 import java.net.InetSocketAddress;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 
 /**
  * A simulated player that connects to the in-process test server over QUIC and
@@ -88,29 +79,21 @@ import java.util.regex.Pattern;
  * facades — {@link #movement()}, {@link #interaction()}, {@link #inventory()}, {@link #ui()},
  * {@link #chat()}, {@link #session()}, {@link #worldMap()} and {@link #media()} for core play,
  * {@link #assetEditor()}, {@link #builderTools()} and {@link #triggerVolumes()} for the in-game
- * tooling. Every one of them returns this player, so a facade hop never breaks a chain.
+ * tooling. Every one of them returns this player, so a facade hop never breaks a chain. Anything
+ * phrased in a facade's own vocabulary belongs on that facade, so the inventory section constants
+ * are on {@link InventorySends} and the cosmetics on {@link SessionSends}.
  *
  * <p>The semantic actions — {@code moveForward}, {@code jump}, {@code attack}, {@code drop} and the
  * rest — stay flat on this class. They express intent in world units, several of them cut across
  * more than one facade, and they read as a sentence:
  * {@code player.moveForward(5).strafe(-2).jump()}.
+ *
+ * <p>{@link #grantPermissions} is the one member here that neither sends nor reads: it writes
+ * server-side state for this player's uuid, which is the same subject as {@link #playerRef()} and
+ * {@link #component} and belongs beside them rather than behind a facade named after packets it
+ * does not send.
  */
 public final class TestPlayer implements AutoCloseable {
-
-    /**
-     * The player's hotbar. Inventory section ids are negative; passing an id the player does not
-     * have disconnects them with "Invalid inventory section ID".
-     */
-    public static final int HOTBAR_SECTION = InventoryComponent.HOTBAR_SECTION_ID;
-
-    /** The player's main storage section. */
-    public static final int STORAGE_SECTION = InventoryComponent.STORAGE_SECTION_ID;
-
-    /** The player's armour section. */
-    public static final int ARMOR_SECTION = InventoryComponent.ARMOR_SECTION_ID;
-
-    /** The player's utility section. */
-    public static final int UTILITY_SECTION = InventoryComponent.UTILITY_SECTION_ID;
 
     private static final int MAX_DECODED_PAYLOAD = 64 * 1024;
 
@@ -153,7 +136,7 @@ public final class TestPlayer implements AutoCloseable {
                              Channel udpChannel, QuicChannel quicChannel) {
         this.username = username;
         this.uuid = uuid;
-        this.skin = cachedSkin(uuid).orElseGet(TestPlayer::defaultSkin);
+        this.skin = SessionSends.cachedSkin(uuid).orElseGet(SessionSends::defaultSkin);
         this.group = group;
         this.udpChannel = udpChannel;
         this.quicChannel = quicChannel;
@@ -204,72 +187,6 @@ public final class TestPlayer implements AutoCloseable {
      */
     public static TestPlayer join(String username, UUID uuid) throws Exception {
         return join(username, uuid, 60_000);
-    }
-
-    /**
-     * The cosmetics the game has cached for a player, if it has ever seen them. The client writes
-     * these per uuid, so a simulated player that borrows a real player's uuid looks like them
-     * rather than like a default.
-     *
-     * @param uuid the player to look up
-     * @return the cached cosmetics, or empty when nothing is cached or the cache is unreadable
-     */
-    public static Optional<PlayerSkin> cachedSkin(UUID uuid) {
-        String configured = System.getProperty("hyunit.skinCache");
-        String directory = configured;
-        if (directory == null || directory.isBlank()) {
-            String appData = System.getenv("APPDATA");
-            if (appData == null || appData.isBlank()) {
-                return Optional.empty();
-            }
-            directory = appData + "/Hytale/UserData/CachedPlayerSkins";
-        }
-
-        Path file = Path.of(directory, uuid + ".json");
-        if (!Files.isReadable(file)) {
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(parseSkin(Files.readString(file)));
-        } catch (Exception e) {
-            // A cache we cannot read is not worth failing a test over; the default still renders.
-            return Optional.empty();
-        }
-    }
-
-    /**
-     * A complete, valid set of cosmetics, used when nothing is cached for the player's uuid. A
-     * player with no skin joins with nothing rendered, which makes a bot effectively invisible
-     * when you are looking at one from a real client.
-     *
-     * @return a fresh skin, safe to modify
-     */
-    public static PlayerSkin defaultSkin() {
-        PlayerSkin skin = new PlayerSkin();
-        skin.bodyCharacteristic = "Muscular.10";
-        skin.underwear = "Suit.Green";
-        skin.face = "Face_MakeUp_HeavyEyeliner";
-        skin.ears = "Elf_Ears_Large";
-        skin.mouth = "Mouth_Cute";
-        skin.haircut = "Witch.Black";
-        skin.eyebrows = "Serious.Black";
-        skin.eyes = "Square_Eyes.GreenLight";
-        skin.pants = "Shorty_Rotten.Brown";
-        skin.overpants = "LongSocks_Plain.Default";
-        skin.undertop = "FarmerTop.Orange";
-        skin.overtop = "Pookah_Necklace.White";
-        skin.shoes = "SlipOns.Turquoise";
-        return skin;
-    }
-
-    /**
-     * Replaces the cosmetics this player will join with. Must be called before the login, so it is
-     * only useful via {@link #connect}, not the {@code join} helpers.
-     *
-     * @param skin the cosmetics to send
-     */
-    public void skin(PlayerSkin skin) {
-        this.skin = skin;
     }
 
     public String username() {
@@ -657,46 +574,28 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /**
-     * Selects a hotbar slot.
+     * Selects a place on the hotbar, which is a position the player sees rather than a protocol
+     * address — the section is the player's own hotbar and is not a parameter.
      *
      * <p>Carries the same warning as {@link InventorySends#selectSlot}: on its own, without an
-     * interaction to justify it, the server disconnects the player. {@link #activeSlot(int)} is
-     * what most tests want.
+     * interaction to justify it, the server disconnects the player.
+     * {@link InventorySends#activeSlot(int)} is what most tests want.
      *
-     * @param slot slot index within the hotbar
+     * @param hotbarSlot which place on the hotbar
      * @return this player
      * @throws Exception if the write fails
      */
     @SemanticAction
     @Sends(SetActiveSlot.class)
     @Uncalibrated(area = "inventory")
-    public TestPlayer selectHotbarSlot(int slot) throws Exception {
-        return inventory().selectSlot(HOTBAR_SECTION, slot);
-    }
-
-    /**
-     * Moves a stack between two slots of one section.
-     *
-     * @param inventorySectionId the section both slots are in
-     * @param fromSlot source slot
-     * @param toSlot destination slot
-     * @param quantity how many to move
-     * @return this player
-     * @throws Exception if the write fails
-     */
-    @SemanticAction
-    @Sends(MoveItemStack.class)
-    @Uncalibrated(area = "inventory")
-    public TestPlayer swapSlots(int inventorySectionId, int fromSlot, int toSlot, int quantity)
-            throws Exception {
-        return inventory().moveItem(inventorySectionId, fromSlot, quantity, inventorySectionId,
-            toSlot);
+    public TestPlayer selectHotbarSlot(int hotbarSlot) throws Exception {
+        return inventory().selectSlot(InventorySends.HOTBAR_SECTION, hotbarSlot);
     }
 
     /**
      * Drops from the hotbar, which is where a player drops from without opening anything.
      *
-     * @param slot hotbar slot index
+     * @param hotbarSlot which place on the hotbar to drop from
      * @param quantity how many to drop
      * @return this player
      * @throws Exception if the write fails
@@ -704,41 +603,8 @@ public final class TestPlayer implements AutoCloseable {
     @SemanticAction
     @Sends(DropItemStack.class)
     @Uncalibrated(area = "inventory")
-    public TestPlayer drop(int slot, int quantity) throws Exception {
-        return inventory().dropItem(HOTBAR_SECTION, slot, quantity);
-    }
-
-    /**
-     * Selects a slot inside an open window.
-     *
-     * @param windowId the window
-     * @param slot the slot within it
-     * @return this player
-     * @throws Exception if the write fails
-     */
-    @SemanticAction
-    @Sends(SendWindowAction.class)
-    @Uncalibrated(area = "inventory")
-    public TestPlayer clickWindowSlot(int windowId, int slot) throws Exception {
-        SelectSlotAction select = new SelectSlotAction();
-        select.slot = slot;
-        return ui().sendWindowAction(windowId, select);
-    }
-
-    /**
-     * Sets the slot that subsequent interactions report as active, without sending a packet.
-     *
-     * <p>This is the safe way to change the active slot. The server rejects a bare
-     * {@link InventorySends#selectSlot} with "Attempted to change the hotbar slot without an
-     * interaction" and disconnects, because a real client only changes slots as part of an
-     * interaction.
-     *
-     * @param slot slot index
-     * @return this player
-     */
-    public TestPlayer activeSlot(int slot) {
-        activeSlot = slot;
-        return this;
+    public TestPlayer drop(int hotbarSlot, int quantity) throws Exception {
+        return inventory().dropItem(InventorySends.HOTBAR_SECTION, hotbarSlot, quantity);
     }
 
     /**
@@ -901,24 +767,6 @@ public final class TestPlayer implements AutoCloseable {
             .createStream(QuicStreamType.BIDIRECTIONAL, client.new Recorder())
             .sync().getNow();
         return client;
-    }
-
-    /** Reads the flat {@code "field": "value"} form the client writes, ignoring nulls. */
-    private static PlayerSkin parseSkin(String json) {
-        PlayerSkin skin = new PlayerSkin();
-        Matcher matcher = Pattern.compile("\"(\\w+)\"\\s*:\\s*(?:\"([^\"]*)\"|null)").matcher(json);
-        while (matcher.find()) {
-            String value = matcher.group(2);
-            if (value == null) {
-                continue;
-            }
-            try {
-                PlayerSkin.class.getField(matcher.group(1)).set(skin, value);
-            } catch (NoSuchFieldException | IllegalAccessException ignored) {
-                // A field this build does not have; the rest of the skin is still usable.
-            }
-        }
-        return skin;
     }
 
     /** Flattens a server message into its translation ids and literal text. */

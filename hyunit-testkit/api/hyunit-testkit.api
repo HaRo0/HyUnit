@@ -19,6 +19,11 @@ net.haro0.hytale.hyunit.testkit.InteractionSends
   method net.haro0.hytale.hyunit.testkit.TestPlayer syncPlayerPreferences(com.hypixel.hytale.protocol.packets.player.SyncPlayerPreferences)
   method net.haro0.hytale.hyunit.testkit.TestPlayer useBlock(int, int, int)
 net.haro0.hytale.hyunit.testkit.InventorySends
+  field int ARMOR_SECTION
+  field int HOTBAR_SECTION
+  field int STORAGE_SECTION
+  field int UTILITY_SECTION
+  method net.haro0.hytale.hyunit.testkit.TestPlayer activeSlot(int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer dropCreativeItem(java.lang.String, int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer dropItem(int, int, int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer inventoryAction(int, com.hypixel.hytale.protocol.InventoryActionType, int)
@@ -29,6 +34,7 @@ net.haro0.hytale.hyunit.testkit.InventorySends
   method net.haro0.hytale.hyunit.testkit.TestPlayer setCreativeItem(int, int, java.lang.String, int, boolean)
   method net.haro0.hytale.hyunit.testkit.TestPlayer smartGiveCreativeItem(java.lang.String, int, com.hypixel.hytale.protocol.SmartMoveType)
   method net.haro0.hytale.hyunit.testkit.TestPlayer smartMoveItem(int, int, int, com.hypixel.hytale.protocol.SmartMoveType)
+  method net.haro0.hytale.hyunit.testkit.TestPlayer swapSlots(int, int, int, int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer switchHotbarBlockSet(java.lang.String)
 net.haro0.hytale.hyunit.testkit.MediaSends
   method net.haro0.hytale.hyunit.testkit.TestPlayer openStream(com.hypixel.hytale.protocol.packets.stream.StreamType)
@@ -47,6 +53,8 @@ net.haro0.hytale.hyunit.testkit.SemanticAction
 net.haro0.hytale.hyunit.testkit.Sends
   method java.lang.Class[] value()
 net.haro0.hytale.hyunit.testkit.SessionSends
+  method com.hypixel.hytale.protocol.PlayerSkin defaultSkin()
+  method java.util.Optional cachedSkin(java.util.UUID)
   method net.haro0.hytale.hyunit.testkit.TestPlayer authToken(java.lang.String, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.TestPlayer clientReady(boolean, boolean)
   method net.haro0.hytale.hyunit.testkit.TestPlayer passwordResponse(byte[])
@@ -57,23 +65,18 @@ net.haro0.hytale.hyunit.testkit.SessionSends
   method net.haro0.hytale.hyunit.testkit.TestPlayer sendPlayerOptions()
   method net.haro0.hytale.hyunit.testkit.TestPlayer setServerAccess(com.hypixel.hytale.protocol.packets.serveraccess.Access, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.TestPlayer setupFinalize()
+  method net.haro0.hytale.hyunit.testkit.TestPlayer skin(com.hypixel.hytale.protocol.PlayerSkin)
   method net.haro0.hytale.hyunit.testkit.TestPlayer updateServerAccess(com.hypixel.hytale.protocol.packets.serveraccess.Access, com.hypixel.hytale.protocol.HostAddress[])
   method net.haro0.hytale.hyunit.testkit.TestPlayer viewRadius(int)
 net.haro0.hytale.hyunit.testkit.TestPlayer
-  field int ARMOR_SECTION
-  field int HOTBAR_SECTION
-  field int STORAGE_SECTION
-  field int UTILITY_SECTION
   method boolean isJoined()
   method com.hypixel.hytale.component.Component component(com.hypixel.hytale.component.ComponentType)
-  method com.hypixel.hytale.protocol.PlayerSkin defaultSkin()
   method com.hypixel.hytale.server.core.universe.PlayerRef playerRef()
   method java.lang.String username()
   method java.util.List inboundPacketNames()
   method java.util.List receivedPackets()
   method java.util.List receivedPackets(java.lang.Class)
   method java.util.List serverMessages()
-  method java.util.Optional cachedSkin(java.util.UUID)
   method java.util.UUID uuid()
   method net.haro0.hytale.hyunit.testkit.ChatSends chat()
   method net.haro0.hytale.hyunit.testkit.InteractionSends interaction()
@@ -81,9 +84,7 @@ net.haro0.hytale.hyunit.testkit.TestPlayer
   method net.haro0.hytale.hyunit.testkit.MediaSends media()
   method net.haro0.hytale.hyunit.testkit.MovementSends movement()
   method net.haro0.hytale.hyunit.testkit.SessionSends session()
-  method net.haro0.hytale.hyunit.testkit.TestPlayer activeSlot(int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer attack()
-  method net.haro0.hytale.hyunit.testkit.TestPlayer clickWindowSlot(int, int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer drop(int, int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer grantPermissions(java.lang.String[])
   method net.haro0.hytale.hyunit.testkit.TestPlayer interact()
@@ -99,7 +100,6 @@ net.haro0.hytale.hyunit.testkit.TestPlayer
   method net.haro0.hytale.hyunit.testkit.TestPlayer sprint(double)
   method net.haro0.hytale.hyunit.testkit.TestPlayer stop()
   method net.haro0.hytale.hyunit.testkit.TestPlayer strafe(double)
-  method net.haro0.hytale.hyunit.testkit.TestPlayer swapSlots(int, int, int, int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer useHeldItem(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.UiSends ui()
   method net.haro0.hytale.hyunit.testkit.WorldMapSends worldMap()
@@ -109,7 +109,6 @@ net.haro0.hytale.hyunit.testkit.TestPlayer
   method org.joml.Vector3d position()
   method void close()
   method void send(com.hypixel.hytale.protocol.Packet)
-  method void skin(com.hypixel.hytale.protocol.PlayerSkin)
 net.haro0.hytale.hyunit.testkit.TestServer
   method com.hypixel.hytale.server.core.HytaleServer raw()
   method com.hypixel.hytale.server.core.universe.Universe universe()
@@ -140,6 +139,7 @@ net.haro0.hytale.hyunit.testkit.TestWorld
   method net.haro0.hytale.hyunit.testkit.TestWorld step(int)
   method void awaitUntil(java.util.function.BooleanSupplier, java.time.Duration)
 net.haro0.hytale.hyunit.testkit.UiSends
+  method net.haro0.hytale.hyunit.testkit.TestPlayer clickWindowSlot(int, int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer closeWindow(int)
   method net.haro0.hytale.hyunit.testkit.TestPlayer customPageEvent(com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.TestPlayer executePageCommand(java.lang.String, java.lang.String, com.hypixel.hytale.protocol.packets.interface_.UIDataValue)

@@ -24,11 +24,22 @@ import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
 import net.haro0.hytale.hyunit.auth.BotConnections;
 
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
 /**
  * The typed connection and session sends, reached from {@link TestPlayer#session()}.
  *
  * <p>Everything about the connection itself: the login stages, the keepalive reply, the disconnect
  * notice and the server-access controls.
+ *
+ * <p>The player's cosmetics live here too. There is no to-server appearance packet at all: a skin
+ * reaches the wire once, as a field of {@link InsecurePlayerOptions}, which is a login stage on
+ * this facade. Grouping it anywhere else would separate the value from its only reader.
  *
  * <p>The login stages are individually callable but are <em>not</em> a sequence to reassemble by
  * hand. {@link TestPlayer#join(String)} drives them in order and waits for the server's handler
@@ -75,9 +86,78 @@ public final class SessionSends {
     }
 
     /**
+     * The cosmetics the game has cached for a player, if it has ever seen them. The client writes
+     * these per uuid, so a simulated player that borrows a real player's uuid looks like them
+     * rather than like a default.
+     *
+     * @param uuid the player to look up
+     * @return the cached cosmetics, or empty when nothing is cached or the cache is unreadable
+     */
+    public static Optional<PlayerSkin> cachedSkin(UUID uuid) {
+        String configured = System.getProperty("hyunit.skinCache");
+        String directory = configured;
+        if (directory == null || directory.isBlank()) {
+            String appData = System.getenv("APPDATA");
+            if (appData == null || appData.isBlank()) {
+                return Optional.empty();
+            }
+            directory = appData + "/Hytale/UserData/CachedPlayerSkins";
+        }
+
+        Path file = Path.of(directory, uuid + ".json");
+        if (!Files.isReadable(file)) {
+            return Optional.empty();
+        }
+        try {
+            return Optional.of(parseSkin(Files.readString(file)));
+        } catch (Exception e) {
+            // A cache we cannot read is not worth failing a test over; the default still renders.
+            return Optional.empty();
+        }
+    }
+
+    /**
+     * A complete, valid set of cosmetics, used when nothing is cached for the player's uuid. A
+     * player with no skin joins with nothing rendered, which makes a bot effectively invisible
+     * when you are looking at one from a real client.
+     *
+     * @return a fresh skin, safe to modify
+     */
+    public static PlayerSkin defaultSkin() {
+        PlayerSkin skin = new PlayerSkin();
+        skin.bodyCharacteristic = "Muscular.10";
+        skin.underwear = "Suit.Green";
+        skin.face = "Face_MakeUp_HeavyEyeliner";
+        skin.ears = "Elf_Ears_Large";
+        skin.mouth = "Mouth_Cute";
+        skin.haircut = "Witch.Black";
+        skin.eyebrows = "Serious.Black";
+        skin.eyes = "Square_Eyes.GreenLight";
+        skin.pants = "Shorty_Rotten.Brown";
+        skin.overpants = "LongSocks_Plain.Default";
+        skin.undertop = "FarmerTop.Orange";
+        skin.overtop = "Pookah_Necklace.White";
+        skin.shoes = "SlipOns.Turquoise";
+        return skin;
+    }
+
+    /**
+     * Replaces the cosmetics this player will join with. Must be called before
+     * {@link #sendPlayerOptions}, which is the only thing that puts a skin on the wire, so it is
+     * only useful on a connection being driven by hand rather than by the {@code join} helpers.
+     *
+     * @param skin the cosmetics to send
+     * @return this player
+     */
+    public TestPlayer skin(PlayerSkin skin) {
+        player.skin = skin;
+        return player;
+    }
+
+    /**
      * Claims this player's identity, which is what the insecure login answers
      * {@code RequestInsecurePlayerOptions} with. Sends the uuid, username and skin the player was
-     * constructed with, so {@link TestPlayer#skin(PlayerSkin)} has to have run before this.
+     * constructed with, so {@link #skin(PlayerSkin)} has to have run before this.
      *
      * @return this player
      * @throws Exception if the write fails
@@ -272,6 +352,24 @@ public final class SessionSends {
         update.access = access;
         update.hosts = hosts;
         return send(update);
+    }
+
+    /** Reads the flat {@code "field": "value"} form the client writes, ignoring nulls. */
+    private static PlayerSkin parseSkin(String json) {
+        PlayerSkin skin = new PlayerSkin();
+        Matcher matcher = Pattern.compile("\"(\\w+)\"\\s*:\\s*(?:\"([^\"]*)\"|null)").matcher(json);
+        while (matcher.find()) {
+            String value = matcher.group(2);
+            if (value == null) {
+                continue;
+            }
+            try {
+                PlayerSkin.class.getField(matcher.group(1)).set(skin, value);
+            } catch (NoSuchFieldException | IllegalAccessException ignored) {
+                // A field this build does not have; the rest of the skin is still usable.
+            }
+        }
+        return skin;
     }
 
     private TestPlayer send(Packet packet) throws Exception {

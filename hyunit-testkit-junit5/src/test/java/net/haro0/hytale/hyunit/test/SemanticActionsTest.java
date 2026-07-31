@@ -8,8 +8,10 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.lang.reflect.Parameter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -27,6 +29,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SemanticActionsTest {
 
+    /**
+     * Every parameter name a semantic action may take. An allow-list rather than a list of banned
+     * names, because the type check alone cannot see a protocol handle passed as an {@code int}:
+     * a window id, an inventory section id and a distance in blocks are all just {@code int}. Each
+     * name here is something the player perceives — a distance, an angle, a world coordinate, a
+     * place on their own hotbar, a content id, a count. A server-assigned window id or a negative
+     * section id is none of those, and adding one to this set is a decision someone has to make
+     * deliberately and defend.
+     */
+    private static final Set<String> WORLD_UNITS = Set.of(
+        "blocks", "degrees", "yaw", "pitch", "x", "y", "z", "seconds",
+        "hotbarSlot", "itemId", "blockTypeId", "quantity");
+
     @Test
     void everySemanticActionReturnsThePlayerAndTakesWorldUnits() {
         List<String> wrong = new ArrayList<>();
@@ -36,11 +51,22 @@ class SemanticActionsTest {
                 wrong.add(method + " returns " + method.getReturnType().getSimpleName()
                     + " rather than TestPlayer, so it cannot be chained.");
             }
-            for (Class<?> parameter : method.getParameterTypes()) {
-                if (parameter.getName().startsWith("com.hypixel.hytale.protocol")) {
-                    wrong.add(method + " takes " + parameter.getName()
-                        + ", which is a wire type. Semantic actions take blocks, degrees and slot"
-                        + " indices.");
+            for (Parameter parameter : method.getParameters()) {
+                if (parameter.getType().getName().startsWith("com.hypixel.hytale.protocol")) {
+                    wrong.add(method + " takes " + parameter.getType().getName()
+                        + ", which is a wire type.");
+                }
+                if (!parameter.isNamePresent()) {
+                    wrong.add(method + " was compiled without -parameters, so its parameter names"
+                        + " are arg0, arg1 and this rule cannot be applied to it. Restore"
+                        + " '-parameters' in hyunit-testkit/build.gradle.");
+                } else if (!WORLD_UNITS.contains(parameter.getName())) {
+                    wrong.add(method + " takes '" + parameter.getName() + "', which is not one of"
+                        + " the world units " + new TreeSet<>(WORLD_UNITS) + ". A parameter the"
+                        + " player cannot perceive — a window id, an inventory section id, an"
+                        + " entity id, a bare slot with no section to place it in — is a protocol"
+                        + " operation wearing a semantic label. Move it to the facade that owns"
+                        + " that vocabulary and drop @SemanticAction.");
                 }
             }
         }
