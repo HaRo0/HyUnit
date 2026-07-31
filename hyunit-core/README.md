@@ -17,19 +17,14 @@ as it loads:
 `WorldTicker` is declared in `com.hypixel.hytale.server.core.universe.world` — Hytale's own package
 — because `originalTick` is protected and nothing outside it could call it.
 
-`AuthModeTransformer` rewrites the two auth-mode reads in `InitialPacketHandler` so connections
-presenting `BotConnections.SENTINEL` take the development login. That is what lets a simulated
-player join a server running in `authenticated` mode, the only mode a retail client accepts.
-Connections admitted this way are **not authenticated**.
-
 ## Contents
 
 | Class | Role |
 |---|---|
 | `WorldTransformer` | The `World`/`WorldTicker` rewrite. |
 | `WorldTicker` | Manual tick control: freeze, step, resume. |
-| `AuthModeTransformer` | Per-connection auth-mode override. |
-| `BotConnections` | Decides which connections are simulated players. |
 | `WorldTickers` | Reflective lookup of a world's ticker. No consumer since the runtime plugin was removed. |
+
+The `World` rewrite is the only transform this module ships, and the only one the agent installs.
 
 Depends on ASM and the Hytale server jar. No test-framework code.

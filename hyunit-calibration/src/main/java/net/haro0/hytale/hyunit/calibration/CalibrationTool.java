@@ -1,5 +1,6 @@
 package net.haro0.hytale.hyunit.calibration;
 
+import net.haro0.hytale.hyunit.calibration.auth.RealClientAccess;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 
 import java.io.FileDescriptor;
@@ -40,7 +41,7 @@ public final class CalibrationTool {
      */
     public static TestServer bootQuietly() {
         if (Boolean.getBoolean("hyunit.serverLogs")) {
-            TestServer.installAgent();
+            RealClientAccess.install();
             return TestServer.boot();
         }
 
@@ -50,7 +51,7 @@ public final class CalibrationTool {
         try {
             System.setOut(sink);
             System.setErr(sink);
-            TestServer.installAgent();
+            RealClientAccess.install();
             return TestServer.boot();
         } finally {
             System.setOut(realOut);

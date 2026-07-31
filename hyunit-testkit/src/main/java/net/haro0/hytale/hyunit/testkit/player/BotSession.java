@@ -22,7 +22,6 @@ import com.hypixel.hytale.protocol.packets.serveraccess.UpdateServerAccess;
 import com.hypixel.hytale.protocol.packets.setup.RequestAssets;
 import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
-import net.haro0.hytale.hyunit.auth.BotConnections;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 import lombok.AccessLevel;
@@ -58,6 +57,13 @@ public final class BotSession {
      * symbol, so it is pinned to the server build and must be re-read when Hytale updates.
      */
     private static final int PROTOCOL_CRC = 1316766548;
+
+    /**
+     * What a simulated player claims in place of the {@code hytale:client} session token a real
+     * client presents, which only the official launcher can mint. The development login the server
+     * runs in {@code insecure} mode does not check it.
+     */
+    private static final String IDENTITY_TOKEN = "hyunit:simulated-player";
 
     private final TestPlayer player;
 
@@ -119,8 +125,7 @@ public final class BotSession {
 
     /**
      * Opens a connection with this build's protocol CRC, the client version the testkit claims,
-     * and the sentinel identity token that marks the connection as simulated so a server running
-     * in authenticated mode still accepts the development login.
+     * and the identity token a simulated player presents in place of a real session token.
      *
      * <p>Only meaningful as the first packet on a fresh stream. The login sends this itself; call
      * it directly only when driving the staged handshake by hand, in which case the server's
@@ -138,7 +143,7 @@ public final class BotSession {
         connect.clientVersion = "0.5.7";
         connect.clientType = ClientType.Game;
         connect.language = "en_US";
-        connect.identityToken = BotConnections.SENTINEL;
+        connect.identityToken = IDENTITY_TOKEN;
         return send(connect);
     }
 

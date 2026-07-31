@@ -1,6 +1,7 @@
 package net.haro0.hytale.hyunit.test;
 
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import net.haro0.hytale.hyunit.calibration.auth.RealClientAccess;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import org.joml.Vector3d;
@@ -127,7 +128,7 @@ public final class ManualBotServer {
      */
     private static TestServer bootQuietly() {
         if (Boolean.getBoolean("hyunit.serverLogs")) {
-            TestServer.installAgent();
+            RealClientAccess.install();
             return TestServer.boot();
         }
 
@@ -137,7 +138,7 @@ public final class ManualBotServer {
         try {
             System.setOut(sink);
             System.setErr(sink);
-            TestServer.installAgent();
+            RealClientAccess.install();
             return TestServer.boot();
         } finally {
             System.setOut(realOut);

@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.transformer;
+package net.haro0.hytale.hyunit.calibration.auth;
 
 import com.hypixel.hytale.plugin.early.ClassTransformer;
 import lombok.SneakyThrows;
@@ -17,8 +17,11 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * Routes the two auth-mode decisions in {@code InitialPacketHandler} through
- * {@link net.haro0.hytale.hyunit.auth.BotConnections}, so a simulated player can complete the
- * development login while a server runs in {@code authenticated} mode for real clients.
+ * {@link BotConnections}, so a simulated player can complete the development login while a server
+ * runs in {@code authenticated} mode for real clients.
+ *
+ * <p>Installed by {@link RealClientAccess}, never by the published agent. See
+ * {@link BotConnections} for why it lives in this module.
  *
  * <p>{@code InitialPacketHandler} reads the mode once when it receives {@code Connect} and again
  * when it receives {@code InsecurePlayerOptions}; both reads are
@@ -34,7 +37,8 @@ public class AuthModeTransformer implements ClassTransformer {
     private static final String AUTH_MODE_FIELD = "AUTH_MODE";
     private static final String VALUE_OF = "valueOf";
 
-    private static final String HOOK = "net/haro0/hytale/hyunit/auth/BotConnections";
+    private static final String HOOK =
+        "net/haro0/hytale/hyunit/calibration/auth/BotConnections";
     private static final String ON_CONNECT = "onConnect";
     private static final String ON_CONNECT_DESC =
         "(Ljava/lang/Object;Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;";

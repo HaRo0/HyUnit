@@ -1,7 +1,6 @@
 package net.haro0.hytale.hyunit.test;
 
 import com.hypixel.hytale.plugin.early.ClassTransformer;
-import net.haro0.hytale.hyunit.transformer.AuthModeTransformer;
 import net.haro0.hytale.hyunit.transformer.WorldTransformer;
 
 import java.lang.instrument.ClassFileTransformer;
@@ -18,7 +17,6 @@ public final class HyUnitAgentTransformer implements ClassFileTransformer {
 
     private final ClassTransformer[] delegates = {
         new WorldTransformer(),
-        new AuthModeTransformer(),
     };
 
     @Override

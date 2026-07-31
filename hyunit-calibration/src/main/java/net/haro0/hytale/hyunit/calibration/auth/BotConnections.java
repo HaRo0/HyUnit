@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.auth;
+package net.haro0.hytale.hyunit.calibration.auth;
 
 import com.hypixel.hytale.protocol.packets.connection.Connect;
 import com.hypixel.hytale.server.core.Options;
@@ -14,11 +14,19 @@ import java.util.WeakHashMap;
  * <p>A real client cannot join a server in {@code insecure} mode, and a simulated player cannot
  * perform the authenticated login, which needs a {@code hytale:client} session token only the
  * official launcher can mint. These methods, called from {@code InitialPacketHandler} by
- * {@link net.haro0.hytale.hyunit.transformer.AuthModeTransformer}, decide per connection: only
- * those presenting {@link #SENTINEL} as their identity token take the development path.
+ * {@link AuthModeTransformer}, decide per connection: only those presenting {@link #SENTINEL} as
+ * their identity token take the development path.
  *
  * <p>Connections admitted this way are <strong>not authenticated</strong> — the server accepts the
  * uuid and username they claim, as {@code insecure} mode already does.
+ *
+ * <p>This lives in {@code hyunit-calibration}, which is not published, and that is the point. A
+ * released HyUnit installs only the {@code World} transform, so a server it boots stays
+ * {@code insecure} and a retail client cannot join one — which is what the published README says.
+ * The capability exists for recording a real client and for driving a test from in-game, both of
+ * which need this repo. The literal below is duplicated as a private constant in
+ * {@code BotSession.sendConnect()}: published code has to put the token on the wire, but it must
+ * not name anything that explains what the token is for.
  */
 public final class BotConnections {
 

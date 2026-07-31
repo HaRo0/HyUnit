@@ -8,7 +8,6 @@ net.haro0.hytale.hyunit.testkit.TestServer
   method com.hypixel.hytale.server.core.HytaleServer raw()
   method com.hypixel.hytale.server.core.universe.Universe universe()
   method int port()
-  method java.lang.String authMode()
   method java.lang.String logLevels()
   method net.haro0.hytale.hyunit.testkit.TestServer boot()
   method net.haro0.hytale.hyunit.testkit.TestServer get()

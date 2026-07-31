@@ -104,22 +104,6 @@ public final class TestServer {
     }
 
     /**
-     * The auth mode the server boots with, from {@code hyunit.authMode}, defaulting to
-     * {@code insecure}.
-     *
-     * <p>Set it to {@code authenticated} when a real client needs to join: a retail client refuses
-     * a server in {@code insecure} mode. Simulated players still connect, because
-     * {@link net.haro0.hytale.hyunit.auth.BotConnections} admits connections that present its
-     * sentinel as a development login.
-     *
-     * @return the value for {@code --auth-mode}
-     */
-    public static String authMode() {
-        String mode = System.getProperty("hyunit.authMode");
-        return mode == null || mode.isBlank() ? "insecure" : mode;
-    }
-
-    /**
      * The server's logger levels, from {@code hyunit.serverLog}. The default quietens the server's
      * own chatter — asset loading, chunk timings, login stages — while leaving {@code SOUT} at
      * {@code INFO}, because the server's logger captures {@code System.out} and anything a test
@@ -170,6 +154,12 @@ public final class TestServer {
 
     public Universe universe() {
         return Universe.get();
+    }
+
+    /** The mode the listener binds with. Simulated players complete the development login. */
+    private static String authMode() {
+        String mode = System.getProperty("hyunit.authMode");
+        return mode == null || mode.isBlank() ? "insecure" : mode;
     }
 
     private static String[] buildArgs() {

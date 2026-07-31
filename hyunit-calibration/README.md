@@ -6,6 +6,22 @@ player can be matched against it rather than guessed at. Not published.
 This module exists because guessing was expensive: the simulated player spent a long time sending
 plausible-looking movement that a real client never sends.
 
+## Why the auth override lives here
+
+A retail client refuses a server in `insecure` mode, and a simulated player cannot perform the
+authenticated login, which needs a session token only the official launcher mints. `RealClientAccess`
+installs `AuthModeTransformer`, which routes the two auth-mode reads in `InitialPacketHandler`
+through `BotConnections`: connections presenting the simulated player's identity token take the
+development path, everything else takes the mode the server started with. Boot with
+`-Dhyunit.authMode=authenticated` and a real client and bots share one world.
+
+**This is deliberately not in the published artifacts.** `hyunit-core` and `hyunit-testkit` install
+only the `World` transform, so a released HyUnit boots `insecure` servers that no retail client will
+join — which is what the published README tells consumers. Anything that needs a real client in the
+loop, this module included, depends on having the repo. Connections admitted this way are **not
+authenticated**: the server accepts the uuid and username they claim, exactly as `insecure` mode
+already does, and it only ever applies to a server this process booted itself.
+
 ## Using it
 
 ```
