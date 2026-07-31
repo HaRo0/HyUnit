@@ -1,4 +1,4 @@
-package net.haro0.hytale.hyunit.testkit.player.tools;
+package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorActivateButton;
@@ -33,7 +33,6 @@ import com.hypixel.hytale.protocol.packets.asseteditor.SuccessReply;
 import lombok.RequiredArgsConstructor;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
-import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 
 /**
  * The 29 asset editor packets this build's server accepts, one typed send each.

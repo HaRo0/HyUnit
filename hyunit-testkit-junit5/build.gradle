@@ -60,14 +60,14 @@ test {
 // The guard tests read files in this module, in hyunit-testkit and at the repo root, but the test
 // task above repoints the working directory outside the project tree. Paths therefore have to be
 // handed in rather than resolved relative to anything.
-def generatedToolsDir =
-    rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit/player/tools')
+def playerSourceDir =
+    rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit/player')
 
 tasks.withType(Test).configureEach {
     systemProperty 'hyunit.apiFile',
         rootProject.file('hyunit-testkit/api/hyunit-testkit.api').absolutePath
     systemProperty 'hyunit.captureDir', file('src/test/resources/calibration').absolutePath
-    systemProperty 'hyunit.generatedDir', generatedToolsDir.absolutePath
+    systemProperty 'hyunit.playerSourceDir', playerSourceDir.absolutePath
     systemProperty 'hyunit.statusReadme',
         rootProject.file('hyunit-testkit/README.md').absolutePath
 }
@@ -80,7 +80,7 @@ tasks.register('generateToolSends', JavaExec) {
     description = 'Regenerates the tool send facades in hyunit-testkit from PacketRegistry.'
     classpath = sourceSets.test.runtimeClasspath
     mainClass = 'net.haro0.hytale.hyunit.tools.ToolSendsGenerator'
-    args generatedToolsDir.absolutePath
+    args playerSourceDir.absolutePath
     outputs.upToDateWhen { false }
 }
 

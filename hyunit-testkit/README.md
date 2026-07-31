@@ -9,8 +9,7 @@ dependency** — deliberately, so runners other than JUnit can use it.
 |---|---|
 | `net.haro0.hytale.hyunit.testkit` | `TestServer`, the agent entry point, and the `@Sends`, `@SemanticAction` and `@Uncalibrated` markers |
 | `...testkit.world` | `TestWorld` |
-| `...testkit.player` | `TestPlayer`, the eight core-play send facades, and `Inbox`/`ReceivedPacket` |
-| `...testkit.player.tools` | the three generated tooling facades |
+| `...testkit.player` | `TestPlayer`, all eleven `Bot*` facades, `Inbox`/`ReceivedPacket`, `PlayerOnServer` |
 | `...testkit.internal` | movement simulation; not published surface, excluded from javadoc |
 
 The player's facades share a package with `TestPlayer` rather than sitting under it, because they

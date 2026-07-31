@@ -44,8 +44,8 @@ final class GuardPaths {
         return required("hyunit.captureDir");
     }
 
-    static Path generatedDir() {
-        return required("hyunit.generatedDir");
+    static Path playerSourceDir() {
+        return required("hyunit.playerSourceDir");
     }
 
     static Path statusReadme() {

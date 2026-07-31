@@ -37,7 +37,7 @@ import java.util.function.Predicate;
  */
 public final class ToolSendsGenerator {
 
-    private static final String PACKAGE = "net.haro0.hytale.hyunit.testkit.player.tools";
+    private static final String PACKAGE = "net.haro0.hytale.hyunit.testkit.player";
 
     private static final String ASSET_EDITOR_PACKAGE =
         "com.hypixel.hytale.protocol.packets.asseteditor";
@@ -76,14 +76,14 @@ public final class ToolSendsGenerator {
     /**
      * Rewrites the committed facades in place.
      *
-     * @param args the output directory; defaults to the {@code hyunit.generatedDir} property
+     * @param args the output directory; defaults to the {@code hyunit.playerSourceDir} property
      * @throws IOException if a file cannot be written
      */
     public static void main(String[] args) throws IOException {
-        String target = args.length > 0 ? args[0] : System.getProperty("hyunit.generatedDir");
+        String target = args.length > 0 ? args[0] : System.getProperty("hyunit.playerSourceDir");
         if (target == null || target.isBlank()) {
             throw new IllegalArgumentException("Pass the output directory, or set"
-                + " -Dhyunit.generatedDir. This writes published source, so it never guesses.");
+                + " -Dhyunit.playerSourceDir. This writes published source, so it never guesses.");
         }
         Path directory = Path.of(target);
         Files.createDirectories(directory);
@@ -139,7 +139,6 @@ public final class ToolSendsGenerator {
         imports.add(Packet.class.getName());
         imports.add("lombok.RequiredArgsConstructor");
         imports.add("net.haro0.hytale.hyunit.testkit.Sends");
-        imports.add("net.haro0.hytale.hyunit.testkit.player.TestPlayer");
         imports.add("net.haro0.hytale.hyunit.testkit.Uncalibrated");
         for (PacketRegistry.PacketInfo packet : packets) {
             imports.add(packet.type().getName());

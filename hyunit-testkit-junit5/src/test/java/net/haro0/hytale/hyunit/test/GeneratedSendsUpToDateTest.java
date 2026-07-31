@@ -37,28 +37,35 @@ class GeneratedSendsUpToDateTest {
     @Test
     void everyCommittedFacadeMatchesWhatTheGeneratorEmits() {
         for (Map.Entry<String, String> file : ToolSendsGenerator.generate().entrySet()) {
-            Path committed = GuardPaths.generatedDir().resolve(file.getKey());
+            Path committed = GuardPaths.playerSourceDir().resolve(file.getKey());
             assertEquals(file.getValue(), read(committed),
                 committed + " is not what the generator produces. " + REFRESH);
         }
     }
 
+    /**
+     * The line the generator writes into every file it owns. Hand-written facades never carry it,
+     * so it identifies generated source now that the two sit in one package.
+     */
+    private static final String GENERATED_MARKER =
+        "Generated from {@code PacketRegistry} and never hand-edited";
+
     @Test
-    void theGeneratedDirectoryHoldsNothingTheGeneratorNoLongerOwns() {
+    void nothingClaimsToBeGeneratedThatTheGeneratorNoLongerEmits() {
         Set<String> emitted = new TreeSet<>(ToolSendsGenerator.generate().keySet());
         Set<String> committed = new TreeSet<>();
-        try (Stream<Path> files = Files.list(GuardPaths.generatedDir())) {
-            files.map(file -> file.getFileName().toString())
-                .filter(name -> name.endsWith(".java"))
-                .forEach(committed::add);
+        try (Stream<Path> files = Files.list(GuardPaths.playerSourceDir())) {
+            files.filter(file -> file.getFileName().toString().endsWith(".java"))
+                .filter(file -> read(file).contains(GENERATED_MARKER))
+                .forEach(file -> committed.add(file.getFileName().toString()));
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
 
         assertEquals(emitted, committed,
-            "The tools directory is not the set the generator emits, so one file is an orphan of an"
-                + " earlier protocol. The generator owns every file in there; a hand-written"
-                + " addition needs the generated/subclass split back first. " + REFRESH);
+            "A file claims to be generated but is not one the generator emits, so it is an orphan"
+                + " of an earlier protocol — or a hand-written facade has copied the generated"
+                + " header and should not have. " + REFRESH);
     }
 
     private static String read(Path file) {
