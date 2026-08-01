@@ -39,10 +39,10 @@ class InstantMappingTest {
 
     @Test
     void nullIsCarriedThroughRatherThanDefaulted() {
-        assertNull(BotSession.toProtocol(null),
+        assertNull(BotSession.toProtocol((Instant) null),
             "An absent instant must stay absent: inventing one puts a value on the wire that no"
                 + " recording shows.");
-        assertNull(BotSession.fromProtocol(null),
+        assertNull(BotSession.fromProtocol((InstantData) null),
             "A ping that carried no timestamp must read back as no timestamp, not as the epoch.");
     }
 }

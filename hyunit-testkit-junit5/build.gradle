@@ -115,6 +115,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*ValueTypesTest'
         includeTestsMatching '*InstantMappingTest'
         includeTestsMatching '*UiValueTest'
+        includeTestsMatching '*SkinTest'
     }
     outputs.upToDateWhen { false }
     testLogging {

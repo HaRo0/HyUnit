@@ -29,6 +29,7 @@ import net.haro0.hytale.hyunit.testkit.units.DisconnectKind;
 import net.haro0.hytale.hyunit.testkit.units.Host;
 import net.haro0.hytale.hyunit.testkit.units.LeaveReason;
 import net.haro0.hytale.hyunit.testkit.units.PongKind;
+import net.haro0.hytale.hyunit.testkit.units.Skin;
 import net.haro0.hytale.hyunit.testkit.units.Visibility;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -82,7 +83,7 @@ public final class BotSession {
      * @param uuid the player to look up
      * @return the cached cosmetics, or empty when nothing is cached or the cache is unreadable
      */
-    public static Optional<PlayerSkin> cachedSkin(UUID uuid) {
+    public static Optional<Skin> cachedSkin(UUID uuid) {
         String configured = System.getProperty("hyunit.skinCache");
         String directory = configured;
         if (directory == null || directory.isBlank()) {
@@ -98,7 +99,7 @@ public final class BotSession {
             return Optional.empty();
         }
         try {
-            return Optional.of(parseSkin(Files.readString(file)));
+            return Optional.of(fromProtocol(parseSkin(Files.readString(file))));
         } catch (Exception e) {
             // A cache we cannot read is not worth failing a test over; the default still renders.
             return Optional.empty();
@@ -110,9 +111,9 @@ public final class BotSession {
      * player with no skin joins with nothing rendered, which makes a bot effectively invisible
      * when you are looking at one from a real client.
      *
-     * @return a fresh skin, safe to modify
+     * @return the skin HyUnit sends at login; immutable, so use {@code toBuilder()} to vary a slot
      */
-    public static PlayerSkin defaultSkin() {
+    public static Skin defaultSkin() {
         PlayerSkin skin = new PlayerSkin();
         skin.bodyCharacteristic = "Muscular.10";
         skin.underwear = "Suit.Green";
@@ -127,7 +128,69 @@ public final class BotSession {
         skin.undertop = "FarmerTop.Orange";
         skin.overtop = "Pookah_Necklace.White";
         skin.shoes = "SlipOns.Turquoise";
-        return skin;
+        return fromProtocol(skin);
+    }
+
+    /**
+     * The wire form of a skin, or null when there is none to send. Twenty assignments each way,
+     * because every slot is nullable on the wire and a dropped one is invisible: the player simply
+     * renders without it and the login still succeeds.
+     */
+    static PlayerSkin toProtocol(Skin skin) {
+        if (skin == null) {
+            return null;
+        }
+        PlayerSkin wire = new PlayerSkin();
+        wire.bodyCharacteristic = skin.bodyCharacteristic();
+        wire.underwear = skin.underwear();
+        wire.face = skin.face();
+        wire.eyes = skin.eyes();
+        wire.ears = skin.ears();
+        wire.mouth = skin.mouth();
+        wire.facialHair = skin.facialHair();
+        wire.haircut = skin.haircut();
+        wire.eyebrows = skin.eyebrows();
+        wire.pants = skin.pants();
+        wire.overpants = skin.overpants();
+        wire.undertop = skin.undertop();
+        wire.overtop = skin.overtop();
+        wire.shoes = skin.shoes();
+        wire.headAccessory = skin.headAccessory();
+        wire.faceAccessory = skin.faceAccessory();
+        wire.earAccessory = skin.earAccessory();
+        wire.skinFeature = skin.skinFeature();
+        wire.gloves = skin.gloves();
+        wire.cape = skin.cape();
+        return wire;
+    }
+
+    /** The skin a wire form describes, or null when there is none. */
+    static Skin fromProtocol(PlayerSkin wire) {
+        if (wire == null) {
+            return null;
+        }
+        return Skin.builder()
+            .bodyCharacteristic(wire.bodyCharacteristic)
+            .underwear(wire.underwear)
+            .face(wire.face)
+            .eyes(wire.eyes)
+            .ears(wire.ears)
+            .mouth(wire.mouth)
+            .facialHair(wire.facialHair)
+            .haircut(wire.haircut)
+            .eyebrows(wire.eyebrows)
+            .pants(wire.pants)
+            .overpants(wire.overpants)
+            .undertop(wire.undertop)
+            .overtop(wire.overtop)
+            .shoes(wire.shoes)
+            .headAccessory(wire.headAccessory)
+            .faceAccessory(wire.faceAccessory)
+            .earAccessory(wire.earAccessory)
+            .skinFeature(wire.skinFeature)
+            .gloves(wire.gloves)
+            .cape(wire.cape)
+            .build();
     }
 
     /**
@@ -179,7 +242,7 @@ public final class BotSession {
      * @param skin the cosmetics to send
      * @return this player
      */
-    public TestPlayer skin(PlayerSkin skin) {
+    public TestPlayer skin(Skin skin) {
         player.skin = skin;
         return player;
     }
@@ -187,7 +250,7 @@ public final class BotSession {
     /**
      * Claims this player's identity, which is what the insecure login answers
      * {@code RequestInsecurePlayerOptions} with. Sends the uuid, username and skin the player was
-     * constructed with, so {@link #skin(PlayerSkin)} has to have run before this.
+     * constructed with, so {@link #skin(Skin)} has to have run before this.
      *
      * @return this player
      * @throws Exception if the write fails
@@ -198,7 +261,7 @@ public final class BotSession {
         InsecurePlayerOptions options = new InsecurePlayerOptions();
         options.uuid = player.uuid();
         options.username = player.username();
-        options.skin = player.skin;
+        options.skin = toProtocol(player.skin);
         return send(options);
     }
 

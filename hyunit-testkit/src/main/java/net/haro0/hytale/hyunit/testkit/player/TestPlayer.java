@@ -2,7 +2,6 @@ package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.PacketRegistry;
-import com.hypixel.hytale.protocol.PlayerSkin;
 import com.hypixel.hytale.protocol.io.PacketIO;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.auth.ConnectAccept;
@@ -13,6 +12,7 @@ import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import net.haro0.hytale.hyunit.testkit.units.PongKind;
+import net.haro0.hytale.hyunit.testkit.units.Skin;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
@@ -85,7 +85,7 @@ public final class TestPlayer implements AutoCloseable {
     private final QuicChannel quicChannel;
     private final Inbox inbox;
 
-    PlayerSkin skin;
+    Skin skin;
 
     /**
      * The slot interactions report as active. Shared between {@link BotInventory}, which sets it,
