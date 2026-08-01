@@ -310,6 +310,106 @@ net.haro0.hytale.hyunit.testkit.player.TestPlayer
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, long)
   method void close()
   method void send(com.hypixel.hytale.protocol.Packet)
+net.haro0.hytale.hyunit.testkit.units.ButtonState
+  field net.haro0.hytale.hyunit.testkit.units.ButtonState PRESSED
+  field net.haro0.hytale.hyunit.testkit.units.ButtonState RELEASED
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.ButtonState valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.ButtonState[] values()
+net.haro0.hytale.hyunit.testkit.units.DisconnectKind
+  field net.haro0.hytale.hyunit.testkit.units.DisconnectKind CRASH
+  field net.haro0.hytale.hyunit.testkit.units.DisconnectKind DISCONNECT
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.DisconnectKind valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.DisconnectKind[] values()
+net.haro0.hytale.hyunit.testkit.units.LeaveReason
+  field net.haro0.hytale.hyunit.testkit.units.LeaveReason CRASH
+  field net.haro0.hytale.hyunit.testkit.units.LeaveReason PLAYER_ABORT
+  field net.haro0.hytale.hyunit.testkit.units.LeaveReason PLAYER_LEAVE
+  field net.haro0.hytale.hyunit.testkit.units.LeaveReason USER_LEAVE
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.LeaveReason valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.LeaveReason[] values()
+net.haro0.hytale.hyunit.testkit.units.MouseButton
+  field net.haro0.hytale.hyunit.testkit.units.MouseButton LEFT
+  field net.haro0.hytale.hyunit.testkit.units.MouseButton MIDDLE
+  field net.haro0.hytale.hyunit.testkit.units.MouseButton RIGHT
+  field net.haro0.hytale.hyunit.testkit.units.MouseButton X1
+  field net.haro0.hytale.hyunit.testkit.units.MouseButton X2
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.MouseButton valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.MouseButton[] values()
+net.haro0.hytale.hyunit.testkit.units.PageEvent
+  field net.haro0.hytale.hyunit.testkit.units.PageEvent ACKNOWLEDGE
+  field net.haro0.hytale.hyunit.testkit.units.PageEvent DATA
+  field net.haro0.hytale.hyunit.testkit.units.PageEvent DISMISS
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.PageEvent valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.PageEvent[] values()
+net.haro0.hytale.hyunit.testkit.units.PongKind
+  field net.haro0.hytale.hyunit.testkit.units.PongKind DIRECT
+  field net.haro0.hytale.hyunit.testkit.units.PongKind RAW
+  field net.haro0.hytale.hyunit.testkit.units.PongKind TICK
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.PongKind valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.PongKind[] values()
+net.haro0.hytale.hyunit.testkit.units.QuarterTurn
+  field net.haro0.hytale.hyunit.testkit.units.QuarterTurn NINETY
+  field net.haro0.hytale.hyunit.testkit.units.QuarterTurn NONE
+  field net.haro0.hytale.hyunit.testkit.units.QuarterTurn ONE_EIGHTY
+  field net.haro0.hytale.hyunit.testkit.units.QuarterTurn TWO_SEVENTY
+  method int degrees()
+  method net.haro0.hytale.hyunit.testkit.units.QuarterTurn valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.QuarterTurn[] values()
+net.haro0.hytale.hyunit.testkit.units.SceneUpdate
+  field net.haro0.hytale.hyunit.testkit.units.SceneUpdate FRAME
+  field net.haro0.hytale.hyunit.testkit.units.SceneUpdate PLAY
+  field net.haro0.hytale.hyunit.testkit.units.SceneUpdate SAVE
+  field net.haro0.hytale.hyunit.testkit.units.SceneUpdate STOP
+  field net.haro0.hytale.hyunit.testkit.units.SceneUpdate UPDATE
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.SceneUpdate valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.SceneUpdate[] values()
+net.haro0.hytale.hyunit.testkit.units.SmartMove
+  field net.haro0.hytale.hyunit.testkit.units.SmartMove EQUIP_OR_MERGE_STACK
+  field net.haro0.hytale.hyunit.testkit.units.SmartMove PUT_IN_HOTBAR_OR_BACKPACK
+  field net.haro0.hytale.hyunit.testkit.units.SmartMove PUT_IN_HOTBAR_OR_WINDOW
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.SmartMove valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.SmartMove[] values()
+net.haro0.hytale.hyunit.testkit.units.StackAction
+  field net.haro0.hytale.hyunit.testkit.units.StackAction PUT_ALL
+  field net.haro0.hytale.hyunit.testkit.units.StackAction QUICK_STACK
+  field net.haro0.hytale.hyunit.testkit.units.StackAction SORT
+  field net.haro0.hytale.hyunit.testkit.units.StackAction TAKE_ALL
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.StackAction valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.StackAction[] values()
+net.haro0.hytale.hyunit.testkit.units.StreamKind
+  field net.haro0.hytale.hyunit.testkit.units.StreamKind GAME
+  field net.haro0.hytale.hyunit.testkit.units.StreamKind VOICE
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.StreamKind valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.StreamKind[] values()
+net.haro0.hytale.hyunit.testkit.units.Visibility
+  field net.haro0.hytale.hyunit.testkit.units.Visibility FRIEND
+  field net.haro0.hytale.hyunit.testkit.units.Visibility LAN
+  field net.haro0.hytale.hyunit.testkit.units.Visibility OPEN
+  field net.haro0.hytale.hyunit.testkit.units.Visibility PRIVATE
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.Visibility valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.Visibility[] values()
+net.haro0.hytale.hyunit.testkit.units.WindowKind
+  field net.haro0.hytale.hyunit.testkit.units.WindowKind BASIC_CRAFTING
+  field net.haro0.hytale.hyunit.testkit.units.WindowKind CONTAINER
+  field net.haro0.hytale.hyunit.testkit.units.WindowKind DIAGRAM_CRAFTING
+  field net.haro0.hytale.hyunit.testkit.units.WindowKind MEMORIES
+  field net.haro0.hytale.hyunit.testkit.units.WindowKind POCKET_CRAFTING
+  field net.haro0.hytale.hyunit.testkit.units.WindowKind PROCESSING
+  field net.haro0.hytale.hyunit.testkit.units.WindowKind STRUCTURAL_CRAFTING
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.WindowKind valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.WindowKind[] values()
 net.haro0.hytale.hyunit.testkit.world.TestWorld
   ctor <init>(com.hypixel.hytale.server.core.universe.world.World)
   method boolean hasBlockEntity(int, int, int)
