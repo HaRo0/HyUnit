@@ -9,6 +9,7 @@ import com.hypixel.hytale.protocol.packets.worldmap.TeleportToWorldMapPosition;
 import com.hypixel.hytale.protocol.packets.worldmap.UpdateWorldMapVisible;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.units.Rgb;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -46,13 +47,14 @@ public final class BotWorldMap {
     @Sends(CreateUserMarker.class)
     @Uncalibrated(area = "worldmap")
     public TestPlayer createMapMarker(float x, float z, String name, String markerImage,
-                                      Color tintColor, boolean shared) throws Exception {
+                                      Rgb tintColor, boolean shared) throws Exception {
         CreateUserMarker marker = new CreateUserMarker();
         marker.x = x;
         marker.z = z;
         marker.name = name;
         marker.markerImage = markerImage;
-        marker.tintColor = tintColor;
+        marker.tintColor = tintColor == null ? null : new Color((byte) tintColor.red(),
+            (byte) tintColor.green(), (byte) tintColor.blue());
         marker.shared = shared;
         return send(marker);
     }

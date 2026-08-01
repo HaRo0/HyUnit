@@ -469,7 +469,7 @@ public final class TestPlayer implements AutoCloseable {
      */
     private void replyToPing(Ping ping) {
         try {
-            session().pong(ping.id, ping.time, PongKind.TICK, 0);
+            session().pong(ping.id, BotSession.fromProtocol(ping.time), PongKind.TICK, 0);
         } catch (Exception ignored) {
             // A failed pong is not worth failing a test over; the connection will show it.
         }

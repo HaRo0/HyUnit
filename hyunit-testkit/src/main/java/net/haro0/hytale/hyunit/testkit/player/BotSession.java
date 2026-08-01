@@ -24,7 +24,9 @@ import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.units.AssetRef;
 import net.haro0.hytale.hyunit.testkit.units.DisconnectKind;
+import net.haro0.hytale.hyunit.testkit.units.Host;
 import net.haro0.hytale.hyunit.testkit.units.LeaveReason;
 import net.haro0.hytale.hyunit.testkit.units.PongKind;
 import net.haro0.hytale.hyunit.testkit.units.Visibility;
@@ -33,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -128,6 +131,23 @@ public final class BotSession {
     }
 
     /**
+     * The wire form of an instant, or null for one that was never set. The mapping is the engine's
+     * own, in {@code WorldTimeResource.instantToInstantData}.
+     */
+    static InstantData toProtocol(Instant time) {
+        return time == null ? null : new InstantData(time.getEpochSecond(), time.getNano());
+    }
+
+    /**
+     * The instant a wire timestamp stands for, or null when the field was not set. Null is carried
+     * through rather than defaulted: a ping arrives with a nullable timestamp, and inventing one
+     * would put a value on the wire that no recording shows.
+     */
+    static Instant fromProtocol(InstantData time) {
+        return time == null ? null : Instant.ofEpochSecond(time.seconds, time.nanos);
+    }
+
+    /**
      * Opens a connection with this build's protocol CRC, the client version the testkit claims,
      * and the identity token a simulated player presents in place of a real session token.
      *
@@ -192,9 +212,15 @@ public final class BotSession {
      */
     @Sends(RequestAssets.class)
     @Uncalibrated(area = "session")
-    public TestPlayer requestAssets(Asset... assets) throws Exception {
+    public TestPlayer requestAssets(AssetRef... assets) throws Exception {
         RequestAssets request = new RequestAssets();
-        request.assets = assets;
+        request.assets = new Asset[assets.length];
+        for (int i = 0; i < assets.length; i++) {
+            Asset asset = new Asset();
+            asset.hash = assets[i].hash();
+            asset.name = assets[i].name();
+            request.assets[i] = asset;
+        }
         return send(request);
     }
 
@@ -290,7 +316,8 @@ public final class BotSession {
      * only needed by a test that drives the keepalive by hand.
      *
      * @param id the ping's id, echoed back
-     * @param time the ping's timestamp, echoed back
+     * @param time the ping's timestamp, echoed back; null echoes a ping that carried none, which is
+     *     what the field's nullability on the wire means
      * @param type what prompted the reply
      * @param packetQueueSize how many packets the client reports still queued
      * @return this player
@@ -298,11 +325,11 @@ public final class BotSession {
      */
     @Sends(Pong.class)
     @Uncalibrated(area = "session")
-    public TestPlayer pong(int id, InstantData time, PongKind type, int packetQueueSize)
+    public TestPlayer pong(int id, Instant time, PongKind type, int packetQueueSize)
             throws Exception {
         Pong pong = new Pong();
         pong.id = id;
-        pong.time = time;
+        pong.time = toProtocol(time);
         pong.type = PongType.fromValue(type.wireValue());
         pong.packetQueueSize = (short) packetQueueSize;
         return send(pong);
@@ -357,10 +384,16 @@ public final class BotSession {
      */
     @Sends(UpdateServerAccess.class)
     @Uncalibrated(area = "session")
-    public TestPlayer updateServerAccess(Visibility access, HostAddress... hosts) throws Exception {
+    public TestPlayer updateServerAccess(Visibility access, Host... hosts) throws Exception {
         UpdateServerAccess update = new UpdateServerAccess();
         update.access = Access.fromValue(access.wireValue());
-        update.hosts = hosts;
+        update.hosts = new HostAddress[hosts.length];
+        for (int i = 0; i < hosts.length; i++) {
+            HostAddress address = new HostAddress();
+            address.host = hosts[i].host();
+            address.port = (short) hosts[i].port();
+            update.hosts[i] = address;
+        }
         return send(update);
     }
 

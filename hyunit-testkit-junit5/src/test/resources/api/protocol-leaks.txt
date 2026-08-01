@@ -81,7 +81,6 @@ type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.
 unclassified  net.haro0.hytale.hyunit.testkit.Sends#value() -> java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>[]
 unclassified  net.haro0.hytale.hyunit.testkit.TestServer#raw() -> com.hypixel.hytale.server.core.HytaleServer
 unclassified  net.haro0.hytale.hyunit.testkit.TestServer#universe() -> com.hypixel.hytale.server.core.universe.Universe
-unclassified  net.haro0.hytale.hyunit.testkit.assertions.BlockAssert#hasRotation(com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple) -> net.haro0.hytale.hyunit.testkit.assertions.BlockAssert
 unclassified  net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert#<T extends com.hypixel.hytale.component.Component<com.hypixel.hytale.server.core.universe.world.storage.ChunkStore>> component(com.hypixel.hytale.component.ComponentType<com.hypixel.hytale.server.core.universe.world.storage.ChunkStore, T>) -> net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert<T>
 unclassified  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#neverReceived(java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert
 unclassified  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#received(java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert
@@ -93,13 +92,9 @@ unclassified  net.haro0.hytale.hyunit.testkit.player.BotInteraction#syncInteract
 unclassified  net.haro0.hytale.hyunit.testkit.player.BotInteraction#syncPlayerPreferences(com.hypixel.hytale.protocol.packets.player.SyncPlayerPreferences) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 unclassified  net.haro0.hytale.hyunit.testkit.player.BotSession#cachedSkin(java.util.UUID) -> java.util.Optional<com.hypixel.hytale.protocol.PlayerSkin>
 unclassified  net.haro0.hytale.hyunit.testkit.player.BotSession#defaultSkin() -> com.hypixel.hytale.protocol.PlayerSkin
-unclassified  net.haro0.hytale.hyunit.testkit.player.BotSession#pong(int, com.hypixel.hytale.protocol.InstantData, net.haro0.hytale.hyunit.testkit.units.PongKind, int) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-unclassified  net.haro0.hytale.hyunit.testkit.player.BotSession#requestAssets(com.hypixel.hytale.protocol.Asset[]) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 unclassified  net.haro0.hytale.hyunit.testkit.player.BotSession#skin(com.hypixel.hytale.protocol.PlayerSkin) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-unclassified  net.haro0.hytale.hyunit.testkit.player.BotSession#updateServerAccess(net.haro0.hytale.hyunit.testkit.units.Visibility, com.hypixel.hytale.protocol.HostAddress[]) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 unclassified  net.haro0.hytale.hyunit.testkit.player.BotUi#executePageCommand(java.lang.String, java.lang.String, com.hypixel.hytale.protocol.packets.interface_.UIDataValue) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 unclassified  net.haro0.hytale.hyunit.testkit.player.BotUi#sendWindowAction(int, com.hypixel.hytale.protocol.packets.window.WindowAction) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-unclassified  net.haro0.hytale.hyunit.testkit.player.BotWorldMap#createMapMarker(float, float, java.lang.String, java.lang.String, com.hypixel.hytale.protocol.Color, boolean) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(java.lang.Class<T>, java.time.Duration) -> T
 unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(java.lang.Class<T>, java.util.function.Predicate<T>, java.time.Duration) -> T
 unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#has(java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>) -> boolean
@@ -140,11 +135,6 @@ escape-hatch  net.haro0.hytale.hyunit.testkit.world.TestWorld#<init>(com.hypixel
 escape-hatch  net.haro0.hytale.hyunit.testkit.world.TestWorld#loadChunkTicking(int, int) -> com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk
 escape-hatch  net.haro0.hytale.hyunit.testkit.world.TestWorld#raw() -> com.hypixel.hytale.server.core.universe.world.World
 escape-hatch  net.haro0.hytale.hyunit.testkit.world.TestWorld#ticker() -> com.hypixel.hytale.server.core.universe.world.WorldTicker
-in-scope(step-4)  net.haro0.hytale.hyunit.testkit.assertions.BlockAssert#hasRotation(com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple) -> net.haro0.hytale.hyunit.testkit.assertions.BlockAssert
-in-scope(step-4)  net.haro0.hytale.hyunit.testkit.player.BotSession#pong(int, com.hypixel.hytale.protocol.InstantData, net.haro0.hytale.hyunit.testkit.units.PongKind, int) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-in-scope(step-4)  net.haro0.hytale.hyunit.testkit.player.BotSession#requestAssets(com.hypixel.hytale.protocol.Asset[]) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-in-scope(step-4)  net.haro0.hytale.hyunit.testkit.player.BotSession#updateServerAccess(net.haro0.hytale.hyunit.testkit.units.Visibility, com.hypixel.hytale.protocol.HostAddress[]) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-in-scope(step-4)  net.haro0.hytale.hyunit.testkit.player.BotWorldMap#createMapMarker(float, float, java.lang.String, java.lang.String, com.hypixel.hytale.protocol.Color, boolean) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 in-scope(step-5)  net.haro0.hytale.hyunit.testkit.player.BotUi#executePageCommand(java.lang.String, java.lang.String, com.hypixel.hytale.protocol.packets.interface_.UIDataValue) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 in-scope(step-6)  net.haro0.hytale.hyunit.testkit.player.BotSession#cachedSkin(java.util.UUID) -> java.util.Optional<com.hypixel.hytale.protocol.PlayerSkin>
 in-scope(step-6)  net.haro0.hytale.hyunit.testkit.player.BotSession#defaultSkin() -> com.hypixel.hytale.protocol.PlayerSkin

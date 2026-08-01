@@ -112,6 +112,8 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*AssertionsNeverAdvanceTimeTest'
         includeTestsMatching '*ProtocolLeakAllowListTest'
         includeTestsMatching '*MirroredEnumDriftTest'
+        includeTestsMatching '*ValueTypesTest'
+        includeTestsMatching '*InstantMappingTest'
     }
     outputs.upToDateWhen { false }
     testLogging {

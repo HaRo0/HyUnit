@@ -18,7 +18,7 @@ net.haro0.hytale.hyunit.testkit.TestServer
 net.haro0.hytale.hyunit.testkit.Uncalibrated
   method java.lang.String area()
 net.haro0.hytale.hyunit.testkit.assertions.BlockAssert
-  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert hasRotation(com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple)
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert hasRotation(net.haro0.hytale.hyunit.testkit.units.RotationSteps)
   method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert is(int)
   method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert is(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert isAir()
@@ -216,15 +216,15 @@ net.haro0.hytale.hyunit.testkit.player.BotSession
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer authToken(java.lang.String, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer clientReady(boolean, boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer passwordResponse(byte[])
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer pong(int, com.hypixel.hytale.protocol.InstantData, net.haro0.hytale.hyunit.testkit.units.PongKind, int)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestAssets(com.hypixel.hytale.protocol.Asset[])
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer pong(int, java.time.Instant, net.haro0.hytale.hyunit.testkit.units.PongKind, int)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestAssets(net.haro0.hytale.hyunit.testkit.units.AssetRef[])
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sendConnect()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sendDisconnect(net.haro0.hytale.hyunit.testkit.units.LeaveReason, net.haro0.hytale.hyunit.testkit.units.DisconnectKind)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sendPlayerOptions()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setServerAccess(net.haro0.hytale.hyunit.testkit.units.Visibility, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setupFinalize()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer skin(com.hypixel.hytale.protocol.PlayerSkin)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateServerAccess(net.haro0.hytale.hyunit.testkit.units.Visibility, com.hypixel.hytale.protocol.HostAddress[])
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateServerAccess(net.haro0.hytale.hyunit.testkit.units.Visibility, net.haro0.hytale.hyunit.testkit.units.Host[])
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer viewRadius(int)
 net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
@@ -254,7 +254,7 @@ net.haro0.hytale.hyunit.testkit.player.BotUi
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer openWindow(net.haro0.hytale.hyunit.testkit.units.WindowKind)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sendWindowAction(int, com.hypixel.hytale.protocol.packets.window.WindowAction)
 net.haro0.hytale.hyunit.testkit.player.BotWorldMap
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer createMapMarker(float, float, java.lang.String, java.lang.String, com.hypixel.hytale.protocol.Color, boolean)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer createMapMarker(float, float, java.lang.String, java.lang.String, net.haro0.hytale.hyunit.testkit.units.Rgb, boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer removeMapMarker(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer teleportToMapMarker(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer teleportToMapPosition(int, int)
@@ -310,6 +310,13 @@ net.haro0.hytale.hyunit.testkit.player.TestPlayer
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String, long)
   method void close()
   method void send(com.hypixel.hytale.protocol.Packet)
+net.haro0.hytale.hyunit.testkit.units.AssetRef
+  ctor <init>(java.lang.String, java.lang.String)
+  method boolean equals(java.lang.Object)
+  method int hashCode()
+  method java.lang.String hash()
+  method java.lang.String name()
+  method java.lang.String toString()
 net.haro0.hytale.hyunit.testkit.units.ButtonState
   field net.haro0.hytale.hyunit.testkit.units.ButtonState PRESSED
   field net.haro0.hytale.hyunit.testkit.units.ButtonState RELEASED
@@ -322,6 +329,13 @@ net.haro0.hytale.hyunit.testkit.units.DisconnectKind
   method int wireValue()
   method net.haro0.hytale.hyunit.testkit.units.DisconnectKind valueOf(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.units.DisconnectKind[] values()
+net.haro0.hytale.hyunit.testkit.units.Host
+  ctor <init>(java.lang.String, int)
+  method boolean equals(java.lang.Object)
+  method int hashCode()
+  method int port()
+  method java.lang.String host()
+  method java.lang.String toString()
 net.haro0.hytale.hyunit.testkit.units.LeaveReason
   field net.haro0.hytale.hyunit.testkit.units.LeaveReason CRASH
   field net.haro0.hytale.hyunit.testkit.units.LeaveReason PLAYER_ABORT
@@ -361,6 +375,25 @@ net.haro0.hytale.hyunit.testkit.units.QuarterTurn
   method int degrees()
   method net.haro0.hytale.hyunit.testkit.units.QuarterTurn valueOf(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.units.QuarterTurn[] values()
+net.haro0.hytale.hyunit.testkit.units.Rgb
+  ctor <init>(int, int, int)
+  method boolean equals(java.lang.Object)
+  method int blue()
+  method int green()
+  method int hashCode()
+  method int red()
+  method java.lang.String toString()
+net.haro0.hytale.hyunit.testkit.units.RotationSteps
+  ctor <init>(net.haro0.hytale.hyunit.testkit.units.QuarterTurn, net.haro0.hytale.hyunit.testkit.units.QuarterTurn, net.haro0.hytale.hyunit.testkit.units.QuarterTurn)
+  field net.haro0.hytale.hyunit.testkit.units.RotationSteps NONE
+  method boolean equals(java.lang.Object)
+  method int hashCode()
+  method java.lang.String toString()
+  method net.haro0.hytale.hyunit.testkit.units.QuarterTurn pitch()
+  method net.haro0.hytale.hyunit.testkit.units.QuarterTurn roll()
+  method net.haro0.hytale.hyunit.testkit.units.QuarterTurn yaw()
+  method net.haro0.hytale.hyunit.testkit.units.RotationSteps of(net.haro0.hytale.hyunit.testkit.units.QuarterTurn, net.haro0.hytale.hyunit.testkit.units.QuarterTurn, net.haro0.hytale.hyunit.testkit.units.QuarterTurn)
+  method net.haro0.hytale.hyunit.testkit.units.RotationSteps yaw(net.haro0.hytale.hyunit.testkit.units.QuarterTurn)
 net.haro0.hytale.hyunit.testkit.units.SceneUpdate
   field net.haro0.hytale.hyunit.testkit.units.SceneUpdate FRAME
   field net.haro0.hytale.hyunit.testkit.units.SceneUpdate PLAY

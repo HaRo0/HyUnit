@@ -4,6 +4,8 @@ import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import net.haro0.hytale.hyunit.testkit.units.QuarterTurn;
+import net.haro0.hytale.hyunit.testkit.units.RotationSteps;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
@@ -102,7 +104,7 @@ public final class BlockAssert {
      * @param rotation the yaw, pitch and roll triple the block must carry
      * @return this
      */
-    public BlockAssert hasRotation(RotationTuple rotation) {
+    public BlockAssert hasRotation(RotationSteps rotation) {
         if (rotation == null) {
             throw new IllegalArgumentException("rotation is null");
         }
@@ -119,22 +121,22 @@ public final class BlockAssert {
         WorldChunk chunk = check.world().raw()
             .getChunkIfInMemory(ChunkUtil.indexChunkFromBlock(x, z));
         if (chunk == null) {
-            return new Block(false, BlockType.EMPTY_ID, BlockType.EMPTY_KEY, RotationTuple.NONE);
+            return new Block(false, BlockType.EMPTY_ID, BlockType.EMPTY_KEY, RotationSteps.NONE);
         }
         int id = chunk.getBlock(x, y, z);
         return new Block(true, id, nameOf(id), rotationOf(chunk));
     }
 
-    private RotationTuple rotationOf(WorldChunk chunk) {
+    private RotationSteps rotationOf(WorldChunk chunk) {
         if (y < ChunkUtil.MIN_Y || y >= ChunkUtil.HEIGHT) {
-            return RotationTuple.NONE;
+            return RotationSteps.NONE;
         }
         BlockChunk blocks = chunk.getBlockChunk();
         if (blocks == null) {
-            return RotationTuple.NONE;
+            return RotationSteps.NONE;
         }
         BlockSection section = blocks.getSectionAtBlockY(y);
-        return section == null ? RotationTuple.NONE : section.getRotation(x, y, z);
+        return section == null ? RotationSteps.NONE : steps(section.getRotation(x, y, z));
     }
 
     private String describe(Block block) {
@@ -162,6 +164,13 @@ public final class BlockAssert {
         return BlockType.getAssetMap().getAssetOrDefault(id, BlockType.UNKNOWN).getId();
     }
 
-    private record Block(boolean chunkLoaded, int id, String name, RotationTuple rotation) {
+    private static RotationSteps steps(RotationTuple rotation) {
+        return rotation == null ? RotationSteps.NONE : new RotationSteps(
+            QuarterTurn.values()[rotation.yaw().ordinal()],
+            QuarterTurn.values()[rotation.pitch().ordinal()],
+            QuarterTurn.values()[rotation.roll().ordinal()]);
+    }
+
+    private record Block(boolean chunkLoaded, int id, String name, RotationSteps rotation) {
     }
 }
