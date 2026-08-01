@@ -4,6 +4,7 @@ import com.hypixel.hytale.protocol.Packet;
 import net.haro0.hytale.hyunit.testkit.player.Inbox;
 import net.haro0.hytale.hyunit.testkit.player.ReceivedPacket;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.player.ToClient;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -103,6 +104,64 @@ public final class BotAssert {
     public BotAssert after(Duration settle) {
         check.after(settle);
         return this;
+    }
+
+/**
+     * Asserts a packet of a kind arrived, waiting for it.
+     *
+     * @param token which packet
+     * @return this
+     */
+    public BotAssert received(ToClient<?> token) {
+        return received(token.type());
+    }
+
+    /**
+     * Asserts exactly this many packets of a kind arrived. Evaluated once.
+     *
+     * @param token which packet
+     * @param expected how many
+     * @return this
+     */
+    public BotAssert receivedExactly(ToClient<?> token, int expected) {
+        return receivedExactly(token.type(), expected);
+    }
+
+    /**
+     * Asserts no packet of a kind arrived. Evaluated once.
+     *
+     * @param token which packet
+     * @return this
+     */
+    public BotAssert neverReceived(ToClient<?> token) {
+        return neverReceived(token.type());
+    }
+
+    /**
+     * Asserts a packet of a kind arrived and satisfies a predicate, waiting for it.
+     *
+     * <p>The predicate's parameter is typed from the token, so a test names no protocol type to
+     * write one. Reading a <em>field</em> of the packet inside it is another matter: that is the
+     * boundary this facade does not close.
+     *
+     * @param <T> the packet type
+     * @param token which packet
+     * @param match what the packet must satisfy
+     * @return this
+     */
+    public <T extends Packet> BotAssert received(ToClient<T> token, Predicate<T> match) {
+        return received(token.type(), match);
+    }
+
+    /**
+     * The most recent packet of a kind, for asserting on further.
+     *
+     * @param <T> the packet type
+     * @param token which packet
+     * @return an assertion over that packet
+     */
+    public <T extends Packet> PacketAssert<T> lastReceived(ToClient<T> token) {
+        return lastReceived(token.type());
     }
 
     /**

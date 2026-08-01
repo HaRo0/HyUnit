@@ -48,6 +48,10 @@ final class GuardPaths {
         return required("hyunit.protocolLeaks");
     }
 
+    static Path probeSource() {
+        return required("hyunit.probeSource");
+    }
+
     static Path playerSourceDir() {
         return required("hyunit.playerSourceDir");
     }

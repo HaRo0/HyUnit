@@ -3,6 +3,7 @@ package net.haro0.hytale.hyunit.test;
 import com.hypixel.hytale.protocol.packets.connection.Ping;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.player.ToClient;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import org.junit.jupiter.api.Test;
 import org.joml.Vector3d;
@@ -101,7 +102,7 @@ class PlayerActionsTest extends HytaleServerTest {
         try (TestPlayer player = server.join("Idler")) {
             // The server pings on its own schedule, so ticks are not what this waits on.
             world.resume();
-            world.tryAwaitUntil(() -> player.inbox().has(Ping.class), Duration.ofSeconds(60));
+            world.tryAwaitUntil(() -> player.inbox().has(ToClient.PING), Duration.ofSeconds(60));
 
             assertTrue(player.inbox().has(Ping.class),
                 "expected at least one keepalive ping; saw " + player.inbox().names());

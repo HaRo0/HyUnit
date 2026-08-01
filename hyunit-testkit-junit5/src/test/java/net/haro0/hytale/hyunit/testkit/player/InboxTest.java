@@ -75,7 +75,7 @@ class InboxTest {
         Ping wanted = ping(2);
         inbox.record("Ping", wanted);
 
-        assertSame(wanted, inbox.await(Ping.class, p -> p.id == 2, Duration.ofMillis(50)));
+        assertSame(wanted, inbox.await(ToClient.PING, p -> p.id == 2, Duration.ofMillis(50)));
     }
 
     @Test
@@ -85,7 +85,7 @@ class InboxTest {
 
         Inbox next = inbox.sinceNow();
         assertFalse(next.has(Ping.class), "a view taken now must start empty");
-        assertTrue(inbox.has(Ping.class), "taking a view must not discard the player's history");
+        assertTrue(inbox.has(ToClient.PING), "taking a view must not discard the player's history");
 
         Ping second = ping(2);
         inbox.record("Ping", second);

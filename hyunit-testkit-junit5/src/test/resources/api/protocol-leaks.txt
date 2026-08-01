@@ -72,12 +72,17 @@ tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setTargetTypes(c
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#ungroup(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolUngroup) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 type-bound  net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert#satisfies(java.util.function.Predicate<T>) -> net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert<T>
 type-bound  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#<T extends com.hypixel.hytale.protocol.Packet> lastReceived(java.lang.Class<T>) -> net.haro0.hytale.hyunit.testkit.assertions.PacketAssert<T>
+type-bound  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#<T extends com.hypixel.hytale.protocol.Packet> lastReceived(net.haro0.hytale.hyunit.testkit.player.ToClient<T>) -> net.haro0.hytale.hyunit.testkit.assertions.PacketAssert<T>
 type-bound  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#<T extends com.hypixel.hytale.protocol.Packet> received(java.lang.Class<T>, java.util.function.Predicate<T>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert
+type-bound  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#<T extends com.hypixel.hytale.protocol.Packet> received(net.haro0.hytale.hyunit.testkit.player.ToClient<T>, java.util.function.Predicate<T>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert
 type-bound  net.haro0.hytale.hyunit.testkit.assertions.PacketAssert#satisfies(java.util.function.Predicate<T>) -> net.haro0.hytale.hyunit.testkit.assertions.PacketAssert<T>
 type-bound  net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert#satisfies(java.util.function.Predicate<T>) -> net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert<T>
 type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> awaitCount(java.lang.Class<T>, int, java.time.Duration) -> java.util.List<T>
+type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> awaitCount(net.haro0.hytale.hyunit.testkit.player.ToClient<T>, int, java.time.Duration) -> java.util.List<T>
 type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> last(java.lang.Class<T>) -> java.util.Optional<T>
+type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> last(net.haro0.hytale.hyunit.testkit.player.ToClient<T>) -> java.util.Optional<T>
 type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> of(java.lang.Class<T>) -> java.util.List<T>
+type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> of(net.haro0.hytale.hyunit.testkit.player.ToClient<T>) -> java.util.List<T>
 type-bound  net.haro0.hytale.hyunit.testkit.player.ToClient#type() -> java.lang.Class<T>
 unclassified  net.haro0.hytale.hyunit.testkit.Sends#value() -> java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>[]
 unclassified  net.haro0.hytale.hyunit.testkit.TestServer#raw() -> com.hypixel.hytale.server.core.HytaleServer
@@ -94,6 +99,8 @@ unclassified  net.haro0.hytale.hyunit.testkit.player.BotInteraction#syncPlayerPr
 unclassified  net.haro0.hytale.hyunit.testkit.player.BotUi#sendWindowAction(int, com.hypixel.hytale.protocol.packets.window.WindowAction) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(java.lang.Class<T>, java.time.Duration) -> T
 unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(java.lang.Class<T>, java.util.function.Predicate<T>, java.time.Duration) -> T
+unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(net.haro0.hytale.hyunit.testkit.player.ToClient<T>, java.time.Duration) -> T
+unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(net.haro0.hytale.hyunit.testkit.player.ToClient<T>, java.util.function.Predicate<T>, java.time.Duration) -> T
 unclassified  net.haro0.hytale.hyunit.testkit.player.Inbox#has(java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>) -> boolean
 unclassified  net.haro0.hytale.hyunit.testkit.player.PlayerOnServer#<T extends com.hypixel.hytale.component.Component<com.hypixel.hytale.server.core.universe.world.storage.EntityStore>> component(com.hypixel.hytale.component.ComponentType<com.hypixel.hytale.server.core.universe.world.storage.EntityStore, T>) -> T
 unclassified  net.haro0.hytale.hyunit.testkit.player.PlayerOnServer#playerRef() -> com.hypixel.hytale.server.core.universe.PlayerRef
@@ -133,6 +140,8 @@ escape-hatch  net.haro0.hytale.hyunit.testkit.world.TestWorld#loadChunkTicking(i
 escape-hatch  net.haro0.hytale.hyunit.testkit.world.TestWorld#raw() -> com.hypixel.hytale.server.core.universe.world.World
 escape-hatch  net.haro0.hytale.hyunit.testkit.world.TestWorld#ticker() -> com.hypixel.hytale.server.core.universe.world.WorldTicker
 marker  net.haro0.hytale.hyunit.testkit.Sends#value() -> java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>[]
+type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(net.haro0.hytale.hyunit.testkit.player.ToClient<T>, java.time.Duration) -> T
+type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> await(net.haro0.hytale.hyunit.testkit.player.ToClient<T>, java.util.function.Predicate<T>, java.time.Duration) -> T
 type-witness  net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert#<T extends com.hypixel.hytale.component.Component<com.hypixel.hytale.server.core.universe.world.storage.ChunkStore>> component(com.hypixel.hytale.component.ComponentType<com.hypixel.hytale.server.core.universe.world.storage.ChunkStore, T>) -> net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert<T>
 type-witness  net.haro0.hytale.hyunit.testkit.assertions.EntityAssert#withComponent(com.hypixel.hytale.component.ComponentType<com.hypixel.hytale.server.core.universe.world.storage.EntityStore, ?>) -> net.haro0.hytale.hyunit.testkit.assertions.EntityAssert
 type-witness  net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert#<T extends com.hypixel.hytale.component.Component<com.hypixel.hytale.server.core.universe.world.storage.EntityStore>> component(com.hypixel.hytale.component.ComponentType<com.hypixel.hytale.server.core.universe.world.storage.EntityStore, T>) -> net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert<T>

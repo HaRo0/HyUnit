@@ -14,6 +14,11 @@ import java.util.function.Predicate;
  * itself: an inventory update superseded by another, a position the server revised. The latest is
  * the one a real client would be acting on.
  *
+ * <p><b>Arrival is protocol-free; content is not.</b> Reaching this assertion names no protocol
+ * type, but reading a field of the packet inside {@code satisfies} does — it puts that type in the
+ * caller's own class file. Modelling packet contents is blocked on the same calibration as the
+ * generated tooling sends, so this is a stated boundary rather than an oversight.
+ *
  * @param <T> the packet type being read
  */
 public final class PacketAssert<T extends Packet> {

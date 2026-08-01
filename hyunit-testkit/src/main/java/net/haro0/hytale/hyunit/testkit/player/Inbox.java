@@ -42,7 +42,13 @@ import java.util.function.Predicate;
  *
  * <p>The waits poll in real time and never advance the world, which is the same contract as
  * {@link TestWorld#tryAwaitUntil}. On a world under manual control, drive ticks instead and read
- * afterwards: {@code world.stepUntil(() -> player.inbox().has(Type.class), 200)}.
+ * afterwards: {@code world.stepUntil(() -> player.inbox().has(ToClient.SOME_PACKET), 200)}.
+ *
+ * <p><b>Arrival is protocol-free; content is not.</b> Naming a packet with a {@link ToClient} token
+ * needs no import. Reading a <em>field</em> of one does: a predicate like
+ * {@code p -> p.id == 1} puts the protocol type in the caller's own class file even though the
+ * signature it is passed to does not mention it. Modelling packet contents is blocked on the same
+ * calibration as the generated tooling sends, so this is a stated boundary rather than an oversight.
  */
 public final class Inbox {
 
@@ -113,6 +119,76 @@ public final class Inbox {
             names.add(received.name());
         }
         return names;
+    }
+
+/**
+     * Every packet of a kind that has arrived.
+     *
+     * @param <T> the packet type
+     * @param token which packet
+     * @return the packets, oldest first
+     */
+    public <T extends Packet> List<T> of(ToClient<T> token) {
+        return of(token.type());
+    }
+
+    /**
+     * Whether a packet of a kind has arrived.
+     *
+     * @param token which packet
+     * @return true when at least one has arrived
+     */
+    public boolean has(ToClient<?> token) {
+        return has(token.type());
+    }
+
+    /**
+     * The most recent packet of a kind.
+     *
+     * @param <T> the packet type
+     * @param token which packet
+     * @return the packet, or empty when none has arrived
+     */
+    public <T extends Packet> Optional<T> last(ToClient<T> token) {
+        return last(token.type());
+    }
+
+    /**
+     * Waits for a packet of a kind.
+     *
+     * @param <T> the packet type
+     * @param token which packet
+     * @param timeout how long to wait
+     * @return the packet
+     */
+    public <T extends Packet> T await(ToClient<T> token, Duration timeout) {
+        return await(token.type(), timeout);
+    }
+
+    /**
+     * Waits for a packet of a kind that also matches.
+     *
+     * @param <T> the packet type
+     * @param token which packet
+     * @param match what the packet must satisfy
+     * @param timeout how long to wait
+     * @return the packet
+     */
+    public <T extends Packet> T await(ToClient<T> token, Predicate<T> match, Duration timeout) {
+        return await(token.type(), match, timeout);
+    }
+
+    /**
+     * Waits for a number of packets of a kind.
+     *
+     * @param <T> the packet type
+     * @param token which packet
+     * @param count how many to wait for
+     * @param timeout how long to wait
+     * @return the packets, oldest first
+     */
+    public <T extends Packet> List<T> awaitCount(ToClient<T> token, int count, Duration timeout) {
+        return awaitCount(token.type(), count, timeout);
     }
 
     /**

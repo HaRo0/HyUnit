@@ -75,6 +75,8 @@ tasks.withType(Test).configureEach {
     systemProperty 'hyunit.playerSourceDir', playerSourceDir.absolutePath
     systemProperty 'hyunit.protocolLeaks',
         file('src/test/resources/api/protocol-leaks.txt').absolutePath
+    systemProperty 'hyunit.probeSource',
+        file('src/test/java/net/haro0/hytale/hyunit/test/ProtocolFreeProbe.java').absolutePath
     systemProperty 'hyunit.statusReadme',
         rootProject.file('hyunit-testkit/README.md').absolutePath
 }
@@ -128,6 +130,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*UiValueTest'
         includeTestsMatching '*SkinTest'
         includeTestsMatching '*ToClientTokenSetTest'
+        includeTestsMatching '*ProtocolFreeProbeTest'
     }
     outputs.upToDateWhen { false }
     testLogging {
