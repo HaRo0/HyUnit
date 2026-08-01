@@ -13,6 +13,8 @@ import com.hypixel.hytale.protocol.packets.window.WindowAction;
 import com.hypixel.hytale.protocol.packets.window.WindowType;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.units.PageEvent;
+import net.haro0.hytale.hyunit.testkit.units.WindowKind;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -41,9 +43,9 @@ public final class BotUi {
      */
     @Sends(ClientOpenWindow.class)
     @Uncalibrated(area = "inventory")
-    public TestPlayer openWindow(WindowType type) throws Exception {
+    public TestPlayer openWindow(WindowKind type) throws Exception {
         ClientOpenWindow open = new ClientOpenWindow();
-        open.type = type;
+        open.type = WindowType.fromValue(type.wireValue());
         return send(open);
     }
 
@@ -106,9 +108,9 @@ public final class BotUi {
      */
     @Sends(CustomPageEvent.class)
     @Uncalibrated(area = "interaction")
-    public TestPlayer customPageEvent(CustomPageEventType type, String data) throws Exception {
+    public TestPlayer customPageEvent(PageEvent type, String data) throws Exception {
         CustomPageEvent event = new CustomPageEvent();
-        event.type = type;
+        event.type = CustomPageEventType.fromValue(type.wireValue());
         event.data = data;
         return send(event);
     }

@@ -52,7 +52,7 @@ class SemanticActionsTest {
                     + " rather than TestPlayer, so it cannot be chained.");
             }
             for (Parameter parameter : method.getParameters()) {
-                if (parameter.getType().getName().startsWith("com.hypixel.hytale.protocol")) {
+                if (parameter.getType().getName().startsWith("com.hypixel.")) {
                     wrong.add(method + " takes " + parameter.getType().getName()
                         + ", which is a wire type.");
                 }

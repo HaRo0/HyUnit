@@ -19,6 +19,8 @@ import com.hypixel.hytale.server.core.inventory.InventoryComponent;
 import net.haro0.hytale.hyunit.testkit.SemanticAction;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.units.SmartMove;
+import net.haro0.hytale.hyunit.testkit.units.StackAction;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -171,12 +173,12 @@ public final class BotInventory {
     @Sends(SmartMoveItemStack.class)
     @Uncalibrated(area = "inventory")
     public TestPlayer smartMoveItem(int fromSectionId, int fromSlot, int quantity,
-                                    SmartMoveType moveType) throws Exception {
+                                    SmartMove moveType) throws Exception {
         SmartMoveItemStack move = new SmartMoveItemStack();
         move.fromSectionId = fromSectionId;
         move.fromSlotId = fromSlot;
         move.quantity = quantity;
-        move.moveType = moveType;
+        move.moveType = SmartMoveType.fromValue(moveType.wireValue());
         return send(move);
     }
 
@@ -191,11 +193,11 @@ public final class BotInventory {
      */
     @Sends(InventoryAction.class)
     @Uncalibrated(area = "inventory")
-    public TestPlayer inventoryAction(int inventorySectionId, InventoryActionType actionType,
+    public TestPlayer inventoryAction(int inventorySectionId, StackAction actionType,
                                       int actionData) throws Exception {
         InventoryAction action = new InventoryAction();
         action.inventorySectionId = inventorySectionId;
-        action.inventoryActionType = actionType;
+        action.inventoryActionType = InventoryActionType.fromValue(actionType.wireValue());
         action.actionData = (byte) actionData;
         return send(action);
     }
@@ -250,11 +252,11 @@ public final class BotInventory {
      */
     @Sends(SmartGiveCreativeItem.class)
     @Uncalibrated(area = "inventory")
-    public TestPlayer smartGiveCreativeItem(String itemId, int quantity, SmartMoveType moveType)
+    public TestPlayer smartGiveCreativeItem(String itemId, int quantity, SmartMove moveType)
             throws Exception {
         SmartGiveCreativeItem give = new SmartGiveCreativeItem();
         give.item = itemQuantity(itemId, quantity);
-        give.moveType = moveType;
+        give.moveType = SmartMoveType.fromValue(moveType.wireValue());
         return send(give);
     }
 

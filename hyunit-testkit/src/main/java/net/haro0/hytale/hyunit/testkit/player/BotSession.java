@@ -24,6 +24,10 @@ import com.hypixel.hytale.protocol.packets.setup.SetupFinalize;
 import com.hypixel.hytale.protocol.packets.setup.ViewRadius;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.units.DisconnectKind;
+import net.haro0.hytale.hyunit.testkit.units.LeaveReason;
+import net.haro0.hytale.hyunit.testkit.units.PongKind;
+import net.haro0.hytale.hyunit.testkit.units.Visibility;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -294,12 +298,12 @@ public final class BotSession {
      */
     @Sends(Pong.class)
     @Uncalibrated(area = "session")
-    public TestPlayer pong(int id, InstantData time, PongType type, int packetQueueSize)
+    public TestPlayer pong(int id, InstantData time, PongKind type, int packetQueueSize)
             throws Exception {
         Pong pong = new Pong();
         pong.id = id;
         pong.time = time;
-        pong.type = type;
+        pong.type = PongType.fromValue(type.wireValue());
         pong.packetQueueSize = (short) packetQueueSize;
         return send(pong);
     }
@@ -318,11 +322,11 @@ public final class BotSession {
      */
     @Sends(ClientDisconnect.class)
     @Uncalibrated(area = "session")
-    public TestPlayer sendDisconnect(ClientDisconnectReason reason, DisconnectType type)
+    public TestPlayer sendDisconnect(LeaveReason reason, DisconnectKind type)
             throws Exception {
         ClientDisconnect disconnect = new ClientDisconnect();
-        disconnect.reason = reason;
-        disconnect.type = type;
+        disconnect.reason = ClientDisconnectReason.fromValue(reason.wireValue());
+        disconnect.type = DisconnectType.fromValue(type.wireValue());
         return send(disconnect);
     }
 
@@ -336,9 +340,9 @@ public final class BotSession {
      */
     @Sends(SetServerAccess.class)
     @Uncalibrated(area = "session")
-    public TestPlayer setServerAccess(Access access, String password) throws Exception {
+    public TestPlayer setServerAccess(Visibility access, String password) throws Exception {
         SetServerAccess set = new SetServerAccess();
-        set.access = access;
+        set.access = Access.fromValue(access.wireValue());
         set.password = password;
         return send(set);
     }
@@ -353,9 +357,9 @@ public final class BotSession {
      */
     @Sends(UpdateServerAccess.class)
     @Uncalibrated(area = "session")
-    public TestPlayer updateServerAccess(Access access, HostAddress... hosts) throws Exception {
+    public TestPlayer updateServerAccess(Visibility access, HostAddress... hosts) throws Exception {
         UpdateServerAccess update = new UpdateServerAccess();
-        update.access = access;
+        update.access = Access.fromValue(access.wireValue());
         update.hosts = hosts;
         return send(update);
     }

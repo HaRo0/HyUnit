@@ -10,6 +10,8 @@ import com.hypixel.hytale.protocol.packets.stream.StreamType;
 import com.hypixel.hytale.protocol.packets.voice.VoiceData;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.units.SceneUpdate;
+import net.haro0.hytale.hyunit.testkit.units.StreamKind;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -58,9 +60,9 @@ public final class BotMedia {
      */
     @Sends(StreamOpen.class)
     @Uncalibrated(area = "media")
-    public TestPlayer openStream(StreamType type) throws Exception {
+    public TestPlayer openStream(StreamKind type) throws Exception {
         StreamOpen open = new StreamOpen();
-        open.type = type;
+        open.type = StreamType.fromValue(type.wireValue());
         return send(open);
     }
 
@@ -101,13 +103,13 @@ public final class BotMedia {
     @Sends(UpdateMachinimaScene.class)
     @Uncalibrated(area = "media")
     public TestPlayer updateMachinimaScene(String player, String sceneName, float frame,
-                                           SceneUpdateType updateType, byte[] scene)
+                                           SceneUpdate updateType, byte[] scene)
             throws Exception {
         UpdateMachinimaScene update = new UpdateMachinimaScene();
         update.player = player;
         update.sceneName = sceneName;
         update.frame = frame;
-        update.updateType = updateType;
+        update.updateType = SceneUpdateType.fromValue(updateType.wireValue());
         update.scene = scene;
         return send(update);
     }

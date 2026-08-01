@@ -7,12 +7,12 @@ import com.hypixel.hytale.protocol.io.PacketIO;
 import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.auth.ConnectAccept;
 import com.hypixel.hytale.protocol.packets.connection.Ping;
-import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.protocol.packets.connection.RequestInsecurePlayerOptions;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import net.haro0.hytale.hyunit.testkit.TestServer;
+import net.haro0.hytale.hyunit.testkit.units.PongKind;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
@@ -469,7 +469,7 @@ public final class TestPlayer implements AutoCloseable {
      */
     private void replyToPing(Ping ping) {
         try {
-            session().pong(ping.id, ping.time, PongType.Tick, 0);
+            session().pong(ping.id, ping.time, PongKind.TICK, 0);
         } catch (Exception ignored) {
             // A failed pong is not worth failing a test over; the connection will show it.
         }

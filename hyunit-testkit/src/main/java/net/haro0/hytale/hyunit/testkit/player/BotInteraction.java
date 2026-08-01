@@ -20,6 +20,8 @@ import com.hypixel.hytale.protocol.packets.world.SetPaused;
 import net.haro0.hytale.hyunit.testkit.SemanticAction;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
+import net.haro0.hytale.hyunit.testkit.units.ButtonState;
+import net.haro0.hytale.hyunit.testkit.units.MouseButton;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -52,15 +54,15 @@ public final class BotInteraction {
      */
     @Sends(MouseInteraction.class)
     @Uncalibrated(area = "interaction")
-    public TestPlayer clickBlock(int x, int y, int z, MouseButtonType button, MouseButtonState state)
+    public TestPlayer clickBlock(int x, int y, int z, MouseButton button, ButtonState state)
             throws Exception {
         MouseInteraction interaction = new MouseInteraction();
         interaction.clientTimestamp = System.currentTimeMillis();
         interaction.activeSlot = player.activeSlot;
 
         MouseButtonEvent event = new MouseButtonEvent();
-        event.mouseButtonType = button;
-        event.state = state;
+        event.mouseButtonType = MouseButtonType.fromValue(button.wireValue());
+        event.state = MouseButtonState.fromValue(state.wireValue());
         event.clicks = 1;
         interaction.mouseButton = event;
 
@@ -84,8 +86,8 @@ public final class BotInteraction {
     @Sends(MouseInteraction.class)
     @Uncalibrated(area = "interaction")
     public TestPlayer breakBlock(int x, int y, int z) throws Exception {
-        clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Pressed);
-        return clickBlock(x, y, z, MouseButtonType.Left, MouseButtonState.Released);
+        clickBlock(x, y, z, MouseButton.LEFT, ButtonState.PRESSED);
+        return clickBlock(x, y, z, MouseButton.LEFT, ButtonState.RELEASED);
     }
 
     /**
@@ -100,8 +102,8 @@ public final class BotInteraction {
     @Sends(MouseInteraction.class)
     @Uncalibrated(area = "interaction")
     public TestPlayer useBlock(int x, int y, int z) throws Exception {
-        clickBlock(x, y, z, MouseButtonType.Right, MouseButtonState.Pressed);
-        return clickBlock(x, y, z, MouseButtonType.Right, MouseButtonState.Released);
+        clickBlock(x, y, z, MouseButton.RIGHT, ButtonState.PRESSED);
+        return clickBlock(x, y, z, MouseButton.RIGHT, ButtonState.RELEASED);
     }
 
     /**
@@ -116,7 +118,7 @@ public final class BotInteraction {
      */
     @Sends(MouseInteraction.class)
     @Uncalibrated(area = "interaction")
-    public TestPlayer click(MouseButtonType button, MouseButtonState state, String itemInHandId)
+    public TestPlayer click(MouseButton button, ButtonState state, String itemInHandId)
             throws Exception {
         MouseInteraction interaction = new MouseInteraction();
         interaction.clientTimestamp = System.currentTimeMillis();
@@ -124,8 +126,8 @@ public final class BotInteraction {
         interaction.itemInHandId = itemInHandId;
 
         MouseButtonEvent event = new MouseButtonEvent();
-        event.mouseButtonType = button;
-        event.state = state;
+        event.mouseButtonType = MouseButtonType.fromValue(button.wireValue());
+        event.state = MouseButtonState.fromValue(state.wireValue());
         event.clicks = 1;
         interaction.mouseButton = event;
 
@@ -258,8 +260,8 @@ public final class BotInteraction {
     @Sends(MouseInteraction.class)
     @Uncalibrated(area = "interaction")
     public TestPlayer attack() throws Exception {
-        click(MouseButtonType.Left, MouseButtonState.Pressed, null);
-        return click(MouseButtonType.Left, MouseButtonState.Released, null);
+        click(MouseButton.LEFT, ButtonState.PRESSED, null);
+        return click(MouseButton.LEFT, ButtonState.RELEASED, null);
     }
 
     /**
@@ -273,8 +275,8 @@ public final class BotInteraction {
     @Sends(MouseInteraction.class)
     @Uncalibrated(area = "interaction")
     public TestPlayer interact() throws Exception {
-        click(MouseButtonType.Right, MouseButtonState.Pressed, null);
-        return click(MouseButtonType.Right, MouseButtonState.Released, null);
+        click(MouseButton.RIGHT, ButtonState.PRESSED, null);
+        return click(MouseButton.RIGHT, ButtonState.RELEASED, null);
     }
 
     /**
@@ -289,8 +291,8 @@ public final class BotInteraction {
     @Sends(MouseInteraction.class)
     @Uncalibrated(area = "interaction")
     public TestPlayer useHeldItem(String itemId) throws Exception {
-        click(MouseButtonType.Right, MouseButtonState.Pressed, itemId);
-        return click(MouseButtonType.Right, MouseButtonState.Released, itemId);
+        click(MouseButton.RIGHT, ButtonState.PRESSED, itemId);
+        return click(MouseButton.RIGHT, ButtonState.RELEASED, itemId);
     }
 
     private TestPlayer send(Packet packet) throws Exception {
