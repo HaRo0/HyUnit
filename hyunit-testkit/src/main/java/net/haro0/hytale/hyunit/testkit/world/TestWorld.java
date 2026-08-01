@@ -3,12 +3,14 @@ package net.haro0.hytale.hyunit.testkit.world;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.logger.sentry.SkipSentryException;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import com.hypixel.hytale.server.core.universe.world.chunk.BlockComponentChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import net.haro0.hytale.hyunit.testkit.internal.WorldSettle;
 import net.haro0.hytale.hyunit.world.WorldTickers;
 
 import java.time.Duration;
@@ -69,6 +71,17 @@ public final class TestWorld {
         return this;
     }
 
+    /**
+     * Whether base ticking is stopped, so this world advances only when {@link #step} drives it.
+     *
+     * <p>Reports the state {@link #freeze} and {@link #resume} switch between, not whether ticks
+     * happen to be draining right now: a running world handed manual ticks is under manual control
+     * for as long as they last, and is still not frozen.
+     */
+    public boolean isFrozen() {
+        return ticker.keepManual();
+    }
+
     /** Drives exactly {@code ticks} manual ticks and waits for them to drain. */
     public TestWorld step(int ticks) {
         long start = world.getTick();
@@ -103,7 +116,34 @@ public final class TestWorld {
     }
 
     /**
-     * Like {@link #awaitUntil} but reports the outcome instead of failing, so the caller can assert
+     * Polls {@code condition} in real time, without driving ticks, and says what was being waited
+     * for when it never holds.
+     *
+     * <p>The escape hatch for what the assertion layer has no vocabulary for, and it fails the way
+     * that layer does: {@code description} is quoted back, this world's tick control is reported
+     * beside it, and a world that can no longer advance ends the wait immediately instead of
+     * spending the whole timeout arriving at the same answer.
+     *
+     * <p>{@link #awaitUntil(BooleanSupplier, Duration)} deliberately does none of that and must
+     * stay as it is. {@link #step} calls it, so a version that gave up on a world nothing was
+     * currently advancing would abandon precisely the frozen world {@code step} exists to drive.
+     *
+     * @param condition polled until it holds
+     * @param description what {@code condition} means, quoted back in the failure message
+     * @param timeout how long to keep polling
+     * @throws AssertionError if the condition never holds
+     */
+    public void awaitUntil(BooleanSupplier condition, String description, Duration timeout) {
+        if (description == null || description.isBlank()) {
+            throw new IllegalArgumentException("A description is what this overload adds over the"
+                + " two-argument one, so it cannot be blank.");
+        }
+        WorldSettle.condition(this, condition, description, timeout);
+    }
+
+    /**
+     * Like {@link #awaitUntil(BooleanSupplier, Duration)} but reports the outcome instead of
+     * failing, so the caller can assert
      * with a message of its own. Use this when waiting on something the server sends on its own
      * schedule — keepalives, player-list announcements — where stepping ticks can outrun delivery.
      *
@@ -160,6 +200,45 @@ public final class TestWorld {
         CompletableFuture<T> future = CompletableFuture.supplyAsync(task, world);
         if (!stepUntil(future::isDone, 2_000)) {
             throw new AssertionError("World task did not complete within budget");
+        }
+        return future.join();
+    }
+
+    /**
+     * Runs {@code task} on the world thread and returns its result <strong>without driving a single
+     * tick</strong>, waiting in real time for a tick something else produces.
+     *
+     * <p>The counterpart to {@link #call}, which steps the world until its task drains. Use this to
+     * read server state in an assertion, where advancing time would change the very thing being
+     * asserted. On a frozen world with no pending steps nothing drains the queue, so the wait there
+     * can only expire.
+     *
+     * <p>Called on the world thread the task is evaluated inline, and inline is <strong>one-shot
+     * </strong>: no waiting and no stepping happen, because the caller is holding the thread that
+     * would have to do either.
+     *
+     * @param task the read to run on the world thread
+     * @param timeout how long to wait for a tick to drain it
+     * @param <T> what the read returns
+     * @return the result of {@code task}
+     * @throws AssertionError if the wait expires, or if the world has stopped accepting tasks
+     */
+    public <T> T read(Supplier<T> task, Duration timeout) {
+        if (world.isInThread()) {
+            return task.get();
+        }
+        CompletableFuture<T> future;
+        try {
+            future = CompletableFuture.supplyAsync(task, world);
+        } catch (SkipSentryException e) {
+            throw new AssertionError("World '" + world.getName() + "' is no longer accepting tasks,"
+                + " so a read can never be drained.", e);
+        }
+        if (!tryAwaitUntil(future::isDone, timeout)) {
+            // The queued task is left behind deliberately: CompletableFuture's AsyncSupply skips a
+            // completed future's supplier, so the residue is one inert object on an unbounded queue.
+            throw new AssertionError("World read was not drained within " + timeout
+                + " — is the world frozen with no pending steps?");
         }
         return future.join();
     }

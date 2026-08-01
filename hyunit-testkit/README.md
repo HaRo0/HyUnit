@@ -10,7 +10,8 @@ dependency** — deliberately, so runners other than JUnit can use it.
 | `net.haro0.hytale.hyunit.testkit` | `TestServer`, the agent entry point, and the `@Sends`, `@SemanticAction` and `@Uncalibrated` markers |
 | `...testkit.world` | `TestWorld` |
 | `...testkit.player` | `TestPlayer`, all eleven `Bot*` facades, `Inbox`/`ReceivedPacket`, `PlayerOnServer` |
-| `...testkit.internal` | movement simulation; not published surface, excluded from javadoc |
+| `...testkit.assertions` | `HyUnitAssertions` and the fluent assertion types it returns |
+| `...testkit.internal` | movement simulation and the assertion layer's waiter; not published surface, excluded from javadoc |
 
 The player's facades share a package with `TestPlayer` rather than sitting under it, because they
 reach state it does not publish — the slot interactions report as active, the skin the login sends.
@@ -35,6 +36,18 @@ handles it; elsewhere use `-javaagent:hyunit-testkit.jar`, which the jar's `Prem
 things the server does on its own schedule. `run`/`call` execute on the world thread and drive ticks
 until the task completes. `blockComponent` returns the live component and must be called on the
 world thread.
+
+`read(task, timeout)` is the counterpart to `call`: it runs on the world thread too, but drives
+**no** ticks and waits in real time for one something else produces. It is what the assertion layer
+reads through. `isFrozen()` reports whether base ticking is stopped — the state `freeze()` and
+`resume()` switch between, not whether ticks happen to be draining right now.
+
+`awaitUntil(condition, description, timeout)` is the three-argument overload: it polls the same way
+but names what was being waited for when it fails, reports the world's tick control beside it, and
+gives up at once on a world that can no longer advance rather than spending the whole timeout
+reaching the same answer. The two-argument form deliberately does none of that and stays as it is —
+`step` calls it, so a version that gave up on a world nothing was currently advancing would abandon
+precisely the frozen world `step` exists to drive.
 
 Freezing is sticky until `resume()`, and the server is shared, so restore it in a `finally`.
 
@@ -97,6 +110,70 @@ The waits poll in real time and never advance the world, the same contract as
 `TestWorld.tryAwaitUntil`. On a frozen world, drive ticks instead:
 `world.stepUntil(() -> player.inbox().has(Type.class), 200)`. A login is the exception — it drives
 ticks itself, because a join has to work whatever a test did to the world.
+
+## Assertions
+
+`assertOnServer` and `assertOnBot` are static, in `...testkit.assertions.HyUnitAssertions`, and throw
+plain `AssertionError`. That keeps the no-test-framework rule intact — the messages are what a runner
+shows, and there is nothing here for JUnit to own.
+
+```java
+import static net.haro0.hytale.hyunit.testkit.assertions.HyUnitAssertions.*;
+
+assertOnServer(world).block(10, 64, 10).is("Stone");
+assertOnServer(player).position().is(10, 64, 10, 0.5);
+assertOnBot(player).message(text -> text.contains("mymod.hello"));
+```
+
+There are three entries because there are two different questions, and one of them has two subjects.
+`assertOnServer(world)` and `assertOnServer(player)` read what the server holds. `assertOnBot(player)`
+reads what the player was told. **Prefer the server.** A simulated player's send is a request the
+server may decline, so the packet leaving is not evidence anything happened; `assertOnBot` is for
+when the traffic itself is the behaviour under test — a command's reply, a kick, a window the server
+opens. Its reads outlive the connection, which is what makes asserting on what arrived before a
+disconnect possible at all.
+
+**Nothing here advances the world.** Every server-side read is queued onto the world thread and
+waited for in real time, because an assertion that steps ticks changes the state it claims to be
+reporting. That is enforced by `AssertionsNeverAdvanceTimeTest`, which reads the compiled classes and
+fails on a call to anything that drives the world.
+
+The price is that on a **frozen** world nothing drains the read, so the only answer a default
+assertion can give there is that the world is frozen. `.stepping(n)` is what buys ticks for it:
+
+```java
+world.freeze();
+assertOnServer(world).stepping(20).entity().withComponent(NPCEntity.getComponentType()).count(3);
+```
+
+`.stepping(n)` is only legal on a frozen world — on a running one, seizing manual control would
+compress over a second of game time into a handful of ticks. It drives one tick at a time and queues
+the observation before each, so the ticks a test consumes are a function of the test rather than of
+the scheduler. It spends at most `n + 1`: the caller buys `n`, and one more is issued to drain the
+observation of the last of them, which is otherwise unobservable.
+
+Waiting depends on what is being asserted, and every terminal declares which it is rather than
+having it inferred from its name:
+
+- **Positive** assertions poll until they hold or the timeout expires, five seconds by default.
+  `.within(duration)` changes that.
+- **Negative** ones — absence, non-change, inequality — are evaluated **exactly once** and never
+  waited on. Polling until an absence holds would pass on the first look, before whatever is being
+  denied had a chance to appear.
+
+So `.within` on a negative **throws**. It is writable, and `assertOnBot(p).within(ofSeconds(5))
+.neverReceived(X.class)` reads as "for five seconds, X never arrives" — but under one-shot evaluation
+it would take a single instant snapshot and pass trivially, which is the worst thing an assertion
+layer can do. To assert an absence after a settling period, say so: `.after(duration)` waits and then
+looks once. For the same reason `.count(0)` and `.receivedExactly(X, 0)` throw and point at
+`.absent()` and `.neverReceived()` — a count of zero is an absence wearing an equality.
+
+`.stepping`, `.within` and `.after` configure the whole chain, so they are only valid on the entry
+before a subject is chosen; `.within` and `.after` are mutually exclusive.
+
+Two reads keep their old stepping behaviour and are **not** part of this layer:
+`PlayerOnServer.component()` and `PlayerOnServer.position()` drive the world until their read drains.
+Reach for `assertOnServer(player).component(...)` / `.position()` in an assertion instead.
 
 ## The to-server surface
 

@@ -93,7 +93,7 @@ final class GuardPaths {
     }
 
     /** Binary names of every class in the published package, from a build directory or a jar. */
-    private static List<String> classNames() {
+    static List<String> classNames() {
         Path source = codeSource();
         String prefix = TESTKIT_PACKAGE.replace('.', '/');
         List<String> names = new ArrayList<>();
@@ -127,7 +127,7 @@ final class GuardPaths {
         return path.substring(0, path.length() - ".class".length()).replace('/', '.');
     }
 
-    private static Path codeSource() {
+    static Path codeSource() {
         try {
             return Path.of(TestPlayer.class.getProtectionDomain().getCodeSource()
                 .getLocation().toURI());

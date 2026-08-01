@@ -351,6 +351,17 @@ public final class TestPlayer implements AutoCloseable {
         gameStream.writeAndFlush(out).sync();
     }
 
+    /**
+     * Whether this player's connection is still up. False once {@link #close} has run or the server
+     * has dropped it — {@link #inbox} keeps everything received before that, so a disconnected
+     * player is still worth reading.
+     *
+     * @return true while the connection is live
+     */
+    public boolean isConnected() {
+        return quicChannel.isActive();
+    }
+
     @Override
     public void close() {
         try {

@@ -17,6 +17,82 @@ net.haro0.hytale.hyunit.testkit.TestServer
   method void shutdown()
 net.haro0.hytale.hyunit.testkit.Uncalibrated
   method java.lang.String area()
+net.haro0.hytale.hyunit.testkit.assertions.BlockAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert hasRotation(com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple)
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert is(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert is(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert isAir()
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert isNot(java.lang.String)
+net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert satisfies(java.util.function.Predicate)
+net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert component(com.hypixel.hytale.component.ComponentType)
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert absent()
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert exists()
+net.haro0.hytale.hyunit.testkit.assertions.BotAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert after(java.time.Duration)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert message(java.util.function.Predicate)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert neverReceived(java.lang.Class)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert noMessage(java.util.function.Predicate)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert received(java.lang.Class)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert received(java.lang.Class, java.util.function.Predicate)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert receivedExactly(java.lang.Class, int)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert since(java.time.Instant)
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert sinceNow()
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert within(java.time.Duration)
+  method net.haro0.hytale.hyunit.testkit.assertions.PacketAssert lastReceived(java.lang.Class)
+net.haro0.hytale.hyunit.testkit.assertions.DroppedItemAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.DroppedItemAssert absent()
+  method net.haro0.hytale.hyunit.testkit.assertions.DroppedItemAssert exists()
+  method net.haro0.hytale.hyunit.testkit.assertions.DroppedItemAssert near(double, double, double, double)
+  method net.haro0.hytale.hyunit.testkit.assertions.DroppedItemAssert withQuantity(int)
+net.haro0.hytale.hyunit.testkit.assertions.EntityAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.EntityAssert absent()
+  method net.haro0.hytale.hyunit.testkit.assertions.EntityAssert count(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.EntityAssert exists()
+  method net.haro0.hytale.hyunit.testkit.assertions.EntityAssert near(double, double, double, double)
+  method net.haro0.hytale.hyunit.testkit.assertions.EntityAssert withComponent(com.hypixel.hytale.component.ComponentType)
+net.haro0.hytale.hyunit.testkit.assertions.HyUnitAssertions
+  method net.haro0.hytale.hyunit.testkit.assertions.BotAssert assertOnBot(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert assertOnServer(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert assertOnServer(net.haro0.hytale.hyunit.testkit.world.TestWorld)
+net.haro0.hytale.hyunit.testkit.assertions.InventoryAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.InventoryAssert contains(java.lang.String, int)
+  method net.haro0.hytale.hyunit.testkit.assertions.SlotAssert slot(int, int)
+net.haro0.hytale.hyunit.testkit.assertions.PacketAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.PacketAssert satisfies(java.util.function.Predicate)
+net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.InventoryAssert inventory()
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert after(java.time.Duration)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert hasPermission(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert joined()
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert lacksPermission(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert notJoined()
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert stepping(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert within(java.time.Duration)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert component(com.hypixel.hytale.component.ComponentType)
+  method net.haro0.hytale.hyunit.testkit.assertions.PositionAssert position()
+net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert satisfies(java.util.function.Predicate)
+net.haro0.hytale.hyunit.testkit.assertions.PositionAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.PositionAssert hasNotMovedFrom(org.joml.Vector3d, double)
+  method net.haro0.hytale.hyunit.testkit.assertions.PositionAssert is(double, double, double, double)
+  method net.haro0.hytale.hyunit.testkit.assertions.PositionAssert isWithin(double, double, double, double)
+net.haro0.hytale.hyunit.testkit.assertions.SlotAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.SlotAssert holds(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.SlotAssert isEmpty()
+net.haro0.hytale.hyunit.testkit.assertions.WorldAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert block(int, int, int)
+  method net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert blockEntity(int, int, int)
+  method net.haro0.hytale.hyunit.testkit.assertions.DroppedItemAssert itemDropped(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.EntityAssert entity()
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert after(java.time.Duration)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert chunkLoaded(int, int)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert hourIs(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert matching(java.util.function.Predicate, java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert moonPhaseIs(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert stepping(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert within(java.time.Duration)
 net.haro0.hytale.hyunit.testkit.player.BotAssetEditor
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer activateButton(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorActivateButton)
@@ -212,6 +288,7 @@ net.haro0.hytale.hyunit.testkit.player.ReceivedPacket
   method java.lang.String toString()
   method java.time.Instant arrivedAt()
 net.haro0.hytale.hyunit.testkit.player.TestPlayer
+  method boolean isConnected()
   method java.lang.String username()
   method java.util.UUID uuid()
   method net.haro0.hytale.hyunit.testkit.player.BotAssetEditor assetEditor()
@@ -236,6 +313,7 @@ net.haro0.hytale.hyunit.testkit.player.TestPlayer
 net.haro0.hytale.hyunit.testkit.world.TestWorld
   ctor <init>(com.hypixel.hytale.server.core.universe.world.World)
   method boolean hasBlockEntity(int, int, int)
+  method boolean isFrozen()
   method boolean stepUntil(java.util.function.BooleanSupplier, int)
   method boolean tryAwaitUntil(java.util.function.BooleanSupplier, java.time.Duration)
   method com.hypixel.hytale.component.Component blockComponent(int, int, int, com.hypixel.hytale.component.ComponentType)
@@ -243,6 +321,7 @@ net.haro0.hytale.hyunit.testkit.world.TestWorld
   method com.hypixel.hytale.server.core.universe.world.WorldTicker ticker()
   method com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk loadChunkTicking(int, int)
   method java.lang.Object call(java.util.function.Supplier)
+  method java.lang.Object read(java.util.function.Supplier, java.time.Duration)
   method long awaitStableTick(java.time.Duration, java.time.Duration)
   method long tick()
   method net.haro0.hytale.hyunit.testkit.world.TestWorld freeze()
@@ -250,4 +329,5 @@ net.haro0.hytale.hyunit.testkit.world.TestWorld
   method net.haro0.hytale.hyunit.testkit.world.TestWorld run(java.lang.Runnable)
   method net.haro0.hytale.hyunit.testkit.world.TestWorld setBlock(int, int, int, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.world.TestWorld step(int)
+  method void awaitUntil(java.util.function.BooleanSupplier, java.lang.String, java.time.Duration)
   method void awaitUntil(java.util.function.BooleanSupplier, java.time.Duration)

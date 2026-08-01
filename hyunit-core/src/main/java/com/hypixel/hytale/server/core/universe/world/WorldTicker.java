@@ -55,4 +55,18 @@ public class WorldTicker {
     public int pendingSteps(){
         return Math.max(0, stepsLeft.get());
     }
+
+    /**
+     * Whether the world is currently advancing under manual control. {@link #stepTicks} sets this
+     * on a world the engine is still ticking, so it is not a test for a frozen world — that is
+     * {@link #keepManual()}.
+     */
+    public boolean stepManual(){
+        return stepManual;
+    }
+
+    /** Whether base ticking is stopped, so the world advances only while manual ticks are queued. */
+    public boolean keepManual(){
+        return keepManual;
+    }
 }
