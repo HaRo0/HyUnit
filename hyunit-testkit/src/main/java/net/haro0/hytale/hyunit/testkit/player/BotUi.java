@@ -126,12 +126,12 @@ public final class BotUi {
      */
     @Sends(ExecuteServersidePageCommand.class)
     @Uncalibrated(area = "interaction")
-    public TestPlayer executePageCommand(String pageId, String commandId, UIDataValue param)
+    public TestPlayer executePageCommand(String pageId, String commandId, UiValue param)
             throws Exception {
         ExecuteServersidePageCommand execute = new ExecuteServersidePageCommand();
         execute.pageId = pageId;
         execute.commandId = commandId;
-        execute.param = param;
+        execute.param = UiValue.toProtocol(param);
         return send(execute);
     }
 

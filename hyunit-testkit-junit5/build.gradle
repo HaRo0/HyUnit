@@ -114,6 +114,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*MirroredEnumDriftTest'
         includeTestsMatching '*ValueTypesTest'
         includeTestsMatching '*InstantMappingTest'
+        includeTestsMatching '*UiValueTest'
     }
     outputs.upToDateWhen { false }
     testLogging {
