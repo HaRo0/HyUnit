@@ -73,6 +73,8 @@ tasks.withType(Test).configureEach {
         rootProject.file('hyunit-testkit/api/hyunit-testkit.api').absolutePath
     systemProperty 'hyunit.captureDir', file('src/test/resources/calibration').absolutePath
     systemProperty 'hyunit.playerSourceDir', playerSourceDir.absolutePath
+    systemProperty 'hyunit.protocolLeaks',
+        file('src/test/resources/api/protocol-leaks.txt').absolutePath
     systemProperty 'hyunit.statusReadme',
         rootProject.file('hyunit-testkit/README.md').absolutePath
 }
@@ -108,6 +110,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*InboxTest'
         includeTestsMatching '*SettleTest'
         includeTestsMatching '*AssertionsNeverAdvanceTimeTest'
+        includeTestsMatching '*ProtocolLeakAllowListTest'
     }
     outputs.upToDateWhen { false }
     testLogging {
@@ -125,6 +128,20 @@ tasks.register('apiDump', Test) {
     useJUnitPlatform()
     filter { includeTestsMatching '*ApiSurfaceTest' }
     systemProperty 'hyunit.api.write', 'true'
+    outputs.upToDateWhen { false }
+}
+
+// Rewrites the derived section of the protocol leak list. Deliberately cannot write the
+// classifications section: a new leak has to be explained by a human before the guard goes green
+// again, which is the whole ratchet.
+tasks.register('protocolLeaksDump', Test) {
+    group = 'verification'
+    description = 'Regenerates the derived section of the protocol leak allow-list.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching '*ProtocolLeakAllowListTest' }
+    systemProperty 'hyunit.protocolLeaks.write', 'true'
     outputs.upToDateWhen { false }
 }
 

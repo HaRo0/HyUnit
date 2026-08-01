@@ -44,6 +44,10 @@ final class GuardPaths {
         return required("hyunit.captureDir");
     }
 
+    static Path protocolLeaksFile() {
+        return required("hyunit.protocolLeaks");
+    }
+
     static Path playerSourceDir() {
         return required("hyunit.playerSourceDir");
     }
