@@ -78,6 +78,7 @@ type-bound  net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert#sat
 type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> awaitCount(java.lang.Class<T>, int, java.time.Duration) -> java.util.List<T>
 type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> last(java.lang.Class<T>) -> java.util.Optional<T>
 type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> of(java.lang.Class<T>) -> java.util.List<T>
+type-bound  net.haro0.hytale.hyunit.testkit.player.ToClient#type() -> java.lang.Class<T>
 unclassified  net.haro0.hytale.hyunit.testkit.Sends#value() -> java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>[]
 unclassified  net.haro0.hytale.hyunit.testkit.TestServer#raw() -> com.hypixel.hytale.server.core.HytaleServer
 unclassified  net.haro0.hytale.hyunit.testkit.TestServer#universe() -> com.hypixel.hytale.server.core.universe.Universe

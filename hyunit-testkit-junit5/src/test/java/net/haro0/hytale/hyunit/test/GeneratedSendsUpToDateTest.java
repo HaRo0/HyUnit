@@ -1,5 +1,6 @@
 package net.haro0.hytale.hyunit.test;
 
+import net.haro0.hytale.hyunit.tools.ToClientTokensGenerator;
 import net.haro0.hytale.hyunit.tools.ToolSendsGenerator;
 import org.junit.jupiter.api.Test;
 
@@ -7,6 +8,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -15,7 +17,12 @@ import java.util.stream.Stream;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 /**
- * Holds the committed tool facades to what {@code ToolSendsGenerator} emits right now.
+ * Holds every committed generated file to what its generator emits right now.
+ *
+ * <p>Two generators are covered: {@code ToolSendsGenerator} for the three tooling facades and
+ * {@code ToClientTokensGenerator} for the packet tokens. The orphan scan compares the
+ * marker-carrying files against the union of both, so a file orphaned by either is still caught
+ * without anyone keeping a list by hand.
  *
  * <p>The generated sends are published API derived from {@code PacketRegistry}, and the build
  * deliberately never regenerates them. Without this test the two drift apart in silence: a Hytale
@@ -31,12 +38,18 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class GeneratedSendsUpToDateTest {
 
     private static final String REFRESH = "Run './gradlew :hyunit-testkit-junit5:generateToolSends',"
-        + " read the diff, and commit it together with a refreshed API snapshot and"
-        + " uncalibrated-count.txt.";
+        + " and './gradlew :hyunit-testkit-junit5:generateToClientTokens', read the diff, and"
+        + " commit it together with a refreshed API snapshot and uncalibrated-count.txt.";
+
+    private static Map<String, String> generated() {
+        Map<String, String> files = new LinkedHashMap<>(ToolSendsGenerator.generate());
+        files.putAll(ToClientTokensGenerator.generate());
+        return files;
+    }
 
     @Test
     void everyCommittedFacadeMatchesWhatTheGeneratorEmits() {
-        for (Map.Entry<String, String> file : ToolSendsGenerator.generate().entrySet()) {
+        for (Map.Entry<String, String> file : generated().entrySet()) {
             Path committed = GuardPaths.playerSourceDir().resolve(file.getKey());
             assertEquals(file.getValue(), read(committed),
                 committed + " is not what the generator produces. " + REFRESH);
@@ -52,7 +65,7 @@ class GeneratedSendsUpToDateTest {
 
     @Test
     void nothingClaimsToBeGeneratedThatTheGeneratorNoLongerEmits() {
-        Set<String> emitted = new TreeSet<>(ToolSendsGenerator.generate().keySet());
+        Set<String> emitted = new TreeSet<>(generated().keySet());
         Set<String> committed = new TreeSet<>();
         try (Stream<Path> files = Files.list(GuardPaths.playerSourceDir())) {
             files.filter(file -> file.getFileName().toString().endsWith(".java"))

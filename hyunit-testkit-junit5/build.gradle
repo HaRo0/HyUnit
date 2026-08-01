@@ -91,6 +91,17 @@ tasks.register('generateToolSends', JavaExec) {
     outputs.upToDateWhen { false }
 }
 
+// Rewrites the to-client packet tokens from PacketRegistry. Deliberately not wired into any build
+// task, for the same reason generateToolSends is not.
+tasks.register('generateToClientTokens', JavaExec) {
+    group = 'build'
+    description = 'Regenerates the to-client packet tokens in hyunit-testkit from PacketRegistry.'
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'net.haro0.hytale.hyunit.tools.ToClientTokensGenerator'
+    args playerSourceDir.absolutePath
+    outputs.upToDateWhen { false }
+}
+
 // The gate for protocol work. Every test named here is pure reflection or file reading, so none of
 // them boots a server or binds a port, and the task is safe to run against a machine already
 // running one. The full 'test' task is not.
@@ -116,6 +127,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*InstantMappingTest'
         includeTestsMatching '*UiValueTest'
         includeTestsMatching '*SkinTest'
+        includeTestsMatching '*ToClientTokenSetTest'
     }
     outputs.upToDateWhen { false }
     testLogging {
