@@ -22,49 +22,82 @@ dependencies {
     testAnnotationProcessor 'org.projectlombok:lombok:1.18.40'
 }
 
-test {
-    useJUnitPlatform()
-
+// Everything a server-booting test task needs, shared by 'test' and 'freshServerTests' so the two
+// cannot drift into booting differently configured servers.
+def configureServerTest = { Test task, String serverDirName ->
     // Run the test server outside the project tree: a universe under the IDE-/Gradle-watched
     // project dir hits transient Windows file locks during the server's periodic saves, which
     // crash the world thread and make runs flaky.
-    def testServerDir = new File(System.getProperty('java.io.tmpdir'), 'hyunit-test-server')
-    doFirst {
-        delete testServerDir
-        testServerDir.mkdirs()
+    def serverDir = new File(System.getProperty('java.io.tmpdir'), serverDirName)
+    task.doFirst {
+        delete serverDir
+        serverDir.mkdirs()
     }
-    workingDir = testServerDir
+    task.workingDir = serverDir
 
     // The agent is the only way the World transform lands, and it has to run before any
     // application class loads. Self-attach is gone, so the jar goes on the command line. Resolved
     // in doFirst because the path is only known once the jar task has run.
     def testkitJar = project(':hyunit-testkit').tasks.named('jar')
-    dependsOn testkitJar
-    doFirst {
-        jvmArgs "-javaagent:${testkitJar.get().archiveFile.get().asFile.absolutePath}"
+    task.dependsOn testkitJar
+    task.doFirst {
+        task.jvmArgs "-javaagent:${testkitJar.get().archiveFile.get().asFile.absolutePath}"
     }
 
-    jvmArgs '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager'
-    systemProperty 'hyunit.autoInstallAgent', 'true'
-    systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
+    task.jvmArgs '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager'
+    task.systemProperty 'hyunit.autoInstallAgent', 'true'
+    task.systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
     if (project.hasProperty('authMode')) {
-        systemProperty 'hyunit.authMode', project.property('authMode')
+        task.systemProperty 'hyunit.authMode', project.property('authMode')
     }
     // Holds each test after its setup until a player runs '/hyunit start'. Needs a server a real
     // client will join, so pair it with -PauthMode=authenticated. Both are repo-only.
     if (project.hasProperty('awaitIngameStart')) {
-        systemProperty 'hyunit.awaitIngameStart', 'true'
+        task.systemProperty 'hyunit.awaitIngameStart', 'true'
     }
     if (project.hasProperty('ingameStartTimeoutSeconds')) {
-        systemProperty 'hyunit.ingameStartTimeoutSeconds',
+        task.systemProperty 'hyunit.ingameStartTimeoutSeconds',
             project.property('ingameStartTimeoutSeconds')
     }
-    maxParallelForks = 1
-    testLogging {
+    task.maxParallelForks = 1
+    task.testLogging {
         showStandardStreams = true
         events 'passed', 'failed', 'skipped'
     }
 }
+
+test {
+    // @FreshServer tests are excluded here and run by freshServerTests below. They need a JVM each,
+    // which is the opposite of what this task is for: one server, shared by everything.
+    useJUnitPlatform {
+        excludeTags 'fresh-server'
+    }
+    configureServerTest(delegate, 'hyunit-test-server')
+
+    // Running 'test' has to run them too, or a @FreshServer test would be silently skipped by the
+    // one command the project tells everyone to type before reporting work finished.
+    finalizedBy 'freshServerTests'
+}
+
+// One JVM per test class, so each @FreshServer class boots a server nothing else has touched. The
+// two tasks share the port because they never run together — one JVM at a time, and this one only
+// after 'test' has finished — but not the directory, so a fresh server starts on an empty universe
+// rather than the one the shared run left behind.
+tasks.register('freshServerTests', Test) {
+    group = 'verification'
+    description = 'Runs @FreshServer tests, each class in a JVM of its own.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform {
+        includeTags 'fresh-server'
+    }
+    configureServerTest(delegate, 'hyunit-fresh-server')
+
+    // The whole point: a fresh JVM per class, and therefore a freshly booted server.
+    forkEvery = 1
+    mustRunAfter test
+}
+
 
 // The guard tests read files in this module, in hyunit-testkit and at the repo root, but the test
 // task above repoints the working directory outside the project tree. Paths therefore have to be

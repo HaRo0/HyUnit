@@ -30,6 +30,25 @@ class HyUnitPluginTest {
                 id 'net.haro0.hyunit'
             }
 
+            tasks.register('reportFresh') {
+                def fresh = tasks.named('hyunitFreshServerTest').get()
+                def shared = tasks.named('hyunitTest').get()
+                def freshPort = fresh.systemProperties['hyunit.port']
+                def sharedPort = shared.systemProperties['hyunit.port']
+                def freshForkEvery = fresh.forkEvery
+                def freshDir = fresh.workingDir.name
+                def sharedDir = shared.workingDir.name
+                def finalizers = shared.finalizedBy.getDependencies(shared).collect { it.name }.sort()
+                doLast {
+                    println "FRESH_PORT=${freshPort}"
+                    println "SHARED_PORT=${sharedPort}"
+                    println "FRESH_FORK_EVERY=${freshForkEvery}"
+                    println "FRESH_DIR=${freshDir}"
+                    println "SHARED_DIR=${sharedDir}"
+                    println "SHARED_FINALIZED_BY=${finalizers}"
+                }
+            }
+
             tasks.register('reportHyUnit') {
                 def t = tasks.named('hyunitTest').get()
                 def repoCount = repositories.size()
@@ -91,6 +110,22 @@ class HyUnitPluginTest {
 
         assertTrue(out.contains("CHECK_DEPENDS=") && out.contains("hyunitTest"),
             "check should depend on hyunitTest so build runs it: " + out);
+    }
+
+    @Test
+    void givesFreshServerTestsTheirOwnJvmAndDirectory() {
+        String out = run("reportFresh").getOutput();
+
+        assertTrue(out.contains("FRESH_FORK_EVERY=1"),
+            "a fresh server means a fresh JVM per class, which is what forkEvery buys: " + out);
+        assertTrue(out.contains("FRESH_PORT=25599") && out.contains("SHARED_PORT=25599"),
+            "the tasks never run together, so they share the consumer's configured port rather"
+                + " than inventing a second one: " + out);
+        assertFalse(out.contains("FRESH_DIR=hyunit-test-server"),
+            "a fresh server must not load the shared run's saved universe: " + out);
+        assertTrue(out.contains("SHARED_FINALIZED_BY=") && out.contains("hyunitFreshServerTest"),
+            "running hyunitTest has to run the tagged tests too, or a @FreshServer test is"
+                + " silently skipped by the command a consumer types: " + out);
     }
 
     @Test

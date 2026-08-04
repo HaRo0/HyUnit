@@ -32,6 +32,37 @@ class FurnaceTest extends HytaleServerTest {
 so JUnit runs it before loading any test class — early enough to install the transform. It only
 does so when `hyunit.autoInstallAgent` is set, which the Gradle plugin sets for you.
 
+## When a test cannot share the server
+
+One server per JVM is what makes a suite take seconds instead of minutes, but a test that dirties
+the server in a way later tests would notice has nowhere to put that mess. `@FreshServer` is that
+place:
+
+```java
+@FreshServer
+class SpawnFloodTest extends HytaleServerTest {
+
+    @Test
+    void tenThousandEntitiesDoNotBreakTheTicker(TestWorld world) { ... }
+}
+```
+
+The annotated class runs in a **JVM of its own**, so it gets a freshly booted server with its own
+`Universe`, its own entity stores and none of another test's static state. A fresh process is the
+only isolation available: the engine holds `HytaleServer` and `Universe` in `private static` fields
+and stopping a server terminates the JVM, so no second server can exist beside the first.
+
+Two things it does not promise. It is **not a fresh world directory** — the server writes its
+universe relative to the working directory, which the build sets once per task, so saved chunks
+survive from one annotated class to the next within a run; generate the terrain you need rather than
+assume it. And it is **not free** — every annotated class pays a full server boot. Reach for it when
+a test genuinely cannot share, not when one merely looks risky.
+
+The plugin runs these in `hyunitFreshServerTest`, one JVM per class, and excludes them from
+`hyunitTest`. Running `hyunitTest` triggers it afterwards, so a tagged test cannot be silently
+skipped by the command you actually type. They run **one at a time** — a fresh JVM is the same
+single server booted again, not a second one running alongside.
+
 ## Waiting on the server
 
 Tests that wait for something the server sends on its own schedule — keepalives, player-list

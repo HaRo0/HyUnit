@@ -25,6 +25,8 @@ import java.io.File;
 public class HyUnitPlugin implements Plugin<Project> {
 
     private static final String TASK_NAME = "hyunitTest";
+    private static final String FRESH_TASK_NAME = "hyunitFreshServerTest";
+    private static final String FRESH_TAG = "fresh-server";
     private static final String LOG_MANAGER = "com.hypixel.hytale.logger.backend.HytaleLogManager";
 
     @Override
@@ -55,48 +57,77 @@ public class HyUnitPlugin implements Plugin<Project> {
         project.getTasks().register(TASK_NAME, Test.class, task -> {
             task.setGroup("verification");
             task.setDescription("Runs tests against a real in-process Hytale server.");
-            task.setTestClassesDirs(hyunitTest.getOutput().getClassesDirs());
-            task.setClasspath(hyunitTest.getRuntimeClasspath());
-            task.useJUnitPlatform();
+            configureServerTest(project, task, hyunitTest, extension, "hyunit-test-server");
 
-            // A universe under the project tree hits transient file locks during the server's
-            // periodic saves, which crash the world thread and make runs flaky.
-            File serverDir = new File(System.getProperty("java.io.tmpdir"), "hyunit-test-server");
-            task.doFirst(t -> {
-                project.delete(serverDir);
-                serverDir.mkdirs();
-            });
-            task.setWorkingDir(serverDir);
+            // @FreshServer tests are excluded and run by the task below instead: they need a JVM
+            // each, which is the opposite of what this task is for.
+            task.useJUnitPlatform(options -> options.excludeTags(FRESH_TAG));
 
-            // The World transform only lands if the agent runs before any application class
-            // loads, so the testkit jar goes on the command line. Resolved inside doFirst
-            // because the consumer's classpath is not resolvable at configuration time, and
-            // named rather than guessed so a renamed artifact fails loudly here.
-            task.doFirst(t -> {
-                File agent = hyunitTest.getRuntimeClasspath().getFiles().stream()
-                    .filter(file -> file.getName().startsWith("hyunit-testkit-")
-                        && file.getName().endsWith(".jar")
-                        && !file.getName().contains("-junit5"))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("No hyunit-testkit jar on the "
-                        + TASK_NAME + " runtime classpath, so the agent cannot be installed and"
-                        + " the World transform would never run. Add hyunit-testkit-junit5 to"
-                        + " hyunitTestImplementation."));
-                ((Test) t).jvmArgs("-javaagent:" + agent.getAbsolutePath());
-            });
+            // Running hyunitTest runs them too, so a @FreshServer test cannot be silently skipped
+            // by the command a consumer actually types.
+            task.finalizedBy(FRESH_TASK_NAME);
+        });
 
-            task.jvmArgs("-Djava.util.logging.manager=" + LOG_MANAGER);
-            task.systemProperty("hyunit.autoInstallAgent", "true");
-            task.systemProperty("hyunit.assets", extension.getAssets().get());
-            task.systemProperty("hyunit.port", extension.getPort().get().toString());
-
-            task.setMaxParallelForks(1);
-            task.getTestLogging().setShowStandardStreams(true);
+        // One JVM per test class, so each @FreshServer class boots a server nothing has touched.
+        // The two tasks share the port because they never run together — one JVM at a time, and
+        // this one only after hyunitTest has finished — but not the directory, so a fresh server
+        // starts on an empty universe rather than the one the shared run left behind.
+        project.getTasks().register(FRESH_TASK_NAME, Test.class, task -> {
+            task.setGroup("verification");
+            task.setDescription("Runs @FreshServer tests, each class in a JVM of its own.");
+            configureServerTest(project, task, hyunitTest, extension, "hyunit-fresh-server");
+            task.useJUnitPlatform(options -> options.includeTags(FRESH_TAG));
+            task.setForkEvery(1L);
+            task.mustRunAfter(TASK_NAME);
         });
 
         project.getTasks().named("check").configure(check -> check.dependsOn(TASK_NAME));
         project.getTasks().withType(org.gradle.api.tasks.compile.JavaCompile.class)
             .configureEach(compile -> compile.getOptions().setDebug(true));
+    }
+
+    /**
+     * Everything a server-booting task needs, shared by both tasks so they cannot drift into
+     * booting differently configured servers.
+     */
+    private static void configureServerTest(Project project, Test task, SourceSet hyunitTest,
+                                            HyUnitExtension extension, String serverDirName) {
+        task.setTestClassesDirs(hyunitTest.getOutput().getClassesDirs());
+        task.setClasspath(hyunitTest.getRuntimeClasspath());
+
+        // A universe under the project tree hits transient file locks during the server's
+        // periodic saves, which crash the world thread and make runs flaky.
+        File serverDir = new File(System.getProperty("java.io.tmpdir"), serverDirName);
+        task.doFirst(t -> {
+            project.delete(serverDir);
+            serverDir.mkdirs();
+        });
+        task.setWorkingDir(serverDir);
+
+        // The World transform only lands if the agent runs before any application class
+        // loads, so the testkit jar goes on the command line. Resolved inside doFirst
+        // because the consumer's classpath is not resolvable at configuration time, and
+        // named rather than guessed so a renamed artifact fails loudly here.
+        task.doFirst(t -> {
+            File agent = hyunitTest.getRuntimeClasspath().getFiles().stream()
+                .filter(file -> file.getName().startsWith("hyunit-testkit-")
+                    && file.getName().endsWith(".jar")
+                    && !file.getName().contains("-junit5"))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("No hyunit-testkit jar on the "
+                    + task.getName() + " runtime classpath, so the agent cannot be installed and"
+                    + " the World transform would never run. Add hyunit-testkit-junit5 to"
+                    + " hyunitTestImplementation."));
+            ((Test) t).jvmArgs("-javaagent:" + agent.getAbsolutePath());
+        });
+
+        task.jvmArgs("-Djava.util.logging.manager=" + LOG_MANAGER);
+        task.systemProperty("hyunit.autoInstallAgent", "true");
+        task.systemProperty("hyunit.assets", extension.getAssets().get());
+        task.systemProperty("hyunit.port", extension.getPort().get().toString());
+
+        task.setMaxParallelForks(1);
+        task.getTestLogging().setShowStandardStreams(true);
     }
 
     private static String defaultAssetsPath(HyUnitExtension extension) {
