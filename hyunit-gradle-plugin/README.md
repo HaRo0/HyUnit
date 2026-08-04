@@ -1,7 +1,7 @@
 # net.haro0.hyunit
 
 The Gradle plugin consumers apply. A **separate included build**, not a subproject — it is pulled
-in with `includeBuild` under `pluginManagement` in the root `settings.gradle`, so the `example`
+in with `includeBuild` under `pluginManagement` in the root `settings.gradle`, so the probe
 module resolves it the way a real consumer resolves it from a repository.
 
 ## What it does

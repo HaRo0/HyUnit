@@ -41,7 +41,30 @@ dependencies {
 
 test {
     useJUnitPlatform()
+    // The consumer probe boots a server; it has its own task.
+    filter { excludeTestsMatching '*ConsumerProbeTest' }
     testLogging {
         events 'passed', 'failed', 'skipped'
+    }
+}
+
+// The consumer probe boots a real Hytale server, so it is not part of 'test' — that task is pure
+// TestKit configuration inspection and stays fast. This runs on the same terms as HyUnit's full
+// suite: once, at the end, with no other server holding a port.
+//
+// It reads what was last published to mavenLocal rather than the current source, which is the
+// point — it is the only check that exercises the plugin marker, the POMs and transitive
+// resolution the way a consumer receives them. Republish before running it after a change.
+tasks.register('consumerProbe', Test) {
+    group = 'verification'
+    description = 'Builds a throwaway consumer from mavenLocal and runs its hyunitTest for real.'
+    testClassesDirs = sourceSets.test.output.classesDirs
+    classpath = sourceSets.test.runtimeClasspath
+    useJUnitPlatform()
+    filter { includeTestsMatching '*ConsumerProbeTest' }
+    systemProperty 'hyunit.probeVersion', project.findProperty('probeVersion') ?: project.version
+    outputs.upToDateWhen { false }
+    testLogging {
+        events 'passed', 'failed'
     }
 }

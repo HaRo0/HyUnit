@@ -20,9 +20,9 @@ allprojects {
     }
 }
 
-// Neither is published: the example keeps the documented consumer setup honest, and calibration
+// Not published: calibration
 // holds throwaway tools for reading real client behaviour off the wire.
-def unpublishedProjects = ['example', 'hyunit-calibration']
+def unpublishedProjects = ['hyunit-calibration']
 def publishedProjects = subprojects.findAll { !unpublishedProjects.contains(it.name) }
 
 subprojects {
@@ -37,7 +37,7 @@ subprojects {
     }
 
     // The testkit modules are the published API and enforce full Javadoc themselves. Nothing
-    // else published remains, so this only quietens calibration and the example probe.
+    // else published remains, so this only quietens calibration.
     if (!name.startsWith('hyunit-testkit')) {
         javadoc {
             options.addStringOption('Xdoclint:-missing', '-quiet')
