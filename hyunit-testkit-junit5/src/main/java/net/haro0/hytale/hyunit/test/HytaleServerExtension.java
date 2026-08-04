@@ -2,6 +2,7 @@ package net.haro0.hytale.hyunit.test;
 
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
+import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.BeforeAllCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import org.junit.jupiter.api.extension.ExtensionContext.Namespace;
@@ -10,13 +11,20 @@ import org.junit.jupiter.api.extension.ParameterContext;
 import org.junit.jupiter.api.extension.ParameterResolver;
 
 /**
- * Boots the in-process Hytale server once per JVM and injects {@link TestServer} and
- * {@link TestWorld} into test methods and constructors.
+ * Boots the in-process Hytale server once per JVM, injects {@link TestServer} and
+ * {@link TestWorld} into test methods and constructors, and unfreezes the world after each test.
  *
  * <p>Players are created explicitly with {@link TestServer#join(String)} rather than injected,
  * because a simulated player needs a username the framework cannot infer.
+ *
+ * <p>The server is shared by every test in the JVM, so a freeze is shared too. Without the reset a
+ * test that froze the world and then failed — or simply forgot to resume — left every later test
+ * running against a world nothing advances, and those tests fail for a reason that has nothing to
+ * do with what they assert. Resuming <em>after</em> a test cannot take a freeze away from a test
+ * that wanted one, because by then it has finished with it.
  */
-public final class HytaleServerExtension implements BeforeAllCallback, ParameterResolver {
+public final class HytaleServerExtension
+    implements BeforeAllCallback, AfterEachCallback, ParameterResolver {
 
     private static final Namespace NAMESPACE = Namespace.create(HytaleServerExtension.class);
 
@@ -27,6 +35,17 @@ public final class HytaleServerExtension implements BeforeAllCallback, Parameter
             TestServer.boot();
             return (Store.CloseableResource) TestServer::shutdown;
         });
+    }
+
+    /**
+     * Returns the shared world to normal ticking, so a freeze cannot outlive the test that took it.
+     *
+     * <p>Deliberately unconditional rather than guarded by {@link TestWorld#isFrozen()}: a world
+     * left mid-step is manual without being frozen, and that leaks just as badly.
+     */
+    @Override
+    public void afterEach(ExtensionContext context) {
+        TestServer.get().world().resume();
     }
 
     @Override

@@ -37,7 +37,6 @@ class PlayerVisibilityTest extends HytaleServerTest {
             try (TestPlayer newcomer = server.join("Newcomer")) {
                 // The announcement queues behind the tail of the watcher's own login asset stream,
                 // which is hundreds of kilobytes and slower under load.
-                world.resume();
                 world.tryAwaitUntil(() -> wasAnnounced(watcher, newcomer), Duration.ofSeconds(60));
 
                 assertTrue(wasAnnounced(watcher, newcomer),

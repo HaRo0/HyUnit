@@ -101,7 +101,6 @@ class PlayerActionsTest extends HytaleServerTest {
             throws Exception {
         try (TestPlayer player = server.join("Idler")) {
             // The server pings on its own schedule, so ticks are not what this waits on.
-            world.resume();
             world.tryAwaitUntil(() -> player.inbox().has(ToClient.PING), Duration.ofSeconds(60));
 
             assertTrue(player.inbox().has(Ping.class),
