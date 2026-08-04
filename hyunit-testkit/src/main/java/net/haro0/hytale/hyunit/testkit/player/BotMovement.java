@@ -174,6 +174,26 @@ public final class BotMovement {
     }
 
     /**
+     * Runs forward for a length of time rather than a distance.
+     *
+     * <p>The two spellings describe the same movement: a simulated player travels at a known speed,
+     * so seconds and blocks convert exactly. Reach for this one when the test is about how long the
+     * player was moving — holding an input, staying inside a trigger volume — and for
+     * {@link #moveForward} when it is about where the player ended up.
+     *
+     * @param seconds how long to travel for, negative to back up
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer moveForwardFor(double seconds) throws Exception {
+        return moveForward(seconds * MovementSimulator.RUN_SPEED);
+    }
+
+    /**
      * Runs backwards without turning round, so the player keeps facing the way it was.
      *
      * <p>Note that the packets still report the heading being faced rather than the direction of
@@ -189,6 +209,21 @@ public final class BotMovement {
     @Uncalibrated(area = "movement")
     public TestPlayer moveBackward(double blocks) throws Exception {
         return travel(yaw, -blocks, MovementSimulator.RUN_SPEED, MovementSimulator.running());
+    }
+
+    /**
+     * Runs backwards for a length of time rather than a distance, keeping the heading being faced.
+     *
+     * @param seconds how long to travel for
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer moveBackwardFor(double seconds) throws Exception {
+        return moveBackward(seconds * MovementSimulator.RUN_SPEED);
     }
 
     /**
@@ -213,6 +248,21 @@ public final class BotMovement {
     }
 
     /**
+     * Steps sideways for a length of time rather than a distance.
+     *
+     * @param seconds how long to travel for, negative for the other side
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer strafeFor(double seconds) throws Exception {
+        return strafe(seconds * MovementSimulator.RUN_SPEED);
+    }
+
+    /**
      * Crouches and creeps forward.
      *
      * @param blocks how far to travel
@@ -225,6 +275,21 @@ public final class BotMovement {
     @Uncalibrated(area = "movement")
     public TestPlayer sneak(double blocks) throws Exception {
         return travel(yaw, blocks, MovementSimulator.SNEAK_SPEED, MovementSimulator.crouching());
+    }
+
+    /**
+     * Creeps forward for a length of time rather than a distance, at the crouching speed.
+     *
+     * @param seconds how long to travel for
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer sneakFor(double seconds) throws Exception {
+        return sneak(seconds * MovementSimulator.SNEAK_SPEED);
     }
 
     /**
@@ -241,6 +306,21 @@ public final class BotMovement {
     @Uncalibrated(area = "movement")
     public TestPlayer sprint(double blocks) throws Exception {
         return travel(yaw, blocks, MovementSimulator.SPRINT_SPEED, MovementSimulator.sprinting());
+    }
+
+    /**
+     * Sprints forward for a length of time rather than a distance, at the sprinting speed.
+     *
+     * @param seconds how long to travel for
+     * @return this player
+     * @throws IllegalStateException if the player has no position yet
+     * @throws Exception if a write fails
+     */
+    @SemanticAction
+    @Sends(ClientMovement.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer sprintFor(double seconds) throws Exception {
+        return sprint(seconds * MovementSimulator.SPRINT_SPEED);
     }
 
     /**

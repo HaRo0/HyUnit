@@ -173,9 +173,11 @@ looks once. For the same reason `.count(0)` and `.receivedExactly(X, 0)` throw a
 `.stepping`, `.within` and `.after` configure the whole chain, so they are only valid on the entry
 before a subject is chosen; `.within` and `.after` are mutually exclusive.
 
-Two reads keep their old stepping behaviour and are **not** part of this layer:
-`PlayerOnServer.component()` and `PlayerOnServer.position()` drive the world until their read drains.
-Reach for `assertOnServer(player).component(...)` / `.position()` in an assertion instead.
+`PlayerOnServer.component()` and `PlayerOnServer.position()` do not advance the world either. They
+wait up to five seconds for a tick something else produces, so on a frozen world they throw rather
+than stepping it to satisfy themselves. Step the world first with `world.step(n)`, or assert through
+`assertOnServer(player)`, whose `.stepping(n)` buys a bounded number of ticks for exactly this —
+`.stepping` belongs to an assertion chain and is not available on a reader.
 
 ## The to-server surface
 
@@ -337,10 +339,10 @@ this file and the code disagree, so it cannot go stale:
 |---|---|
 | `asset-editor` | 30 |
 | `builder-tools` | 25 |
+| `movement` | 19 |
 | `trigger-volumes` | 19 |
 | `inventory` | 18 |
 | `interaction` | 17 |
-| `movement` | 14 |
 | `session` | 11 |
 | `media` | 5 |
 | `chat` | 4 |
