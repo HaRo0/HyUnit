@@ -135,6 +135,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*SkinTest'
         includeTestsMatching '*ToClientTokenSetTest'
         includeTestsMatching '*ProtocolFreeProbeTest'
+        includeTestsMatching '*CalibrationReportTest'
     }
     outputs.upToDateWhen { false }
     testLogging {

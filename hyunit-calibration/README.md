@@ -65,6 +65,15 @@ Join with a real client, then in chat:
 It records for 60 seconds, then writes `calibration/breaking-a-block.txt` in the server's working
 directory and prints the path.
 
+**Or write it straight where it belongs.** `-Dhyunit.captureDir=<path>` names the directory instead,
+and it is the same property the guards read to decide whether an area has a capture. Pointing a run
+at `hyunit-testkit-junit5/src/test/resources/calibration` therefore leaves the file exactly where
+`CalibrationStatusTest` already looks, with no copy step to forget:
+
+```
+./gradlew :hyunit-calibration:calibrationServer -PcaptureDir=<repo>/hyunit-testkit-junit5/src/test/resources/calibration
+```
+
 **The name matters.** It is the calibration *area*, and it is what retires the `@Uncalibrated`
 markers on the testkit's send methods. Commit the capture to
 `hyunit-testkit-junit5/src/test/resources/calibration/` under that exact name and

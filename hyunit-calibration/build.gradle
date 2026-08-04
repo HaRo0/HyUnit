@@ -25,6 +25,12 @@ tasks.register('calibrationServer', JavaExec) {
     systemProperty 'hyunit.port', (project.findProperty('port') ?: '25599')
     systemProperty 'hyunit.authMode', (project.findProperty('authMode') ?: 'authenticated')
 
+    // Unset, a capture lands beside the server in the working directory below. Passing -PcaptureDir
+    // aims it at the guards' own capture directory instead, so committing it needs no copy step.
+    if (project.hasProperty('captureDir')) {
+        systemProperty 'hyunit.captureDir', project.property('captureDir')
+    }
+
     doFirst {
         def agentJar = project(':hyunit-testkit').tasks.named('jar').get().archiveFile.get().asFile
         jvmArgs = [
