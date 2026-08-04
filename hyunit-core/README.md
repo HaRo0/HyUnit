@@ -23,7 +23,7 @@ as it loads:
 |---|---|
 | `WorldTransformer` | The `World`/`WorldTicker` rewrite. |
 | `WorldTicker` | Manual tick control: freeze, step, resume. |
-| `WorldTickers` | Reflective lookup of a world's ticker. No consumer since the runtime plugin was removed. |
+| `WorldTickers` | Reflective lookup of a world's ticker. `TestWorld`'s constructor is its consumer. |
 
 The `World` rewrite is the only transform this module ships, and the only one the agent installs.
 
