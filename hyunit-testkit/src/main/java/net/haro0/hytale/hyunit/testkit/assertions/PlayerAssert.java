@@ -25,9 +25,11 @@ import java.util.Set;
  *       which is only readable from inside a tick. On a frozen world nothing drains that read, so
  *       {@link #stepping} is what makes them answerable at all.</li>
  *   <li>{@link #joined()}, {@link #notJoined()}, {@link #hasPermission} and
- *       {@link #lacksPermission} read the universe and the permission provider, neither of which
- *       needs a tick. They are unaffected by a freeze, and equally a tick budget buys them
- *       nothing.</li>
+ *       {@link #lacksPermission} read a player reference, the universe and the permission
+ *       provider. None needs a tick, so they are unaffected by a freeze and a tick budget buys
+ *       them nothing. Inserting the entity <em>is</em> world-thread work, but
+ *       {@code TestServer.join} blocks until it has happened and is the only way to obtain a
+ *       player, so there is no reachable state where ticks would move any of these.</li>
  * </ul>
  *
  * <p>Waiting depends on what is being asserted, and each terminal declares which it is rather than
@@ -53,7 +55,8 @@ public final class PlayerAssert {
      * be observed and can still reach the state being waited for.
      *
      * <p>Applies to the store-backed reads only — a position, an inventory or a component. The
-     * others do not queue anything onto the world thread, so there is nothing for a tick to drain.
+     * others do not queue anything onto the world thread, so there is nothing for a tick to
+     * drain, and nothing they report can be moved by one either.
      *
      * <p>One tick is driven at a time and the observation is queued before each, so the ticks an
      * assertion consumes are a function of the test rather than of the scheduler. At most
