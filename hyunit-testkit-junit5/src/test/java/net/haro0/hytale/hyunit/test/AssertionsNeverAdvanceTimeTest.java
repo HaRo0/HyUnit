@@ -49,12 +49,18 @@ class AssertionsNeverAdvanceTimeTest {
         "com/hypixel/hytale/server/core/universe/world/WorldTicker";
 
     /**
-     * Every call that drives the world forward, by owner.
+     * Every call the assertion layer must not make, by owner.
      *
      * <p>{@code run} and {@code call} are the codebase's own idiom for world-thread work, so they
      * are the natural wrong reach rather than an unlikely one. {@code resume} is worse than either:
      * it hands the world back to the engine and advances unbounded time, and {@code TestWorld.ticker}
      * exposes a second spelling of it, which is why the ticker's mode setters are named too.
+     *
+     * <p>{@code PlayerOnServer.component}/{@code position} are here for a different reason now that
+     * they no longer advance time. They carry their own five-second budget, so an assertion calling
+     * one would stack that budget on top of the check's own and wait twice for a single failure.
+     * The layer reaches the entity through {@code PlayerCheck.componentOf} inside an observation
+     * that is already on the world thread, which costs nothing and cannot double a timeout.
      */
     private static final Map<String, Set<String>> DENIED = Map.of(
         TEST_WORLD, Set.of("call", "run", "step", "stepUntil", "setBlock", "resume",

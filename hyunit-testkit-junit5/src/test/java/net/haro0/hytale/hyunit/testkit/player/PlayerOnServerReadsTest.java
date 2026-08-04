@@ -8,7 +8,9 @@ import org.junit.jupiter.api.Test;
 
 import java.time.Duration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.fail;
 
 /**
@@ -45,6 +47,30 @@ class PlayerOnServerReadsTest extends HytaleServerTest {
                     "The driving reader advances the world until its read drains, so a world proven"
                         + " to drain nothing is exactly the case it exists for. If this throws, the"
                         + " login and relative movement have both lost the read they depend on.");
+            } finally {
+                world.resume();
+            }
+        }
+    }
+
+    @Test
+    void thePublishedReaderRefusesRatherThanAdvanceTime(TestServer server, TestWorld world)
+            throws Exception {
+        try (TestPlayer bot = server.join("PublishedReader")) {
+            world.resume();
+            world.freeze();
+            try {
+                awaitQuiescence(world);
+                long before = world.tick();
+
+                assertThrows(AssertionError.class, () -> bot.onServer().position(),
+                    "A frozen world is where the two readers have to differ. The published one is"
+                        + " allowed to fail and not allowed to step, because a reader that advanced"
+                        + " the clock would change the thing it was asked to report.");
+
+                assertEquals(before, world.tick(),
+                    "Failing must cost no ticks either. An expiring read that had quietly stepped"
+                        + " the world on its way out would break the same promise more subtly.");
             } finally {
                 world.resume();
             }

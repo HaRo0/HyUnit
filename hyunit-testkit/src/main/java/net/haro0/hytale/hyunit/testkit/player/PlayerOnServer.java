@@ -13,6 +13,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.joml.Vector3d;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.HashSet;
 
@@ -32,6 +33,11 @@ import java.util.HashSet;
  */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class PlayerOnServer {
+
+    // The assertion layer's own default (PlayerCheck, WorldCheck). Deliberately not a parameter:
+    // a reader that cannot advance time has one honest budget, and a knob would be published
+    // surface for something nothing has needed.
+    private static final Duration READ_TIMEOUT = Duration.ofSeconds(5);
 
     private final TestPlayer player;
 
@@ -63,20 +69,36 @@ public final class PlayerOnServer {
     }
 
     /**
-     * A live component of this player's entity, read on the world thread.
+     * A live component of this player's entity, read on the world thread
+     * <strong>without advancing time</strong>.
+     *
+     * <p>Waits up to five seconds for a tick something else produces, the same budget the assertion
+     * layer allows itself. On a frozen world with no pending steps nothing drains the read, so this
+     * throws rather than quietly stepping the world to satisfy itself — a reader that advanced the
+     * clock would change the very thing it was asked to report.
+     *
+     * <p>To read a frozen world, step it first with {@code world.step(n)}, or assert through
+     * {@code assertOnServer(player)}, whose {@code .stepping(n)} buys a bounded number of ticks for
+     * exactly this. {@code .stepping} is not available here: it belongs to an assertion chain, not
+     * to a reader.
      *
      * @param <T> component type
      * @param type the component type to fetch
      * @return the component, or null if the player has no entity or no such component
+     * @throws AssertionError if no tick drains the read within five seconds
      */
     public <T extends Component<EntityStore>> T component(ComponentType<EntityStore, T> type) {
-        return TestServer.get().world().call(() -> lookUp(type));
+        return TestServer.get().world().read(() -> lookUp(type), READ_TIMEOUT);
     }
 
     /**
      * Where the server has this player, which is not necessarily where the bot last said it was.
      *
+     * <p>Does not advance time, and throws on a frozen world for the reasons given on
+     * {@link #component}.
+     *
      * @return a copy of the entity's position, or null if it has no entity yet
+     * @throws AssertionError if no tick drains the read within five seconds
      */
     public Vector3d position() {
         return copyOf(component(TransformComponent.getComponentType()));
