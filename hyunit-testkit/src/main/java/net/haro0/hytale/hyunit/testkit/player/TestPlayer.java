@@ -151,6 +151,14 @@ public final class TestPlayer implements AutoCloseable {
         }
     }
 
+    /**
+     * Connects a player under a fresh uuid, with the default timeout.
+     *
+     * @param username the name the player joins under
+     * @return the connected player
+     * @throws Exception if the connection or login fails
+     * @throws AssertionError if the login does not complete within sixty seconds
+     */
     public static TestPlayer join(String username) throws Exception {
         return join(username, 60_000);
     }
@@ -166,10 +174,27 @@ public final class TestPlayer implements AutoCloseable {
         return join(username, uuid, 60_000);
     }
 
+    /**
+     * The name this bot joined under.
+     *
+     * <p>The bot's own belief, not the server's record. They agree unless something server-side
+     * renamed the player; asking the server what it calls this player means going through
+     * {@code onServer().playerRef()}.
+     *
+     * @return the username
+     */
     public String username() {
         return username;
     }
 
+    /**
+     * The uuid this bot claimed at login.
+     *
+     * <p>Reusing one across runs means the server may have saved player data for it, which changes
+     * the login sequence — it is the reason a fixed uuid behaves differently from a fresh one.
+     *
+     * @return the uuid
+     */
     public UUID uuid() {
         return uuid;
     }

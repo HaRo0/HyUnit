@@ -128,10 +128,26 @@ public final class TestServer {
         return TestPlayer.join(username);
     }
 
+    /**
+     * The server itself, for the things this class does not model.
+     *
+     * <p>An escape hatch, and named to say so: everything reached through it is Hytale's own API,
+     * not HyUnit's, and nothing here promises it will keep working across a Hytale update.
+     *
+     * @return the running server
+     */
     public HytaleServer raw() {
         return HytaleServer.get();
     }
 
+    /**
+     * The universe, which is where worlds and the server's record of each player live.
+     *
+     * <p>The same escape hatch as {@link #raw()}, one level in. Prefer {@link #world()} for the
+     * default world and {@code player.onServer()} for what the server holds about a player.
+     *
+     * @return the universe, or null before the server has booted one
+     */
     public Universe universe() {
         return Universe.get();
     }

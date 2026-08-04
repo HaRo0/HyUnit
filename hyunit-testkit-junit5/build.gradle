@@ -77,6 +77,8 @@ tasks.withType(Test).configureEach {
         rootProject.file('hyunit-testkit/api/hyunit-testkit.api').absolutePath
     systemProperty 'hyunit.captureDir', file('src/test/resources/calibration').absolutePath
     systemProperty 'hyunit.playerSourceDir', playerSourceDir.absolutePath
+    systemProperty 'hyunit.testkitSourceDir',
+        rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit').absolutePath
     systemProperty 'hyunit.protocolLeaks',
         file('src/test/resources/api/protocol-leaks.txt').absolutePath
     systemProperty 'hyunit.probeSource',
@@ -136,6 +138,7 @@ tasks.register('guardTests', Test) {
         includeTestsMatching '*ToClientTokenSetTest'
         includeTestsMatching '*ProtocolFreeProbeTest'
         includeTestsMatching '*CalibrationReportTest'
+        includeTestsMatching '*PublishedJavadocTest'
     }
     outputs.upToDateWhen { false }
     testLogging {

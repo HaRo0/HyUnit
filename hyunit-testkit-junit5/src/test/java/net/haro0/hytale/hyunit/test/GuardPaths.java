@@ -56,6 +56,15 @@ final class GuardPaths {
         return required("hyunit.playerSourceDir");
     }
 
+    /**
+     * The published source tree. Deliberately the {@code testkit} package rather than the module's
+     * source root, which also holds the transformer and {@code WorldTicker} — neither published,
+     * and both would otherwise have to be excluded by name.
+     */
+    static Path testkitSourceDir() {
+        return required("hyunit.testkitSourceDir");
+    }
+
     static Path statusReadme() {
         return required("hyunit.statusReadme");
     }

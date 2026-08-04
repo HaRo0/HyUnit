@@ -55,6 +55,15 @@ public final class TestWorld {
         return ticker;
     }
 
+    /**
+     * How many ticks this world has run.
+     *
+     * <p>Readable from any thread and never blocking, which is why it is the one piece of world
+     * state an assertion can take without a drain. Pair it with
+     * {@code assertOnServer(world).advancedBy(before, n)} to assert an exact advance.
+     *
+     * @return the tick count
+     */
     public long tick() {
         return world.getTick();
     }
@@ -243,6 +252,18 @@ public final class TestWorld {
         return future.join();
     }
 
+    /**
+     * Places a block, on the world thread.
+     *
+     * <p>Drives the world until the write lands, so this is a way of changing the world rather than
+     * a way of reading it — an assertion must not reach for it.
+     *
+     * @param x the block x
+     * @param y the block y
+     * @param z the block z
+     * @param blockId the block type's asset name
+     * @return this world
+     */
     public TestWorld setBlock(int x, int y, int z, String blockId) {
         return run(() -> world.setBlock(x, y, z, blockId));
     }

@@ -216,6 +216,11 @@ decline it, while `onServer().position()` reports where the player ended up. So 
 `onServer()` and acts through the `Bot*` facades. `inbox()` is the third relationship — what the
 server sent back.
 
+`position()` and `component()` read without advancing the world, so on a world you have frozen they
+throw rather than quietly stepping it — a reader that moved the clock would change the thing it was
+asked to report. Step it yourself first, or assert through `assertOnServer(player)`, whose
+`.stepping(n)` buys a bounded number of ticks.
+
 Two things the server is strict about, both of which **disconnect the player** if you get them
 wrong:
 
