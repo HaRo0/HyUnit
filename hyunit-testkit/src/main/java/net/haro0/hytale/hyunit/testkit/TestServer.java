@@ -104,21 +104,6 @@ public final class TestServer {
     }
 
     /**
-     * The server's logger levels, from {@code hyunit.serverLog}. The default quietens the server's
-     * own chatter — asset loading, chunk timings, login stages — while leaving {@code SOUT} at
-     * {@code INFO}, because the server's logger captures {@code System.out} and anything a test
-     * prints goes through it.
-     *
-     * <p>Set it to {@code ALL} to get the full server log back when diagnosing a failure.
-     *
-     * @return the value for {@code --log}
-     */
-    public static String logLevels() {
-        String levels = System.getProperty("hyunit.serverLog");
-        return levels == null || levels.isBlank() ? "WARNING,SOUT:INFO" : levels;
-    }
-
-    /**
      * Records that the transform is already installed, so a later {@link #installAgent()} does not
      * add a second transformer.
      *
@@ -173,7 +158,6 @@ public final class TestServer {
             // Insecure rather than offline: offline restricts connections to a singleplayer
             // world owner, which caps the server at one player and rejects simulated ones.
             "--auth-mode=" + authMode(),
-            "--log=" + logLevels(),
             "--assets=" + assets,
             "--bind=127.0.0.1:" + port(),
             "--allow-op",
