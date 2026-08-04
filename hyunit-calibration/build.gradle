@@ -6,8 +6,8 @@ def patchline = rootProject.hasProperty('patchline') ? rootProject.property('pat
 dependencies {
     api project(':hyunit-testkit')
 
-    // AuthModeTransformer lives here rather than in the published hyunit-core, so this module
-    // needs ASM of its own: core keeps it on 'implementation'.
+    // AuthModeTransformer lives here rather than in the published testkit, so this module needs
+    // ASM of its own: the testkit keeps it on 'implementation'.
     implementation 'org.ow2.asm:asm:9.8'
     implementation 'org.ow2.asm:asm-tree:9.8'
 }

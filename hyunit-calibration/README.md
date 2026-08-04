@@ -43,8 +43,8 @@ through `BotConnections`: connections presenting the simulated player's identity
 development path, everything else takes the mode the server started with. Boot with
 `-Dhyunit.authMode=authenticated` and a real client and bots share one world.
 
-**This is deliberately not in the published artifacts.** `hyunit-core` and `hyunit-testkit` install
-only the `World` transform, so a released HyUnit boots `insecure` servers that no retail client will
+**This is deliberately not in the published artifacts.** `hyunit-testkit` installs only the `World`
+transform, so a released HyUnit boots `insecure` servers that no retail client will
 join — which is what the published README tells consumers. Anything that needs a real client in the
 loop, this module included, depends on having the repo. Connections admitted this way are **not
 authenticated**: the server accepts the uuid and username they claim, exactly as `insecure` mode

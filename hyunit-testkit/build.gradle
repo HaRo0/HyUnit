@@ -1,7 +1,11 @@
 apply plugin: 'hytale-mod'
 
 dependencies {
-    api project(':hyunit-core')
+    // The World/WorldTicker rewrite lives here rather than in a module of its own: it was split
+    // out so the runtime plugin could drive ticks without the testkit's dependencies, and that
+    // plugin no longer exists. ASM stays on 'implementation' so it reaches no consumer.
+    implementation 'org.ow2.asm:asm:9.8'
+    implementation 'org.ow2.asm:asm-tree:9.8'
     api 'net.bytebuddy:byte-buddy-agent:1.15.10'
 }
 

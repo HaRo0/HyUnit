@@ -11,8 +11,8 @@ dependencies {
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.3'
 
     // AssertionsNeverAdvanceTimeTest reads the compiled assertion classes. ASM reaches the test
-    // runtime through hyunit-core, but it is 'implementation' there, so it is not on any compile
-    // classpath a consumer of that module sees — including this one's.
+    // runtime through hyunit-testkit, but it is 'implementation' there, so it is not on any
+    // compile classpath a consumer of that module sees — including this one's.
     testImplementation 'org.ow2.asm:asm:9.8'
 
     // Unpublished, and only on the test classpath: the auth-mode transform that lets a retail
