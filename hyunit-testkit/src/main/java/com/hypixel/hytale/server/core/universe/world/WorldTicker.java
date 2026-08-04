@@ -21,7 +21,20 @@ public class WorldTicker {
             world.tick(dt);
             return;
         }
-        if(stepsLeft.get() <= 0) return;
+        if(stepsLeft.get() <= 0){
+            // Manual with nothing pending. On a frozen world that is the freeze, and returning is
+            // correct. On a running one it can only be the race between stepTicks and a drain
+            // finishing — stepTicks adds the steps and then sets the flag, so a drain that
+            // completes in between clears the flag and the caller sets it again with no steps
+            // behind it. Latching there wedged the world permanently: every later tick returned
+            // here, nothing advanced, and a join waiting on world-thread progress timed out with
+            // no indication why.
+            if(!keepManual){
+                stepManual = false;
+                world.tick(dt);
+            }
+            return;
+        }
         var startTime = System.nanoTime();
         while (stepsLeft.get() > 0 && System.nanoTime() - startTime < world.getTickStepNanos()) {
             for(var i = 0; stepsLeft.get() > 0 && i < 10; i++){
