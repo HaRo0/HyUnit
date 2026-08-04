@@ -24,7 +24,7 @@ import java.util.function.Predicate;
  * <p>Hytale's tooling packets are a large, flat, undocumented set that changes wholesale with the
  * game. Hand-writing 71 passthrough sends invites a stale list; generating them at build time would
  * make the published API a function of whichever Hytale jar happens to be on the classpath. So this
- * runs by hand, its output is committed, and {@code GeneratedSendsUpToDateTest} fails when the two
+ * runs by hand, its output is committed, and {@code GeneratedSourcesUpToDateTest} fails when the two
  * disagree — a Hytale update shows up as a diff a human reads and approves.
  *
  * <p>Each facade is one generated class rather than a generated base and an empty hand-written

@@ -35,7 +35,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
  * core.autocrlf} makes the bytes in a working tree a property of the checkout rather than of the
  * file, and {@code ApiSurfaceTest} already treats the committed snapshot the same way.
  */
-class GeneratedSendsUpToDateTest {
+class GeneratedSourcesUpToDateTest {
 
     private static final String REFRESH = "Run './gradlew :hyunit-testkit-junit5:generateToolSends',"
         + " and './gradlew :hyunit-testkit-junit5:generateToClientTokens', read the diff, and"

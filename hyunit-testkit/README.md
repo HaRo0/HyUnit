@@ -294,7 +294,7 @@ Naming the *type* and never a field is deliberate: when Hytale renames a field, 
 packet construction stops compiling, which is where that breakage belongs.
 
 Each of these is one generated class, never hand-edited, carrying the calibration marker at type
-level. `ToolSendsGenerator` is committed beside its output and `GeneratedSendsUpToDateTest` re-runs
+level. `ToolSendsGenerator` is committed beside its output and `GeneratedSourcesUpToDateTest` re-runs
 it and demands byte-identical results, so a Hytale packet-set change arrives as a diff a human reads
 instead of as silent drift — and an edit to the generated file fails the same test.
 
