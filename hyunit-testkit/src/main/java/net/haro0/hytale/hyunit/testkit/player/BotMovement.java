@@ -114,7 +114,9 @@ public final class BotMovement {
     @Sends(ClientMovement.class)
     @Uncalibrated(area = "movement")
     public TestPlayer walkTo(double x, double y, double z) throws Exception {
-        Vector3d from = positionKnown ? new Vector3d(posX, posY, posZ) : player.onServer().position();
+        Vector3d from = positionKnown
+            ? new Vector3d(posX, posY, posZ)
+            : player.onServer().positionDrivingTheWorld();
         double distance = from == null ? 0.0 : from.distance(x, y, z);
         return walkTo(x, y, z, MovementSimulator.stepsFor(distance));
     }
@@ -349,7 +351,7 @@ public final class BotMovement {
         if (positionKnown) {
             return;
         }
-        Vector3d current = player.onServer().position();
+        Vector3d current = player.onServer().positionDrivingTheWorld();
         if (current == null) {
             throw new IllegalStateException("Cannot " + action + " before " + player.username()
                 + " has a position");

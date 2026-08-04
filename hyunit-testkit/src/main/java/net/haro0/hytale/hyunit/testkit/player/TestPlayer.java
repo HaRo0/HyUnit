@@ -415,11 +415,13 @@ public final class TestPlayer implements AutoCloseable {
             session().clientReady(true, true);
             // A real client's first movement packet reports idle. Without one the player has no
             // movement state, and other clients render it mid-stride.
-            Vector3d at = onServer().position();
+            Vector3d at = onServer().positionDrivingTheWorld();
             if (at != null) {
                 movement().moveTo(at.x, at.y, at.z);
             }
-        } catch (Exception e) {
+            // A failed world read throws AssertionError, an Error rather than an Exception, so
+            // catching Exception alone would let it past this and out of join() unwrapped.
+        } catch (Exception | AssertionError e) {
             throw new IllegalStateException("Failed to signal gameplay readiness", e);
         }
     }

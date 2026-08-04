@@ -70,17 +70,7 @@ public final class PlayerOnServer {
      * @return the component, or null if the player has no entity or no such component
      */
     public <T extends Component<EntityStore>> T component(ComponentType<EntityStore, T> type) {
-        return TestServer.get().world().call(() -> {
-            PlayerRef ref = playerRef();
-            if (ref == null) {
-                return null;
-            }
-            var reference = ref.getReference();
-            if (reference == null || !reference.isValid()) {
-                return null;
-            }
-            return reference.getStore().getComponent(reference, type);
-        });
+        return TestServer.get().world().call(() -> lookUp(type));
     }
 
     /**
@@ -89,8 +79,7 @@ public final class PlayerOnServer {
      * @return a copy of the entity's position, or null if it has no entity yet
      */
     public Vector3d position() {
-        TransformComponent transform = component(TransformComponent.getComponentType());
-        return transform == null ? null : new Vector3d(transform.getPosition());
+        return copyOf(component(TransformComponent.getComponentType()));
     }
 
     /**
@@ -113,5 +102,36 @@ public final class PlayerOnServer {
         }
         provider.addUserPermissions(player.uuid(), new HashSet<>(Arrays.asList(nodes)));
         return player;
+    }
+
+    /**
+     * Where the server has this player, read by <strong>driving the world</strong> until the read
+     * drains rather than waiting for a tick something else produces.
+     *
+     * <p>Not published, and not a second spelling of {@link #position()} for callers to choose
+     * between. It exists for the two places inside the testkit that are entitled to advance time —
+     * the login, which has to survive whatever a test did to the world, and movement, which is
+     * asking the world to change anyway. Everything a test writes reads {@link #position()}, which
+     * does not advance time and says so.
+     */
+    Vector3d positionDrivingTheWorld() {
+        return copyOf(TestServer.get().world()
+            .call(() -> lookUp(TransformComponent.getComponentType())));
+    }
+
+    private <T extends Component<EntityStore>> T lookUp(ComponentType<EntityStore, T> type) {
+        PlayerRef ref = playerRef();
+        if (ref == null) {
+            return null;
+        }
+        var reference = ref.getReference();
+        if (reference == null || !reference.isValid()) {
+            return null;
+        }
+        return reference.getStore().getComponent(reference, type);
+    }
+
+    private static Vector3d copyOf(TransformComponent transform) {
+        return transform == null ? null : new Vector3d(transform.getPosition());
     }
 }
