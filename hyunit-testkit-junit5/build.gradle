@@ -35,9 +35,16 @@ test {
     }
     workingDir = testServerDir
 
-    jvmArgs '-Djdk.attach.allowAttachSelf=true',
-            '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager',
-            '-XX:+EnableDynamicAgentLoading'
+    // The agent is the only way the World transform lands, and it has to run before any
+    // application class loads. Self-attach is gone, so the jar goes on the command line. Resolved
+    // in doFirst because the path is only known once the jar task has run.
+    def testkitJar = project(':hyunit-testkit').tasks.named('jar')
+    dependsOn testkitJar
+    doFirst {
+        jvmArgs "-javaagent:${testkitJar.get().archiveFile.get().asFile.absolutePath}"
+    }
+
+    jvmArgs '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager'
     systemProperty 'hyunit.autoInstallAgent', 'true'
     systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
     if (project.hasProperty('authMode')) {
@@ -225,9 +232,7 @@ tasks.register('botServer', JavaExec) {
         def agentJar = project(':hyunit-testkit').tasks.named('jar').get().archiveFile.get().asFile
         jvmArgs = [
             "-javaagent:${agentJar.absolutePath}",
-            '-Djdk.attach.allowAttachSelf=true',
-            '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager',
-            '-XX:+EnableDynamicAgentLoading'
+            '-Djava.util.logging.manager=com.hypixel.hytale.logger.backend.HytaleLogManager'
         ]
         systemProperty 'hyunit.assets', "$hytaleHome/install/$patchline/package/game/latest/Assets.zip"
         // Kept between runs, so credentials in auth.enc and the world survive. Rejoining with a

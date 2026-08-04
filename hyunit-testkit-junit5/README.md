@@ -46,11 +46,12 @@ can outrun delivery. Use `world.tryAwaitUntil(...)` and assert afterwards.
 
 Boots a server with bots connected and holds it open, in `authenticated` mode so a real client can
 join. Options: `-Pbots`, `-PholdSeconds`, `-PbotName`, `-PbotUuid`, `-Pport`, `-PauthMode`,
-`-PserverLog`, `-PcleanServerDir`. The working directory is kept between runs so credentials and
+`-PcleanServerDir`. The working directory is kept between runs so credentials and
 world state survive.
 
 ## Guard
 
-`src/guardTest/NoHyUnitUsageTest` runs with `-XX:-EnableDynamicAgentLoading` and without
-`hyunit.autoInstallAgent`, proving the published listener does not attach an agent to consumers who
-merely have the testkit on their classpath.
+`src/guardTest/NoHyUnitUsageTest` runs without `hyunit.autoInstallAgent`, proving the published
+listener leaves alone a consumer who merely has the testkit on their classpath. It keeps
+`-XX:-EnableDynamicAgentLoading`: nothing attaches an agent at runtime any more, and that flag is
+what would fail the guard if anything started to again.

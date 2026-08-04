@@ -304,17 +304,20 @@ only for a player that genuinely spawned.
 ## Without JUnit
 
 The `hyunit-testkit` artifact has no test-framework dependency; `hyunit-testkit-junit5` is a thin
-adapter. To use another runner, install the transform before any server class loads:
+adapter. Whatever the runner, launch the JVM with the agent:
+
+```
+-javaagent:hyunit-testkit.jar
+```
 
 ```java
-TestServer.installAgent();
 TestServer server = TestServer.boot();
 ```
 
-This must happen first. The transform adds a field to `World` at class-load time, so if `World`
-has already loaded it is too late. Under JUnit the adapter handles this from a launcher-session
-listener; elsewhere, call `installAgent()` as the first thing your process does, or launch with
-`-javaagent:hyunit-testkit.jar`.
+The Gradle plugin passes the argument for you. It cannot be done from code: the transform adds a
+field to `World`, a class the JVM has already defined cannot gain one, and by the time any of your
+code runs `World` may already have loaded. `TestServer.requireAgent()` says so plainly rather than
+letting the run fail later for a reason that looks unrelated.
 
 ## Modules
 

@@ -1,4 +1,5 @@
 net.haro0.hytale.hyunit.testkit.HyUnitAgent
+  method java.lang.instrument.Instrumentation instrumentation()
   method void agentmain(java.lang.String, java.lang.instrument.Instrumentation)
   method void premain(java.lang.String, java.lang.instrument.Instrumentation)
 net.haro0.hytale.hyunit.testkit.SemanticAction
@@ -12,7 +13,7 @@ net.haro0.hytale.hyunit.testkit.TestServer
   method net.haro0.hytale.hyunit.testkit.TestServer get()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.world.TestWorld world()
-  method void installAgent()
+  method void requireAgent()
   method void shutdown()
 net.haro0.hytale.hyunit.testkit.Uncalibrated
   method java.lang.String area()

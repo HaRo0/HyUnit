@@ -3,28 +3,31 @@ package net.haro0.hytale.hyunit.testkit;
 import com.hypixel.hytale.LateMain;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.Universe;
-import net.bytebuddy.agent.ByteBuddyAgent;
-import net.haro0.hytale.hyunit.test.HyUnitAgentTransformer;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 
-import java.lang.instrument.Instrumentation;
 import java.util.Locale;
 
 /**
  * A real Hytale server running inside the test JVM.
  *
  * <p>One server exists per JVM. Before any server class loads, the {@code World}/
- * {@code WorldTicker} transform is installed through {@link Instrumentation}, so the same
+ * {@code WorldTicker} transform is installed by the agent at JVM startup, so the same
  * bytecode rewrite used in production applies here — but on the system classloader, which is
  * what lets test code and server code share types.
  *
  * <p>This type has no test-framework dependency. Under JUnit 5 the
- * {@code hyunit-testkit-junit5} artifact installs the agent and boots automatically; any other
- * runner must call {@link #installAgent()} before touching server classes, or launch with
- * {@code -javaagent}.
+ * {@code hyunit-testkit-junit5} artifact boots automatically; every runner must launch with
+ * {@code -javaagent:hyunit-testkit.jar}, which the Gradle plugin passes for you.
  */
 public final class TestServer {
+
+    static final String MISSING_AGENT = "HyUnit's agent did not run, so World was never"
+        + " rewritten and tick control cannot work. Launch the test JVM with"
+        + " -javaagent:hyunit-testkit.jar. The hyunit Gradle plugin adds it to the hyunitTest"
+        + " task; without the plugin, add it to the test task's jvmArgs. It cannot be installed"
+        + " later: the transform adds a field, and a class the JVM has already defined cannot"
+        + " gain one.";
 
     private static volatile boolean agentInstalled;
     private static volatile boolean booted;
@@ -41,26 +44,21 @@ public final class TestServer {
     }
 
     /**
-     * Installs the World/WorldTicker transform. Must run before any {@code World} or
-     * {@code WorldTicker} class is loaded, because the instrumentation-based transform can only
-     * add the {@code worldTicker} field on first load.
+     * Checks that the JVM was launched with the agent, and fails with an actionable message if it
+     * was not.
+     *
+     * <p>Nothing is installed here. The transform adds a field to {@code World}, and a field cannot
+     * be added to a class the JVM has already defined, so the only reliable moment is the agent's
+     * {@code premain} — before any application class has loaded. By the time a test could call
+     * this, that moment may already have passed, and a check that says so beats an install that
+     * silently arrives too late.
+     *
+     * @throws IllegalStateException if the agent did not run
      */
-    public static synchronized void installAgent() {
-        if (agentInstalled) {
-            return;
+    public static synchronized void requireAgent() {
+        if (!agentInstalled) {
+            throw new IllegalStateException(MISSING_AGENT);
         }
-        Instrumentation instrumentation = ByteBuddyAgent.install();
-        instrumentation.addTransformer(new HyUnitAgentTransformer(), true);
-
-        for (Class<?> c : instrumentation.getAllLoadedClasses()) {
-            String n = c.getName();
-            if (n.equals("com.hypixel.hytale.server.core.universe.world.World")
-                || n.equals("com.hypixel.hytale.server.core.universe.world.WorldTicker")) {
-                System.err.println("[HyUnit] WARNING: " + n
-                    + " was already loaded before the transform was installed.");
-            }
-        }
-        agentInstalled = true;
     }
 
     /** Boots the server if it is not already running. Idempotent and thread-safe. */
@@ -68,15 +66,16 @@ public final class TestServer {
         if (booted) {
             return instance;
         }
-        installAgent();
+        requireAgent();
 
         Locale.setDefault(Locale.ENGLISH);
         System.setProperty("java.awt.headless", "true");
         System.setProperty("file.encoding", "UTF-8");
 
         // Boot through LateMain rather than Main, bypassing the early-plugin
-        // TransformingClassLoader — the agent already did the transforming. Returns once the
-        // universe is ready and the listener is bound.
+        // TransformingClassLoader: it defines the classes it rewrites, so its World is a different
+        // type from the one a test names, and Main itself crosses that boundary by reflection.
+        // Instrumentation rewrites in place, which is what keeps test and server types shared.
         LateMain.lateMain(buildArgs());
 
         booted = true;
@@ -104,12 +103,8 @@ public final class TestServer {
     }
 
     /**
-     * Records that the transform is already installed, so a later {@link #installAgent()} does not
-     * add a second transformer.
-     *
-     * <p>Installing twice makes the JVM reject {@code World} with
-     * {@code ClassFormatError: Duplicate field name "worldTicker"}, which is what would otherwise
-     * happen when a process launched with {@code -javaagent} also calls {@code installAgent()}.
+     * Records that the agent ran. Called from {@code premain}, and the only thing that lets
+     * {@link #requireAgent()} pass.
      */
     static synchronized void markAgentInstalled() {
         agentInstalled = true;

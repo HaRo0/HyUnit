@@ -68,12 +68,24 @@ public class HyUnitPlugin implements Plugin<Project> {
             });
             task.setWorkingDir(serverDir);
 
-            // allowAttachSelf and EnableDynamicAgentLoading are not required on every JDK, but
-            // they are inert where they are not needed and their absence fails obscurely.
-            task.jvmArgs(
-                "-Djdk.attach.allowAttachSelf=true",
-                "-Djava.util.logging.manager=" + LOG_MANAGER,
-                "-XX:+EnableDynamicAgentLoading");
+            // The World transform only lands if the agent runs before any application class
+            // loads, so the testkit jar goes on the command line. Resolved inside doFirst
+            // because the consumer's classpath is not resolvable at configuration time, and
+            // named rather than guessed so a renamed artifact fails loudly here.
+            task.doFirst(t -> {
+                File agent = hyunitTest.getRuntimeClasspath().getFiles().stream()
+                    .filter(file -> file.getName().startsWith("hyunit-testkit-")
+                        && file.getName().endsWith(".jar")
+                        && !file.getName().contains("-junit5"))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("No hyunit-testkit jar on the "
+                        + TASK_NAME + " runtime classpath, so the agent cannot be installed and"
+                        + " the World transform would never run. Add hyunit-testkit-junit5 to"
+                        + " hyunitTestImplementation."));
+                ((Test) t).jvmArgs("-javaagent:" + agent.getAbsolutePath());
+            });
+
+            task.jvmArgs("-Djava.util.logging.manager=" + LOG_MANAGER);
             task.systemProperty("hyunit.autoInstallAgent", "true");
             task.systemProperty("hyunit.assets", extension.getAssets().get());
             task.systemProperty("hyunit.port", extension.getPort().get().toString());

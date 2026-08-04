@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
@@ -70,8 +71,14 @@ class HyUnitPluginTest {
         // the -D settings are asserted as property keys and only -XX flags remain in jvmArgs.
         assertTrue(out.contains("java.util.logging.manager"),
             "the log manager property is mandatory; the server fails hard without it: " + out);
-        assertTrue(out.contains("jdk.attach.allowAttachSelf"), "self-attach property missing: " + out);
-        assertTrue(out.contains("-XX:+EnableDynamicAgentLoading"), "dynamic agent arg missing: " + out);
+        // The agent is passed as -javaagent from doFirst, once the consumer's classpath is
+        // resolvable, so it cannot be observed here. What this asserts instead is that the
+        // self-attach flags are gone: they were only ever there to let the testkit attach to its
+        // own JVM, which it no longer does.
+        assertFalse(out.contains("jdk.attach.allowAttachSelf"),
+            "self-attach is no longer used and its flag should not be set: " + out);
+        assertFalse(out.contains("EnableDynamicAgentLoading"),
+            "nothing loads an agent dynamically any more: " + out);
         assertTrue(out.contains("hyunit.assets"), "assets property missing: " + out);
         assertTrue(out.contains("hyunit.autoInstallAgent"), "agent-install marker missing: " + out);
         assertTrue(out.contains("hyunit.port"), "port property missing: " + out);

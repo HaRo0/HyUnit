@@ -2,7 +2,7 @@ package net.haro0.hytale.hyunit.calibration.auth;
 
 import com.hypixel.hytale.plugin.early.ClassTransformer;
 import lombok.RequiredArgsConstructor;
-import net.bytebuddy.agent.ByteBuddyAgent;
+import net.haro0.hytale.hyunit.testkit.HyUnitAgent;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 
 import java.lang.instrument.ClassFileTransformer;
@@ -36,8 +36,8 @@ public final class RealClientAccess {
         if (installed) {
             return;
         }
-        TestServer.installAgent();
-        Instrumentation instrumentation = ByteBuddyAgent.install();
+        TestServer.requireAgent();
+        Instrumentation instrumentation = HyUnitAgent.instrumentation();
         instrumentation.addTransformer(new Bridge(new AuthModeTransformer()), true);
         installed = true;
     }

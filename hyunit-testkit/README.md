@@ -18,17 +18,19 @@ reach state it does not publish — the slot interactions report as active, the 
 
 ## Booting
 
+Launch the JVM with `-javaagent:hyunit-testkit.jar`, which the jar's `Premain-Class` supports, then:
+
 ```java
-TestServer.installAgent();     // must run before any World class loads
 TestServer server = TestServer.boot();
 ```
 
 `boot()` calls `LateMain.lateMain(...)`, bypassing the early-plugin classloader because the agent
 has already done the transforming. **One server per JVM**, shared by everything in it.
 
-`installAgent()` must happen first. The transform adds a field to `World` at class-load time, so
-once `World` has loaded it is too late — the call warns if it detects this. Under JUnit the adapter
-handles it; elsewhere use `-javaagent:hyunit-testkit.jar`, which the jar's `Premain-Class` supports.
+There is no way to install the transform from code. It adds a field to `World`, and a class the JVM
+has already defined cannot gain one, so the only reliable moment is `premain` — before any
+application class loads. `boot()` calls `requireAgent()` first, which fails with the argument to add
+rather than letting the run break later somewhere confusing.
 
 ## TestWorld
 
