@@ -123,6 +123,26 @@ final class WorldCheck {
         }
     }
 
+    /**
+     * Refuses {@code .within} for a terminal that is evaluated once, without routing the
+     * observation through the world thread.
+     *
+     * <p>The tick counter is the one thing a test can read from anywhere: it needs no drain, and
+     * making it wait for one would leave the assertion about how far the world advanced unable to
+     * run on a world that is not advancing — which is the only world it is ever asked about.
+     */
+    void rejectWithin(String terminal) {
+        if (withinSet) {
+            throw new IllegalStateException(terminal + " asserts an exact count, so it is evaluated"
+                + " once and never waited on — a counter the world moves on its own would pass"
+                + " whenever a poll happened to land on the right value. Use .after() to settle"
+                + " first.");
+        }
+        if (settle != null) {
+            sleep(settle);
+        }
+    }
+
     private void modifier(String name) {
         if (subjectChosen) {
             throw new IllegalStateException(name + "() configures the whole assertion, so it"

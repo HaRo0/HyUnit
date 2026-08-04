@@ -179,6 +179,47 @@ public final class WorldAssert {
     }
 
     /**
+     * Asserts that the world advanced exactly {@code ticks} since {@code baseline}, which is
+     * HyUnit's own headline capability and had no spelling here until now.
+     *
+     * <pre>{@code
+     * long before = world.tick();
+     * world.step(50);
+     * assertOnServer(world).advancedBy(before, 50);
+     * }</pre>
+     *
+     * <p>The baseline is a parameter rather than something captured when the chain is built. A
+     * captured baseline would only work if the caller held the chain across the action, and every
+     * other terminal here reads as one expression after it — a spelling that would silently compare
+     * the world against itself and pass on any number.
+     *
+     * <p>Evaluated once, and deliberately not waited on: the counter rises on its own, so polling
+     * for an exact delta passes or misses depending on when a poll lands. It is also the one
+     * assertion that does not route its read through the world thread, because the tick counter
+     * needs no drain — requiring one would make the assertion about a stopped world impossible to
+     * run on a stopped world.
+     *
+     * @param baseline the tick read before the action, from {@code world.tick()}
+     * @param ticks how many ticks the world should have advanced
+     * @return this
+     */
+    public WorldAssert advancedBy(long baseline, long ticks) {
+        check.subjectChosen();
+        if (ticks < 0) {
+            throw new IllegalArgumentException("advancedBy(" + ticks + ") is not a number of ticks.");
+        }
+        check.rejectWithin("advancedBy");
+        long now = check.world().tick();
+        long advanced = now - baseline;
+        if (advanced != ticks) {
+            throw new AssertionError("Expected the world to have advanced " + ticks
+                + " ticks from " + baseline + ". It advanced " + advanced + ", reaching " + now
+                + ".");
+        }
+        return this;
+    }
+
+    /**
      * Asserts the moon phase, waiting for it to come round.
      *
      * <p>How many phases there are is the world's own configuration, so what a given number means
