@@ -60,14 +60,15 @@ import java.lang.annotation.Target;
  * execution is ever turned on — two servers cannot share a JVM, and two JVMs would fight over the
  * port.
  *
- * <p>On a method, the tag still selects the whole enclosing class into the fresh-server run, since
- * a JVM is forked per class and not per method. Prefer annotating the class where every test in it
- * needs the isolation, and expect a method-level mark to bring its siblings along.
+ * <p><strong>Classes only.</strong> A JVM is forked per class, so a method-level mark would have
+ * quietly pulled its siblings into the fresh-server run with it — a whole class isolated because one
+ * method asked. Isolation is a property of the class here, and the annotation says so rather than
+ * documenting a caveat.
  */
 @Documented
 @Inherited
 @Retention(RetentionPolicy.RUNTIME)
-@Target({ElementType.TYPE, ElementType.METHOD})
+@Target(ElementType.TYPE)
 @Tag(FreshServer.TAG)
 @Execution(ExecutionMode.SAME_THREAD)
 @ResourceLock(FreshServer.TAG)

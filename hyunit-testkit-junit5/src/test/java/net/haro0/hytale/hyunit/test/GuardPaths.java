@@ -65,6 +65,15 @@ final class GuardPaths {
         return required("hyunit.testkitSourceDir");
     }
 
+    /**
+     * This module's build file. Read by the guard that holds {@code @FreshServer}'s tag and the
+     * literal {@code build.gradle} filters on to the same string — a coupling that compiles fine
+     * when broken and silently deselects every tagged test.
+     */
+    static Path junit5BuildFile() {
+        return required("hyunit.junit5BuildFile");
+    }
+
     static Path statusReadme() {
         return required("hyunit.statusReadme");
     }
