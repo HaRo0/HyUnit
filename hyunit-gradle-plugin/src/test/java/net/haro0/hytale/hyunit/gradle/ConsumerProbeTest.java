@@ -11,10 +11,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Builds a throwaway consumer project that resolves HyUnit entirely from {@code mavenLocal()}, and
+ * Builds a throwaway consumer project that resolves HyUnit entirely from a build-local repository, and
  * runs its {@code hyunitTest} task for real.
  *
  * <p>This is the only thing that exercises the published artifacts as a consumer receives them: the
@@ -33,13 +34,27 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class ConsumerProbeTest {
 
     private static final String VERSION = System.getProperty("hyunit.probeVersion", "0.1.0");
+
+    /**
+     * The build-local repository the probe resolves from. Not mavenLocal: a test must not write
+     * into a shared location outside the project as a side effect of running, and a repository the
+     * build owns cannot be stale because the task republishes into it first.
+     */
+    private static final String REPO = System.getProperty("hyunit.probeRepo");
+
+    /**
+     * The same path with forward slashes. A Windows path lands inside a Groovy string literal in
+     * the generated build files, where a backslash is an escape and the settings file will not
+     * compile.
+     */
+    private static final String REPO_URI = REPO == null ? null : REPO.replace('\\', '/');
     private static final int PORT = 25601;
 
     @TempDir
     Path projectDir;
 
     @Test
-    void aConsumerResolvesHyUnitFromMavenLocalAndBootsAServer() throws IOException {
+    void aConsumerResolvesHyUnitFromTheProbeRepositoryAndBootsAServer() throws IOException {
         requirePublished();
         writeProject();
 
@@ -60,28 +75,30 @@ class ConsumerProbeTest {
      * stale run rather than a failing one — which is worth saying out loud.
      */
     private static void requirePublished() {
-        Path repo = Path.of(System.getProperty("user.home"), ".m2", "repository");
+        assertNotNull(REPO, "hyunit.probeRepo must name the build-local repository the task"
+            + " publishes into. Without it the probe would resolve from wherever it could, which is"
+            + " how it used to read artifacts nobody had refreshed.");
+        Path repo = Path.of(REPO);
         Path marker = repo.resolve("net/haro0/hyunit/net.haro0.hyunit.gradle.plugin");
         Path testkit = repo.resolve("net/haro0/hytale/hyunit-testkit-junit5/" + VERSION);
         assertTrue(Files.isDirectory(marker) && Files.isDirectory(testkit),
-            "HyUnit " + VERSION + " is not in mavenLocal, so a consumer cannot resolve it. Run"
-                + " './gradlew publishToMavenLocal' and"
-                + " './gradlew -p hyunit-gradle-plugin publishToMavenLocal' first. Note this probe"
-                + " reads what was last published, so republish after changing the plugin.");
+            "HyUnit " + VERSION + " is not in " + repo + ", so a consumer cannot resolve it. The"
+                + " consumerProbe task publishes both builds there before running, so this means"
+                + " that step did not happen.");
     }
 
     private void writeProject() throws IOException {
         Files.writeString(projectDir.resolve("settings.gradle"), """
             pluginManagement {
                 repositories {
-                    mavenLocal()
+                    maven { url = uri("%s") }
                     gradlePluginPortal()
                     mavenCentral()
                     maven { url 'https://maven.hytale-modding.info/releases' }
                 }
             }
             rootProject.name = 'consumer-probe'
-            """);
+            """.formatted(REPO_URI));
 
         // Exactly the declarations a modder adds on top of an ordinary hytale-mod project: the
         // plugin, a repository, and one dependency. Anything more here would be the probe helping
@@ -97,7 +114,7 @@ class ConsumerProbeTest {
             version = '1.0.0'
 
             repositories {
-                mavenLocal()
+                maven { url = uri("%s") }
                 mavenCentral()
                 maven { url 'https://maven.hytale-modding.info/releases' }
             }
@@ -108,7 +125,7 @@ class ConsumerProbeTest {
             }
 
             hyunit { port = %d }
-            """.formatted(VERSION, VERSION, PORT));
+            """.formatted(VERSION, REPO_URI, VERSION, PORT));
 
         Path main = projectDir.resolve("src/main/java/probe");
         Files.createDirectories(main);

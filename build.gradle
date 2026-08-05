@@ -78,6 +78,13 @@ configure(publishedProjects) {
                     password = providers.gradleProperty('hyunitRepoPassword').getOrElse('')
                 }
             }
+            // The isolated repository consumerProbe publishes into and resolves from, so a
+            // consumer probe can never read artifacts nobody refreshed and never writes to ~/.m2.
+            maven {
+                name = 'probeRepo'
+                url = providers.gradleProperty('hyunitProbeRepo')
+                    .getOrElse(rootProject.layout.buildDirectory.dir('tmp/probe-repo').get().asFile.absolutePath)
+            }
             // Exercises the full publish task path locally, so the wiring is verified without a
             // remote server.
             maven {

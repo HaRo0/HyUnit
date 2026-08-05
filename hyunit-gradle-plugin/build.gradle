@@ -22,6 +22,19 @@ javadoc {
     options.addStringOption('Xdoclint:-missing', '-quiet')
 }
 
+// The isolated repository consumerProbe publishes into and resolves from. Named to match the
+// library build's, so one task name publishes both halves of what a consumer needs: this plugin's
+// marker and the testkit artifacts.
+publishing {
+    repositories {
+        maven {
+            name = 'probeRepo'
+            url = providers.gradleProperty('hyunitProbeRepo')
+                .getOrElse(layout.buildDirectory.dir('tmp/probe-repo').get().asFile.absolutePath)
+        }
+    }
+}
+
 gradlePlugin {
     plugins {
         create('hyunit') {
@@ -63,6 +76,33 @@ tasks.register('consumerProbe', Test) {
     useJUnitPlatform()
     filter { includeTestsMatching '*ConsumerProbeTest' }
     systemProperty 'hyunit.probeVersion', project.findProperty('probeVersion') ?: project.version
+
+    // A repository the build owns, not ~/.m2: running a test must not write into a shared location
+    // outside the project, and a repository republished on every run cannot go stale — which was
+    // the documented trap, since the probe reads what was last published.
+    def probeRepo = rootProject.layout.buildDirectory.dir('tmp/probe-repo').get().asFile
+    systemProperty 'hyunit.probeRepo', probeRepo.absolutePath
+
+    // Publishes both builds first. This shells out rather than declaring task dependencies because
+    // a composite build is one-directional: hyunit-gradle-plugin is pulled in with includeBuild, so
+    // it cannot depend on a task in the build that includes it.
+    doFirst {
+        def repoRoot = rootProject.projectDir.parentFile
+        [[repoRoot, 'the library'], [rootProject.projectDir, 'the plugin']].each { dir, what ->
+            def wrapper = new File(repoRoot, System.getProperty('os.name').toLowerCase()
+                .contains('win') ? 'gradlew.bat' : 'gradlew')
+            def result = providers.exec {
+                workingDir = dir
+                commandLine wrapper.absolutePath, 'publishAllPublicationsToProbeRepoRepository',
+                    "-PhyunitProbeRepo=${probeRepo.absolutePath}", '--quiet'
+            }
+            if (result.result.get().exitValue != 0) {
+                throw new GradleException("Publishing $what into the probe repository failed, so"
+                    + " the probe would have tested whatever was there before.")
+            }
+        }
+    }
+
     outputs.upToDateWhen { false }
     testLogging {
         events 'passed', 'failed'
