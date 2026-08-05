@@ -52,7 +52,7 @@ public final class WorldSettle {
     public static <S> S until(TestWorld world, Supplier<S> observe, Predicate<S> holds, int ticks,
                               Duration timeout, String expectation, Function<S, String> describe) {
         if (world.raw().isInThread()) {
-            S inline = world.read(observe, timeout);
+            S inline = world.call(observe, timeout);
             if (!holds.test(inline)) {
                 throw new AssertionError(expectation + " " + describe.apply(inline) + " "
                     + state(world));
@@ -90,7 +90,7 @@ public final class WorldSettle {
      */
     public static <S> S once(TestWorld world, Supplier<S> observe, int ticks, Duration timeout) {
         if (world.raw().isInThread()) {
-            return world.read(observe, timeout);
+            return world.call(observe, timeout);
         }
         IntConsumer advance = ticks > 0 ? advance(world, timeout) : null;
         if (advance != null) {

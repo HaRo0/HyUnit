@@ -49,7 +49,11 @@ class WorldTickTest extends HytaleServerTest {
             furnace.setActive(true, bench, null);
         });
 
-        boolean smelted = world.stepUntil(() -> world.call(() -> {
+        // callDrivingTheWorld, not call: this predicate runs inside a loop that is deliberately
+        // driving the world faster than real time, and smelting needs far more ticks than 30 TPS
+        // would deliver in a test's patience. A waiting read here rate-limits the whole loop to
+        // wall clock — measured at 44s for this one test against under 3s driving.
+        boolean smelted = world.stepUntil(() -> world.callDrivingTheWorld(() -> {
             ProcessingBenchBlock furnace = world.blockComponent(x, y, z, ProcessingBenchBlock.getComponentType());
             if (furnace == null) {
                 return false;

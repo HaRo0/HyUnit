@@ -88,7 +88,7 @@ public final class PlayerOnServer {
      * @throws AssertionError if no tick drains the read within five seconds
      */
     public <T extends Component<EntityStore>> T component(ComponentType<EntityStore, T> type) {
-        return TestServer.get().world().read(() -> lookUp(type), READ_TIMEOUT);
+        return TestServer.get().world().call(() -> lookUp(type), READ_TIMEOUT);
     }
 
     /**
@@ -138,7 +138,7 @@ public final class PlayerOnServer {
      */
     Vector3d positionDrivingTheWorld() {
         return copyOf(TestServer.get().world()
-            .call(() -> lookUp(TransformComponent.getComponentType())));
+            .callDrivingTheWorld(() -> lookUp(TransformComponent.getComponentType())));
     }
 
     private <T extends Component<EntityStore>> T lookUp(ComponentType<EntityStore, T> type) {

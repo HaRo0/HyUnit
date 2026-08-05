@@ -49,21 +49,33 @@ class AssertionsNeverAdvanceTimeTest {
         "com/hypixel/hytale/server/core/universe/world/WorldTicker";
 
     /**
-     * Every call the assertion layer must not make, by owner.
+     * Every call the assertion layer must not make, by owner. The name says one rule; there are
+     * <strong>three</strong>, and conflating them is how a denial survives the reason for it.
      *
-     * <p>{@code run} and {@code call} are the codebase's own idiom for world-thread work, so they
-     * are the natural wrong reach rather than an unlikely one. {@code resume} is worse than either:
-     * it hands the world back to the engine and advances unbounded time, and {@code TestWorld.ticker}
-     * exposes a second spelling of it, which is why the ticker's mode setters are named too.
+     * <p><strong>Must not advance time.</strong> {@code step}, {@code stepUntil} and
+     * {@code loadChunkTicking} drive the world directly, and {@code callDrivingTheWorld} is the
+     * primitive they drive it through — it is the one that used to be {@code call}. {@code resume}
+     * is worse than any of them: it hands the world back to the engine and advances unbounded time,
+     * and {@code TestWorld.ticker} exposes a second spelling of it, which is why the ticker's mode
+     * setters are named too.
      *
-     * <p>{@code PlayerOnServer.component}/{@code position} are here for a different reason now that
-     * they no longer advance time. They carry their own five-second budget, so an assertion calling
-     * one would stack that budget on top of the check's own and wait twice for a single failure.
-     * The layer reaches the entity through {@code PlayerCheck.componentOf} inside an observation
-     * that is already on the world thread, which costs nothing and cannot double a timeout.
+     * <p><strong>Must not write.</strong> {@code run} and {@code setBlock} no longer advance time —
+     * they wait, like everything else — but an assertion that mutates the world is describing
+     * something it caused. They stay denied under a different rule, and dropping them when the first
+     * rule stopped applying would have silently permitted {@code setBlock} in an assertion.
+     *
+     * <p><strong>Must not stack a second timeout.</strong>
+     * {@code PlayerOnServer.component}/{@code position} do not advance time either. They carry their
+     * own five-second budget, so an assertion calling one would stack it on the check's and wait
+     * twice for a single failure. The layer reaches the entity through
+     * {@code PlayerCheck.componentOf} inside an observation already on the world thread, which costs
+     * nothing and cannot double a timeout.
+     *
+     * <p>{@code TestWorld.call} is deliberately <strong>absent</strong>: it waits now, and
+     * {@code WorldSettle} — which this guard scans — has to call it.
      */
     private static final Map<String, Set<String>> DENIED = Map.of(
-        TEST_WORLD, Set.of("call", "run", "step", "stepUntil", "setBlock", "resume",
+        TEST_WORLD, Set.of("callDrivingTheWorld", "run", "step", "stepUntil", "setBlock", "resume",
             "loadChunkTicking"),
         PLAYER_ON_SERVER, Set.of("component", "position"),
         WORLD_TICKER, Set.of("resumeBaseTicks", "stopBaseTicks"));

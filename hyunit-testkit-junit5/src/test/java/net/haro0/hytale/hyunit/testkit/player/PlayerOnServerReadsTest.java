@@ -85,7 +85,7 @@ class PlayerOnServerReadsTest extends HytaleServerTest {
     private static void awaitQuiescence(TestWorld world) {
         for (int attempt = 0; attempt < 5; attempt++) {
             try {
-                world.read(() -> 0, Duration.ofMillis(250));
+                world.call(() -> 0, Duration.ofMillis(250));
             } catch (AssertionError expired) {
                 return;
             }

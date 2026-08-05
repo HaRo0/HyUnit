@@ -22,13 +22,21 @@ import java.util.function.Supplier;
  * A world under test, with deterministic control over its ticking.
  *
  * <p>Owns its {@link WorldTicker}, so callers never thread a {@code (world, ticker)} pair
- * through every call. Tick-advancing methods are {@link #step}, {@link #stepUntil} and
- * anything that drives the world thread to drain a queued task — {@link #run}, {@link #call}
- * and {@link #loadChunkTicking}. {@link #stepUntil} is the only blocking primitive.
+ * through every call.
+ *
+ * <p><strong>Advancing the world is opt-in and named.</strong> {@link #step}, {@link #stepUntil},
+ * {@link #loadChunkTicking} and {@link #callDrivingTheWorld} drive it; everything else waits for a
+ * tick something else produces, including {@link #call}, {@link #run} and {@link #setBlock}. That
+ * split is the point: a method that advances the clock changes the state a caller was asking about,
+ * so the ones that do say so in their names rather than in their javadoc.
  */
 public final class TestWorld {
 
     private static final int STEP_BATCH = 20;
+
+    // The assertion layer's own default, and PlayerOnServer's. A method that cannot advance the
+    // world has one honest deadline; the old 2000 was a *tick* budget and means nothing to a wait.
+    private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(5);
 
     private final World world;
     private final WorldTicker ticker;
@@ -195,7 +203,14 @@ public final class TestWorld {
         }
     }
 
-    /** Runs {@code task} on the world thread, driving ticks until it completes. */
+    /**
+     * Runs {@code task} on the world thread, <strong>waiting</strong> for a tick something else
+     * produces. Does not advance the world.
+     *
+     * @param task the work to run on the world thread
+     * @return this world
+     * @throws AssertionError if no tick drains it within the default timeout
+     */
     public TestWorld run(Runnable task) {
         call(() -> {
             task.run();
@@ -204,35 +219,42 @@ public final class TestWorld {
         return this;
     }
 
-    /** Runs {@code task} on the world thread and returns its result. */
+    /**
+     * Runs {@code task} on the world thread and returns its result, <strong>without advancing the
+     * world</strong> — it waits for a tick something else produces.
+     *
+     * <p>This is the default because it describes what the method does rather than what one caller
+     * needed. A read that advances the clock changes the very thing it was asked to report, and the
+     * caller that genuinely needs to drive the world says so by name:
+     * {@link #callDrivingTheWorld}.
+     *
+     * <p>On a frozen world with no pending steps nothing drains the queue, so the wait there can
+     * only expire. Step the world first, or use {@code callDrivingTheWorld} if the caller is
+     * entitled to advance it.
+     *
+     * <p>Called <em>on</em> the world thread the task is evaluated inline, and inline is
+     * <strong>one-shot</strong>: no waiting happens, because the caller is holding the thread that
+     * would have to do it.
+     *
+     * @param task the work to run on the world thread
+     * @param <T> what the task returns
+     * @return the result of {@code task}
+     * @throws AssertionError if no tick drains it within the default timeout
+     */
     public <T> T call(Supplier<T> task) {
-        CompletableFuture<T> future = CompletableFuture.supplyAsync(task, world);
-        if (!stepUntil(future::isDone, 2_000)) {
-            throw new AssertionError("World task did not complete within budget");
-        }
-        return future.join();
+        return call(task, DEFAULT_TIMEOUT);
     }
 
     /**
-     * Runs {@code task} on the world thread and returns its result <strong>without driving a single
-     * tick</strong>, waiting in real time for a tick something else produces.
+     * {@link #call(Supplier)} with an explicit deadline, for work whose wait is worth naming.
      *
-     * <p>The counterpart to {@link #call}, which steps the world until its task drains. Use this to
-     * read server state in an assertion, where advancing time would change the very thing being
-     * asserted. On a frozen world with no pending steps nothing drains the queue, so the wait there
-     * can only expire.
-     *
-     * <p>Called on the world thread the task is evaluated inline, and inline is <strong>one-shot
-     * </strong>: no waiting and no stepping happen, because the caller is holding the thread that
-     * would have to do either.
-     *
-     * @param task the read to run on the world thread
+     * @param task the work to run on the world thread
      * @param timeout how long to wait for a tick to drain it
-     * @param <T> what the read returns
+     * @param <T> what the task returns
      * @return the result of {@code task}
      * @throws AssertionError if the wait expires, or if the world has stopped accepting tasks
      */
-    public <T> T read(Supplier<T> task, Duration timeout) {
+    public <T> T call(Supplier<T> task, Duration timeout) {
         if (world.isInThread()) {
             return task.get();
         }
@@ -241,13 +263,42 @@ public final class TestWorld {
             future = CompletableFuture.supplyAsync(task, world);
         } catch (SkipSentryException e) {
             throw new AssertionError("World '" + world.getName() + "' is no longer accepting tasks,"
-                + " so a read can never be drained.", e);
+                + " so this can never be drained.", e);
         }
         if (!tryAwaitUntil(future::isDone, timeout)) {
             // The queued task is left behind deliberately: CompletableFuture's AsyncSupply skips a
             // completed future's supplier, so the residue is one inert object on an unbounded queue.
-            throw new AssertionError("World read was not drained within " + timeout
+            throw new AssertionError("World task was not drained within " + timeout
                 + " — is the world frozen with no pending steps?");
+        }
+        return future.join();
+    }
+
+    /**
+     * Runs {@code task} on the world thread by <strong>driving the world</strong> until it drains,
+     * rather than waiting for a tick something else produces.
+     *
+     * <p>Not a second spelling of {@link #call} for callers to choose between. It exists for the two
+     * places entitled to advance time: a login, which has to survive whatever a test did to the
+     * world, and chunk loading, whose completion callback only runs on a world that is ticking.
+     * Everything a test writes should reach for {@code call}, which does not advance the world and
+     * says so.
+     *
+     * <p>Evaluated inline on the world thread, like {@code call} — a caller already holding the
+     * thread cannot step it.
+     *
+     * @param task the work to run on the world thread
+     * @param <T> what the task returns
+     * @return the result of {@code task}
+     * @throws AssertionError if the task does not complete within the tick budget
+     */
+    public <T> T callDrivingTheWorld(Supplier<T> task) {
+        if (world.isInThread()) {
+            return task.get();
+        }
+        CompletableFuture<T> future = CompletableFuture.supplyAsync(task, world);
+        if (!stepUntil(future::isDone, 2_000)) {
+            throw new AssertionError("World task did not complete within budget");
         }
         return future.join();
     }
@@ -274,7 +325,13 @@ public final class TestWorld {
      * and its unloading system would otherwise clear the ticking flag.
      */
     public WorldChunk loadChunkTicking(int blockX, int blockZ) {
-        run(() -> world.getWorldConfig().setCanUnloadChunks(false));
+        // Drives rather than waits, because this method is a time-advancer either way: the loop
+        // below steps the world to drain the generation callback. Waiting here would make it throw
+        // on its own first line before reaching the loop that would have satisfied it.
+        callDrivingTheWorld(() -> {
+            world.getWorldConfig().setCanUnloadChunks(false);
+            return null;
+        });
 
         CompletableFuture<WorldChunk> future =
             world.getChunkAsync(ChunkUtil.indexChunkFromBlock(blockX, blockZ));
