@@ -59,6 +59,11 @@ def configureServerTest = { Test task, String serverDirName ->
         task.systemProperty 'hyunit.ingameStartTimeoutSeconds',
             project.property('ingameStartTimeoutSeconds')
     }
+    // Gradle's default test heap is 512m, which one Hytale world fits into and two do not. A world
+    // carries its own chunk store, entity store and worldgen, so a test that creates a second world
+    // dies with OutOfMemoryError somewhere unrelated — measured, after multi-world landed.
+    task.maxHeapSize = '4g'
+
     task.maxParallelForks = 1
     task.testLogging {
         showStandardStreams = true

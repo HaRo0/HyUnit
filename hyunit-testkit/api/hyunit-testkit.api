@@ -9,10 +9,13 @@ net.haro0.hytale.hyunit.testkit.TestServer
   method com.hypixel.hytale.server.core.HytaleServer raw()
   method com.hypixel.hytale.server.core.universe.Universe universe()
   method int port()
+  method java.util.Set scratchWorlds()
   method net.haro0.hytale.hyunit.testkit.TestServer boot()
   method net.haro0.hytale.hyunit.testkit.TestServer get()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer join(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.world.TestWorld createWorld(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.world.TestWorld world()
+  method net.haro0.hytale.hyunit.testkit.world.TestWorld world(java.lang.String)
   method void requireAgent()
   method void shutdown()
 net.haro0.hytale.hyunit.testkit.Uncalibrated

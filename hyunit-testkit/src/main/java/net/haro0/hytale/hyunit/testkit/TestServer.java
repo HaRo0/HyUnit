@@ -3,10 +3,13 @@ package net.haro0.hytale.hyunit.testkit;
 import com.hypixel.hytale.LateMain;
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.universe.Universe;
+import com.hypixel.hytale.server.core.universe.world.World;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 
+import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * A real Hytale server running inside the test JVM.
@@ -34,6 +37,10 @@ public final class TestServer {
     private static TestServer instance;
 
     private TestWorld defaultWorld;
+
+    // Names, not TestWorlds: the extension removes by name, and holding a wrapper for a world that
+    // has been torn down would be a handle to something that no longer accepts tasks.
+    private final Set<String> scratchWorlds = new LinkedHashSet<>();
 
     private TestServer() {
     }
@@ -119,6 +126,54 @@ public final class TestServer {
     }
 
     /**
+     * A world by name, resolved three ways because the engine keeps worlds in three states.
+     *
+     * <p>A world is in memory, on disk but not loaded, or neither — and the engine's two entry
+     * points each throw on one of the others: {@code addWorld} refuses a name that exists on disk,
+     * {@code loadWorld} refuses one already loaded. Resolving in order is what makes calling this
+     * twice, or after a {@code @FreshServer} fork, do the obvious thing.
+     *
+     * <p>A world resolved or created here is <strong>permanent</strong>: it outlives the test and is
+     * never deleted. Use {@link #createWorld} for scratch space that should not.
+     *
+     * @param name the world's name
+     * @return the world, wrapped for tick control
+     */
+    public TestWorld world(String name) {
+        return new TestWorld(resolve(name, true));
+    }
+
+    /**
+     * A world that exists only for the current test, removed with its save data afterwards.
+     *
+     * <p>Registered so {@code HytaleServerExtension} can tear it down. That matters more than it
+     * sounds: removing a world takes it out of memory but leaves the directory, and the next attempt
+     * to create that name fails with "already exists on disk" — in this JVM and every later run.
+     * Worlds created here are marked delete-on-remove so that cannot happen.
+     *
+     * @param name the world's name
+     * @return the world, wrapped for tick control
+     */
+    public TestWorld createWorld(String name) {
+        World created = resolve(name, false);
+        created.getWorldConfig().setDeleteOnRemove(true);
+        scratchWorlds.add(name);
+        return new TestWorld(created);
+    }
+
+    /**
+     * The names of worlds {@link #createWorld} made and nothing has removed yet.
+     *
+     * <p>Published because the JUnit extension that tears them down lives in another module. It is
+     * the ledger, not a copy: removing a name here is how a caller opts a world out of teardown.
+     *
+     * @return the live set of scratch world names
+     */
+    public Set<String> scratchWorlds() {
+        return scratchWorlds;
+    }
+
+    /**
      * Connects a simulated player and blocks until its entity is live in the world.
      *
      * <p>Joining requires world-thread progress, so this drives ticks when the world is not
@@ -156,6 +211,37 @@ public final class TestServer {
     private static String authMode() {
         String mode = System.getProperty("hyunit.authMode");
         return mode == null || mode.isBlank() ? "insecure" : mode;
+    }
+
+    /**
+     * Finds or makes a world, covering all three states it can be in.
+     *
+     * @param name the world's name
+     * @param permanent whether an existing world may be returned as-is
+     */
+    private static World resolve(String name, boolean permanent) {
+        Universe universe = Universe.get();
+        World loaded = universe.getWorld(name);
+        if (loaded != null) {
+            if (!permanent) {
+                throw new IllegalStateException("A world named '" + name + "' is already loaded, so"
+                    + " createWorld would hand back somebody else's world and then delete it."
+                    + " Use world(name) to share one deliberately.");
+            }
+            return loaded;
+        }
+        try {
+            return universe.addWorld(name).join();
+        } catch (Exception creationFailed) {
+            // addWorld refuses a name that exists on disk; loadWorld is the entry point for that.
+            try {
+                return universe.loadWorld(name).join();
+            } catch (Exception loadFailed) {
+                loadFailed.addSuppressed(creationFailed);
+                throw new IllegalStateException("Could not create or load a world named '" + name
+                    + "'.", loadFailed);
+            }
+        }
     }
 
     private static String[] buildArgs() {
