@@ -219,7 +219,20 @@ server sent back.
 `position()` and `component()` read without advancing the world, so on a world you have frozen they
 throw rather than quietly stepping it — a reader that moved the clock would change the thing it was
 asked to report. Step it yourself first, or assert through `assertOnServer(player)`, whose
-`.stepping(n)` buys a bounded number of ticks.
+`.stepping(n)` buys a bounded number of ticks. The same is true of `world.call(...)`, `setBlock` and
+`run` — waiting is the default everywhere, and `world.callDrivingTheWorld(...)` is how a caller says
+it means to advance the clock.
+
+A test is not limited to the world the server booted:
+
+```java
+TestWorld arena = server.createWorld("arena");   // removed, with its save data, after the test
+TestWorld hub   = server.world("hub");           // resolved or created, and kept
+```
+
+Each world ticks independently, so one can be frozen while another runs. Worlds are not cheap — each
+carries its own chunks, entities and worldgen — so a test that creates them wants `@FreshServer` and
+a heap to match.
 
 Two things the server is strict about, both of which **disconnect the player** if you get them
 wrong:

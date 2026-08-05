@@ -173,6 +173,17 @@ looks once. For the same reason `.count(0)` and `.receivedExactly(X, 0)` throw a
 `.stepping`, `.within` and `.after` configure the whole chain, so they are only valid on the entry
 before a subject is chosen; `.within` and `.after` are mutually exclusive.
 
+Nor does `TestWorld.call`, which waits for a tick something else produces rather than driving one —
+so `run` and `setBlock` refuse a frozen world too. The caller that genuinely needs to advance it says
+so by name, with `callDrivingTheWorld`.
+
+Weather has four terminals because the engine holds three different answers.
+`assertOnServer(world).weatherAt(x, y, z, id)` reports what the sky is doing at a place — no player
+needed, since an environment belongs to the block — `weatherIn(environment, id)` the same by biome,
+`weatherIsForcedTo(id)` whether something overrode it, and `assertOnServer(bot).weatherIs(id)` what a
+client was actually told. The last is the only one that tests the wire, and where it disagrees with
+the first, that disagreement is the bug.
+
 `PlayerOnServer.component()` and `PlayerOnServer.position()` do not advance the world either. They
 wait up to five seconds for a tick something else produces, so on a frozen world they throw rather
 than stepping it to satisfy themselves. Step the world first with `world.step(n)`, or assert through
