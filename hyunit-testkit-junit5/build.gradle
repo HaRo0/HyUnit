@@ -111,6 +111,9 @@ tasks.withType(Test).configureEach {
     systemProperty 'hyunit.captureDir', file('src/test/resources/calibration').absolutePath
     systemProperty 'hyunit.playerSourceDir', playerSourceDir.absolutePath
     systemProperty 'hyunit.junit5BuildFile', file('build.gradle').absolutePath
+    systemProperty 'hyunit.junit5ApiFile', file('api/hyunit-testkit-junit5.api').absolutePath
+    systemProperty 'hyunit.junit5SourceDir',
+        file('src/main/java/net/haro0/hytale/hyunit/test').absolutePath
     systemProperty 'hyunit.testkitSourceDir',
         rootProject.file('hyunit-testkit/src/main/java/net/haro0/hytale/hyunit/testkit').absolutePath
     systemProperty 'hyunit.protocolLeaks',

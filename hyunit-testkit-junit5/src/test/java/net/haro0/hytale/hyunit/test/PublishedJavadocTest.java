@@ -41,13 +41,14 @@ class PublishedJavadocTest {
 
     @Test
     void everyPublishedMemberIsDocumented() {
-        List<Path> sources = publishedSources();
-        assertFalse(sources.isEmpty(), "The scan found no source files, which would make this guard"
-            + " pass vacuously. Has the testkit source moved?");
-
         List<String> undocumented = new ArrayList<>();
-        for (Path source : sources) {
-            undocumented.addAll(undocumentedIn(source));
+        for (GuardPaths.PublishedModule module : GuardPaths.publishedModules()) {
+            List<Path> sources = publishedSources(module.sourceDir());
+            assertFalse(sources.isEmpty(), "The scan found no source files in " + module.name()
+                + ", which would make this guard pass vacuously for it. Has that source moved?");
+            for (Path source : sources) {
+                undocumented.addAll(undocumentedIn(source));
+            }
         }
 
         assertTrue(undocumented.isEmpty(),
@@ -57,20 +58,24 @@ class PublishedJavadocTest {
     }
 
     @Test
-    void theScanReachesEveryPublishedPackage() {
-        List<String> packages = publishedSources().stream()
+    void theScanReachesEveryPublishedModuleAndPackage() {
+        assertFalse(GuardPaths.publishedModules().isEmpty(),
+            "An empty module set would make every guard built on it pass having checked nothing.");
+
+        List<String> packages = GuardPaths.publishedModules().stream()
+            .flatMap(module -> publishedSources(module.sourceDir()).stream())
             .map(path -> path.getParent().getFileName().toString())
             .distinct()
             .sorted()
             .toList();
 
-        assertTrue(packages.containsAll(List.of("testkit", "world", "player", "units", "assertions")),
-            "The scan must cover every published package, or a whole package could go undocumented"
-                + " without failing. It reached: " + packages);
+        assertTrue(packages.containsAll(
+                List.of("testkit", "world", "player", "units", "assertions", "test")),
+            "The scan must cover every published package in every published module, or a whole"
+                + " package could go undocumented without failing. It reached: " + packages);
     }
 
-    private static List<Path> publishedSources() {
-        Path root = GuardPaths.testkitSourceDir();
+    private static List<Path> publishedSources(Path root) {
         try (Stream<Path> files = Files.walk(root)) {
             return files
                 .filter(path -> path.getFileName().toString().endsWith(".java"))

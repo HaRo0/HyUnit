@@ -22,6 +22,7 @@ import java.util.stream.Stream;
 final class GuardPaths {
 
     static final String TESTKIT_PACKAGE = "net.haro0.hytale.hyunit.testkit";
+    static final String JUNIT5_PACKAGE = "net.haro0.hytale.hyunit.test";
 
     private GuardPaths() {
     }
@@ -99,18 +100,62 @@ final class GuardPaths {
     }
 
     /**
-     * Every published class of {@code hyunit-testkit}, loaded without running static initialisers
-     * so that reflecting over the surface cannot boot anything. The {@code internal} package is
-     * left out for the same reason javadoc excludes it: it is not published surface.
+     * A module whose surface is published, and therefore guarded.
+     *
+     * <p>There is a set of these rather than one hardcoded module because that is what stops the
+     * gap recurring: {@code hyunit-testkit-junit5} was published and covered by neither the API
+     * snapshot nor the javadoc guard, and nothing said so. A third module joins by adding an entry.
+     *
+     * @param name the Gradle module name, used in failure messages
+     * @param packagePrefix the published package root
+     * @param anchor any class in the module, used to find its compiled output
+     * @param apiFile the committed surface snapshot
+     * @param sourceDir the published source root
+     */
+    record PublishedModule(String name, String packagePrefix, Class<?> anchor, Path apiFile,
+                           Path sourceDir) {
+
+        /** Where this module's compiled classes live, whether a build directory or a jar. */
+        Path codeSource() {
+            try {
+                return Path.of(anchor.getProtectionDomain().getCodeSource().getLocation().toURI());
+            } catch (URISyntaxException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
+    /** Every module the build publishes. Guards iterate this; none of them names a module. */
+    static List<PublishedModule> publishedModules() {
+        return List.of(
+            new PublishedModule("hyunit-testkit", TESTKIT_PACKAGE, TestPlayer.class,
+                required("hyunit.apiFile"), required("hyunit.testkitSourceDir")),
+            new PublishedModule("hyunit-testkit-junit5", JUNIT5_PACKAGE, HytaleServerTest.class,
+                required("hyunit.junit5ApiFile"), required("hyunit.junit5SourceDir")));
+    }
+
+    /**
+     * Every published class across every published module, loaded without running static
+     * initialisers so that reflecting over the surface cannot boot anything. The {@code internal}
+     * package is left out for the same reason javadoc excludes it: it is not published surface.
      */
     static List<Class<?>> publishedClasses() {
         List<Class<?>> classes = new ArrayList<>();
-        for (String binary : classNames()) {
+        for (PublishedModule module : publishedModules()) {
+            classes.addAll(publishedClassesIn(module));
+        }
+        return classes;
+    }
+
+    /** The published classes of one module, for guards that report per module. */
+    static List<Class<?>> publishedClassesIn(PublishedModule module) {
+        List<Class<?>> classes = new ArrayList<>();
+        for (String binary : classNamesIn(module)) {
             if (binary.contains(".internal.")) {
                 continue;
             }
             try {
-                classes.add(Class.forName(binary, false, TestPlayer.class.getClassLoader()));
+                classes.add(Class.forName(binary, false, module.anchor().getClassLoader()));
             } catch (ClassNotFoundException e) {
                 throw new IllegalStateException(e);
             }
@@ -118,10 +163,21 @@ final class GuardPaths {
         return classes;
     }
 
-    /** Binary names of every class in the published package, from a build directory or a jar. */
+    /**
+     * Binary names of every class in {@code hyunit-testkit}'s published package.
+     *
+     * <p>Deliberately single-module: {@code AssertionsNeverAdvanceTimeTest} resolves bytecode
+     * against one code source, and the assertion layer it scans lives only here. Widening this to
+     * the module set would make it resolve paths that do not exist in the other module's output.
+     */
     static List<String> classNames() {
-        Path source = codeSource();
-        String prefix = TESTKIT_PACKAGE.replace('.', '/');
+        return classNamesIn(publishedModules().get(0));
+    }
+
+    /** Binary names of every class in one module's published package. */
+    static List<String> classNamesIn(PublishedModule module) {
+        Path source = module.codeSource();
+        String prefix = module.packagePrefix().replace('.', '/');
         List<String> names = new ArrayList<>();
 
         if (Files.isDirectory(source)) {
@@ -153,6 +209,7 @@ final class GuardPaths {
         return path.substring(0, path.length() - ".class".length()).replace('/', '.');
     }
 
+    /** {@code hyunit-testkit}'s compiled output, for the single-module bytecode scan. */
     static Path codeSource() {
         try {
             return Path.of(TestPlayer.class.getProtectionDomain().getCodeSource()

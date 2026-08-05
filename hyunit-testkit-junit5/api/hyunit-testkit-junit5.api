@@ -1,0 +1,15 @@
+net.haro0.hytale.hyunit.test.FreshServer
+  field java.lang.String TAG
+net.haro0.hytale.hyunit.test.HytaleBootSessionListener
+  ctor <init>()
+  field java.lang.String AUTO_INSTALL_PROPERTY
+  method void launcherSessionClosed(org.junit.platform.launcher.LauncherSession)
+  method void launcherSessionOpened(org.junit.platform.launcher.LauncherSession)
+net.haro0.hytale.hyunit.test.HytaleServerExtension
+  ctor <init>()
+  method boolean supportsParameter(org.junit.jupiter.api.extension.ParameterContext, org.junit.jupiter.api.extension.ExtensionContext)
+  method java.lang.Object resolveParameter(org.junit.jupiter.api.extension.ParameterContext, org.junit.jupiter.api.extension.ExtensionContext)
+  method void afterEach(org.junit.jupiter.api.extension.ExtensionContext)
+  method void beforeAll(org.junit.jupiter.api.extension.ExtensionContext)
+net.haro0.hytale.hyunit.test.HytaleServerTest
+  ctor <init>()

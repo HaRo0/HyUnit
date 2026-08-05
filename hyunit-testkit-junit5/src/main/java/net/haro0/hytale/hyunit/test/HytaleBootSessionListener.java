@@ -19,6 +19,11 @@ import org.junit.platform.launcher.LauncherSessionListener;
  */
 public final class HytaleBootSessionListener implements LauncherSessionListener {
 
+    /**
+     * The property that arms this listener. Set by the Gradle plugin on the test task it registers,
+     * and by nothing else — so a consumer who merely has the testkit on a classpath does not have
+     * their unrelated test runs fail on a missing agent.
+     */
     public static final String AUTO_INSTALL_PROPERTY = "hyunit.autoInstallAgent";
 
     @Override

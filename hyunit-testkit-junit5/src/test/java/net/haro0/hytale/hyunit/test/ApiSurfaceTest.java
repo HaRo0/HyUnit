@@ -35,32 +35,34 @@ class ApiSurfaceTest {
 
     @Test
     void thePublishedSurfaceMatchesTheCommittedSnapshot() {
-        Path file = GuardPaths.apiFile();
-        String live = String.join("\n", surface()) + "\n";
+        for (GuardPaths.PublishedModule module : GuardPaths.publishedModules()) {
+            Path file = module.apiFile();
+            String live = String.join("\n", surface(module)) + "\n";
 
-        if (Boolean.getBoolean("hyunit.api.write")) {
-            try {
-                Files.createDirectories(file.getParent());
-                Files.writeString(file, live);
-            } catch (IOException e) {
-                throw new UncheckedIOException(e);
+            if (Boolean.getBoolean("hyunit.api.write")) {
+                try {
+                    Files.createDirectories(file.getParent());
+                    Files.writeString(file, live);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+                continue;
             }
-            return;
-        }
 
-        String committed;
-        try {
-            committed = Files.readString(file).replace("\r\n", "\n");
-        } catch (IOException e) {
-            throw new UncheckedIOException("Missing API snapshot " + file + ". " + REFRESH, e);
+            String committed;
+            try {
+                committed = Files.readString(file).replace("\r\n", "\n");
+            } catch (IOException e) {
+                throw new UncheckedIOException("Missing API snapshot " + file + ". " + REFRESH, e);
+            }
+            assertEquals(committed, live, "The published surface of " + module.name()
+                + " has changed. " + REFRESH);
         }
-        assertEquals(committed, live, "The published surface of hyunit-testkit has changed. "
-            + REFRESH);
     }
 
-    private static List<String> surface() {
+    private static List<String> surface(GuardPaths.PublishedModule module) {
         List<String> lines = new ArrayList<>();
-        List<Class<?>> types = new ArrayList<>(GuardPaths.publishedClasses());
+        List<Class<?>> types = new ArrayList<>(GuardPaths.publishedClassesIn(module));
         types.sort(Comparator.comparing(Class::getName));
 
         for (Class<?> type : types) {
