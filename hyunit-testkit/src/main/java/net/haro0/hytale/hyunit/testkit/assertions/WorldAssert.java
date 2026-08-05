@@ -1,9 +1,18 @@
 package net.haro0.hytale.hyunit.testkit.assertions;
 
+import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
+import com.hypixel.hytale.builtin.weather.WeatherPlugin;
+import com.hypixel.hytale.builtin.weather.resources.WeatherResource;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
+import com.hypixel.hytale.server.core.asset.type.weather.config.Weather;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
+import org.joml.Vector3i;
 
 import java.time.Duration;
 import java.util.function.Predicate;
@@ -220,6 +229,98 @@ public final class WorldAssert {
     }
 
     /**
+     * Asserts the weather at a place, waiting for it to come round.
+     *
+     * <p>Needs no player. Weather belongs to an <em>environment</em>, and the environment belongs to
+     * the block — so any loaded position in the world has one, whether or not anybody is standing
+     * there. That is what makes this assertable on an empty world.
+     *
+     * <p>Reports what the sky is doing there, which is not the same as what a forced override says
+     * ({@link #weatherIsForcedTo}) nor what a given bot was told
+     * ({@code assertOnBot(bot).weatherIs(...)}). A forced override beats this one everywhere.
+     *
+     * @param x the block x
+     * @param y the block y
+     * @param z the block z
+     * @param weatherId the weather asset's name
+     * @return this
+     * @throws AssertionError if the chunk is not loaded, or the world has never ticked
+     */
+    public WorldAssert weatherAt(int x, int y, int z, String weatherId) {
+        check.subjectChosen();
+        requireWeather(weatherId);
+        check.expect(() -> weatherNameAt(x, y, z), current -> current != null
+                && current.equals(weatherId),
+            "Expected the weather at (" + x + ", " + y + ", " + z + ") to be " + weatherId + ".",
+            current -> "It is " + current + ".");
+        return this;
+    }
+
+    /**
+     * Asserts the weather in a named environment, waiting for it to come round.
+     *
+     * <p>The same read as {@link #weatherAt}, keyed by the environment rather than by a position —
+     * for a test that cares which biome is raining rather than which spot.
+     *
+     * @param environmentId the environment asset's name
+     * @param weatherId the weather asset's name
+     * @return this
+     * @throws AssertionError if the environment is unknown, or the world has never ticked
+     */
+    public WorldAssert weatherIn(String environmentId, String weatherId) {
+        check.subjectChosen();
+        requireWeather(weatherId);
+        int environment = Environment.getAssetMap().getIndex(environmentId);
+        if (environment == AssetMapWithIndexes.NOT_FOUND) {
+            throw new IllegalArgumentException("There is no environment named '" + environmentId
+                + "'. Asking by a misspelt name must not quietly become a lookup that registers it.");
+        }
+        check.expect(() -> weatherNameIn(environment, "environment '" + environmentId + "'"),
+            current -> current != null && current.equals(weatherId),
+            "Expected the weather in " + environmentId + " to be " + weatherId + ".",
+            current -> "It is " + current + ".");
+        return this;
+    }
+
+    /**
+     * Asserts that the world's weather has been forced to {@code weatherId}, waiting for it.
+     *
+     * <p>A forced weather is an override — set by a command or a trigger volume — and it beats the
+     * environment weather for every player everywhere in the world. Asserting it is how a test
+     * checks that something <em>set</em> the weather, as distinct from what the sky happened to roll.
+     *
+     * @param weatherId the weather asset's name
+     * @return this
+     */
+    public WorldAssert weatherIsForcedTo(String weatherId) {
+        check.subjectChosen();
+        requireWeather(weatherId);
+        check.expect(() -> forcedWeatherName(), current -> current != null
+                && current.equals(weatherId),
+            "Expected the world's weather to be forced to " + weatherId + ".",
+            current -> current == null ? "Nothing is forcing it." : "It is forced to " + current
+                + ".");
+        return this;
+    }
+
+    /**
+     * Asserts that nothing is forcing the world's weather.
+     *
+     * <p>Negative, so evaluated exactly once and never waited on: polling until an override is
+     * absent would succeed on the first look, before whatever might set it had a chance to.
+     *
+     * @return this
+     */
+    public WorldAssert weatherIsNotForced() {
+        check.subjectChosen();
+        check.expectOnce("weatherIsNotForced", () -> forcedWeatherName(),
+            current -> current == null,
+            "Expected nothing to be forcing the world's weather.",
+            current -> "It is forced to " + current + ".");
+        return this;
+    }
+
+    /**
      * Asserts the moon phase, waiting for it to come round.
      *
      * <p>How many phases there are is the world's own configuration, so what a given number means
@@ -268,5 +369,95 @@ public final class WorldAssert {
     private WorldTimeResource time() {
         return check.world().raw().getEntityStore().getStore()
             .getResource(WorldTimeResource.getResourceType());
+    }
+
+    /**
+     * The world's weather state.
+     *
+     * <p>This is the one place the assertion layer reaches into a Hytale <em>builtin</em> rather
+     * than the core server, so it fails with a sentence rather than a {@code NullPointerException}
+     * when that builtin is absent.
+     */
+    private WeatherResource weather() {
+        if (WeatherPlugin.get() == null) {
+            throw new AssertionError("The Weather builtin is not loaded, so this server has no"
+                + " weather to assert on. Every other terminal here reads the core server; this one"
+                + " does not, and cannot be answered without it.");
+        }
+        return check.world().raw().getEntityStore().getStore()
+            .getResource(WeatherResource.getResourceType());
+    }
+
+    /**
+     * The weather in the environment at {@code (x, y, z)}, or a thrown precondition.
+     *
+     * <p>Environment is a property of the <strong>block</strong>, not of a player, which is why no
+     * player has to be present. It comes from the chunk, so the chunk has to be loaded; and the
+     * per-environment weather is rolled once an in-game hour, so the world has to have ticked. Both
+     * of those return a sentinel rather than an error when unmet — {@code UNKNOWN_ID} and
+     * {@code NOT_FOUND} — and a sentinel compared for equality is an assertion that checked nothing.
+     * Each is turned into a failure naming what was missing.
+     *
+     * <p>Runs on the world thread: {@code getComponent} requires it.
+     */
+    private String weatherNameAt(int x, int y, int z) {
+        ChunkStore chunkStore = check.world().raw().getChunkStore();
+        Ref<ChunkStore> chunkRef =
+            chunkStore.getChunkReference(ChunkUtil.indexChunkFromBlock(x, z));
+        if (chunkRef == null || !chunkRef.isValid()) {
+            throw new AssertionError("No chunk is loaded at block (" + x + ", " + y + ", " + z
+                + "), so it has no environment and therefore no weather. Load it first with"
+                + " world.loadChunkTicking(" + x + ", " + z + ").");
+        }
+        BlockChunk chunk =
+            chunkStore.getStore().getComponent(chunkRef, BlockChunk.getComponentType());
+        if (chunk == null) {
+            throw new AssertionError("The chunk at block (" + x + ", " + z + ") has no block data,"
+                + " so it has no environment.");
+        }
+        int environmentId = chunk.getEnvironment(new Vector3i(x, y, z));
+        if (environmentId == Environment.UNKNOWN_ID) {
+            throw new AssertionError("Block (" + x + ", " + y + ", " + z + ") has no environment."
+                + " Index 0 is the Unknown asset itself, which means the column is ungenerated or"
+                + " the y is outside the chunk's height range.");
+        }
+        return weatherNameIn(environmentId, "the environment at (" + x + ", " + y + ", " + z + ")");
+    }
+
+    /**
+     * Rejects a weather name the server does not know.
+     *
+     * <p>Without this a misspelt name is not an error but a wrong answer: it resolves to
+     * {@code NOT_FOUND}, which is neither a weather nor {@code UNKNOWN_ID}, and the assertion
+     * reports that nothing is forcing the weather rather than that nobody can spell it. Found by a
+     * test asserting {@code "Rain"} — every weather asset is named like {@code Zone1_Rain}.
+     */
+    private static void requireWeather(String weatherId) {
+        if (Weather.getAssetMap().getIndex(weatherId) == AssetMapWithIndexes.NOT_FOUND) {
+            throw new IllegalArgumentException("There is no weather named '" + weatherId
+                + "'. Weather assets are named by zone, like 'Zone1_Rain'.");
+        }
+    }
+
+    /** The forced weather's name, or null when nothing is forcing it. */
+    private String forcedWeatherName() {
+        int forced = weather().getForcedWeatherIndex();
+        if (forced == Weather.UNKNOWN_ID || forced == AssetMapWithIndexes.NOT_FOUND) {
+            return null;
+        }
+        var asset = Weather.getAssetMap().getAsset(forced);
+        return asset == null ? null : asset.getId();
+    }
+
+    /** The weather rolled for {@code environmentId}, or a thrown precondition. */
+    private String weatherNameIn(int environmentId, String describedAs) {
+        int index = weather().getWeatherIndexForEnvironment(environmentId);
+        if (index == AssetMapWithIndexes.NOT_FOUND) {
+            throw new AssertionError("No weather has been rolled for " + describedAs + " yet."
+                + " Environment weather is chosen once per in-game hour by the weather system, so a"
+                + " world that has never ticked has none at all.");
+        }
+        var asset = Weather.getAssetMap().getAsset(index);
+        return asset == null ? null : asset.getId();
     }
 }

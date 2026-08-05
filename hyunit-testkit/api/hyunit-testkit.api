@@ -74,6 +74,7 @@ net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert lacksPermission(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert notJoined()
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert stepping(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert weatherIs(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert within(java.time.Duration)
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert component(com.hypixel.hytale.component.ComponentType)
   method net.haro0.hytale.hyunit.testkit.assertions.PositionAssert position()
@@ -98,6 +99,10 @@ net.haro0.hytale.hyunit.testkit.assertions.WorldAssert
   method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert matching(java.util.function.Predicate, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert moonPhaseIs(int)
   method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert stepping(int)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert weatherAt(int, int, int, java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert weatherIn(java.lang.String, java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert weatherIsForcedTo(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert weatherIsNotForced()
   method net.haro0.hytale.hyunit.testkit.assertions.WorldAssert within(java.time.Duration)
 net.haro0.hytale.hyunit.testkit.player.BotAssetEditor
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)

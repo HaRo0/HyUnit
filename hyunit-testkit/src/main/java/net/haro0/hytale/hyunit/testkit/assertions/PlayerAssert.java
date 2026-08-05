@@ -1,7 +1,10 @@
 package net.haro0.hytale.hyunit.testkit.assertions;
 
+import com.hypixel.hytale.builtin.weather.WeatherPlugin;
+import com.hypixel.hytale.builtin.weather.components.WeatherTracker;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.asset.type.weather.config.Weather;
 import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hypixel.hytale.server.core.permissions.provider.PermissionProvider;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
@@ -190,6 +193,34 @@ public final class PlayerAssert {
     }
 
     /**
+     * Asserts the weather this player was <strong>told</strong> about, waiting for it to arrive.
+     *
+     * <p>The only weather terminal that tests the wire rather than the world. The other three read
+     * what the server holds — {@code assertOnServer(world).weatherAt(...)} reports what the sky is
+     * doing at a place, {@code weatherIsForcedTo(...)} whether something overrode it — while this
+     * one reports the last weather the server actually pushed to this client. They can disagree, and
+     * where they do the disagreement is the bug: a player standing in rain who was never sent rain
+     * sees a clear sky.
+     *
+     * <p>Reads {@code WeatherTracker}, which the server updates about once a second and only when
+     * the value changes, so this waits rather than snapping.
+     *
+     * @param weatherId the weather asset's name
+     * @return this
+     */
+    public PlayerAssert weatherIs(String weatherId) {
+        check.subjectChosen();
+        // expectInStore, not expect: the tracker is a component, and componentOf only works from
+        // inside an observation that is already on the world thread.
+        check.expectInStore(this::weatherTold, told -> told != null && told.equals(weatherId),
+            "Expected '" + player.username() + "' to have been told the weather is " + weatherId
+                + ".",
+            told -> told == null ? "It has not been told any weather yet." : "It was told " + told
+                + ".");
+        return this;
+    }
+
+    /**
      * Narrows to one component of this player's entity.
      *
      * @param <T> the component type
@@ -207,6 +238,29 @@ public final class PlayerAssert {
 
     private Boolean isJoined() {
         return player.onServer().joined();
+    }
+
+    /**
+     * The last weather this player's client was sent, or null before it has been sent any.
+     *
+     * <p>Reaches the entity through {@code componentOf}, which is on the world thread already —
+     * never through {@code PlayerOnServer.component}, whose own timeout would stack on this check's.
+     */
+    private String weatherTold() {
+        if (WeatherPlugin.get() == null) {
+            throw new AssertionError("The Weather builtin is not loaded, so nothing has told this"
+                + " player any weather and there is nothing to assert.");
+        }
+        WeatherTracker tracker = check.componentOf(WeatherTracker.getComponentType());
+        if (tracker == null) {
+            return null;
+        }
+        int index = tracker.getWeatherIndex();
+        if (index == Weather.UNKNOWN_ID) {
+            return null;
+        }
+        var asset = Weather.getAssetMap().getAsset(index);
+        return asset == null ? null : asset.getId();
     }
 
     private Set<String> permissions() {
