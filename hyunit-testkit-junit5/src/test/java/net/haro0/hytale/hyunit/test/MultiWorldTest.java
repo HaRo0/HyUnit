@@ -71,15 +71,13 @@ class MultiWorldTest extends HytaleServerTest {
         TestWorld arena = server.createWorld("hyunit-frozen-arena");
         arena.freeze();
 
-        // Teardown runs in afterEach, so the wedge would hang the build rather than fail this test.
-        // Asserting the removal here, preemptively, is what turns a hang into a failure.
+        // Nothing resumes the world here on purpose: removeWorld has to do it, and this is the only
+        // thing that says so. Preemptively, because a regression wedges rather than fails.
         assertTimeoutPreemptively(Duration.ofSeconds(60), () -> {
-            arena.resume();
-            assertTrue(TestServer.get().universe().removeWorld("hyunit-frozen-arena"),
-                "Removal must not be refused.");
-            server.scratchWorlds().remove("hyunit-frozen-arena");
-        }, "Removing a frozen world blocks forever: removeWorld drains players through the world's"
-            + " own executor and waits with no timeout, and a frozen world never drains it.");
+            assertTrue(server.removeWorld("hyunit-frozen-arena"), "Removal must not be refused.");
+        }, "Removing a frozen world blocks forever unless it is resumed first: the engine's"
+            + " removeWorld drains players through the world's own executor and waits with no"
+            + " timeout, and a frozen world never drains it.");
     }
 
     @Test

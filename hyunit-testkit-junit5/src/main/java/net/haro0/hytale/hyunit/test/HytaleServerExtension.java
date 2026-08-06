@@ -1,9 +1,6 @@
 package net.haro0.hytale.hyunit.test;
 
-import com.hypixel.hytale.server.core.universe.Universe;
-import com.hypixel.hytale.server.core.universe.world.World;
 import net.haro0.hytale.hyunit.testkit.TestServer;
-import net.haro0.hytale.hyunit.world.WorldTickers;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
 import java.util.List;
 
@@ -58,31 +55,17 @@ public final class HytaleServerExtension
     /**
      * Removes the worlds a test created, so the next test does not inherit them.
      *
-     * <p><strong>Resume before removing, always.</strong> {@code Universe.removeWorld} drains the
-     * world's players through a task posted to that world's own executor and then blocks on it with
-     * no timeout, and that queue is only drained inside {@code World.tick} — which a frozen world
-     * never reaches. Removing a frozen world is therefore not a slow teardown but a permanent wedge,
-     * and demonstrating two worlds ticking independently requires freezing one, so the dangerous
-     * case is the ordinary one.
-     *
-     * <p>The removal's own answer is checked: it returns false when a listener vetoes, and ignoring
-     * that would leave the world alive while the ledger believed otherwise.
+     * <p>{@link TestServer#removeWorld} resumes each world before removing it and drops the name
+     * from the ledger, so all this has to do is walk the ledger and refuse to ignore a veto: a
+     * removal returns false when a listener blocks it, and carrying on there would leave the world
+     * alive while the ledger believed otherwise.
      */
     private static void removeScratchWorlds(TestServer server) {
-        if (server.scratchWorlds().isEmpty()) {
-            return;
-        }
-        Universe universe = TestServer.get().universe();
         for (String name : List.copyOf(server.scratchWorlds())) {
-            World world = universe.getWorld(name);
-            if (world != null) {
-                WorldTickers.of(world).resumeBaseTicks();
-            }
-            if (!universe.removeWorld(name)) {
+            if (!server.removeWorld(name)) {
                 throw new IllegalStateException("Removing the scratch world '" + name + "' was"
                     + " refused, so it is still live and every later test in this JVM inherits it.");
             }
-            server.scratchWorlds().remove(name);
         }
     }
 

@@ -6,8 +6,7 @@ net.haro0.hytale.hyunit.testkit.SemanticAction
 net.haro0.hytale.hyunit.testkit.Sends
   method java.lang.Class[] value()
 net.haro0.hytale.hyunit.testkit.TestServer
-  method com.hypixel.hytale.server.core.HytaleServer raw()
-  method com.hypixel.hytale.server.core.universe.Universe universe()
+  method boolean removeWorld(java.lang.String)
   method int port()
   method java.util.Set scratchWorlds()
   method net.haro0.hytale.hyunit.testkit.TestServer boot()

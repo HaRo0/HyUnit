@@ -1,6 +1,7 @@
 package net.haro0.hytale.hyunit.test;
 
 import com.hypixel.hytale.server.core.universe.PlayerRef;
+import com.hypixel.hytale.server.core.universe.Universe;
 import net.haro0.hytale.hyunit.calibration.auth.RealClientAccess;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
@@ -42,7 +43,7 @@ public final class ManualBotServer {
         // when the output is a pipe rather than a console.
         OUT = new PrintStream(new FileOutputStream(FileDescriptor.out), true);
 
-        TestServer server = bootQuietly();
+        bootQuietly();
 
         int botCount = Integer.getInteger("hyunit.bots", 1);
         int holdSeconds = Integer.getInteger("hyunit.holdSeconds", 300);
@@ -72,7 +73,7 @@ public final class ManualBotServer {
                 at == null ? "unknown" : String.format("(%.1f, %.1f, %.1f)", at.x, at.y, at.z));
         }
         OUT.println();
-        OUT.println(" Player count reported by the server: " + server.universe().getPlayerCount());
+        OUT.println(" Player count reported by the server: " + Universe.get().getPlayerCount());
         OUT.println(" Join with a client and the bots will walk a few steps.");
         OUT.println(" Holding for " + holdSeconds + "s.");
         OUT.println("=================================================================");
@@ -89,7 +90,7 @@ public final class ManualBotServer {
             simulatedVisitor = TestPlayer.join("Visitor");
         }
 
-        String visitor = awaitVisitor(server, botNames, holdSeconds);
+        String visitor = awaitVisitor(botNames, holdSeconds);
         if (visitor == null) {
             OUT.println("[HyUnit] nobody else joined; the bots stayed put.");
         } else {
@@ -151,7 +152,7 @@ public final class ManualBotServer {
      *
      * @return that player's username, or null if none joined before the timeout
      */
-    private static String awaitVisitor(TestServer server, Set<String> botNames, int seconds)
+    private static String awaitVisitor(Set<String> botNames, int seconds)
             throws Exception {
 
         long start = System.nanoTime();
@@ -169,7 +170,7 @@ public final class ManualBotServer {
 
             List<String> present = new ArrayList<>();
 
-            for (PlayerRef player : server.universe().getPlayers()) {
+            for (PlayerRef player : Universe.get().getPlayers()) {
 
                 String name = player.getUsername();
                 present.add(name == null ? "<null>" : name);
@@ -190,7 +191,7 @@ public final class ManualBotServer {
             if (!snapshot.equals(lastSeen) || elapsed - lastReport >= 5) {
 
                 OUT.println("[HyUnit] " + elapsed + "s: players known to the server = " + snapshot
-                    + " (count=" + server.universe().getPlayerCount() + ")");
+                    + " (count=" + Universe.get().getPlayerCount() + ")");
                 lastSeen = snapshot;
                 lastReport = elapsed;
             }

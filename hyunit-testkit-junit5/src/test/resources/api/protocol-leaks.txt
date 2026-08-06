@@ -85,8 +85,6 @@ type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.
 type-bound  net.haro0.hytale.hyunit.testkit.player.Inbox#<T extends com.hypixel.hytale.protocol.Packet> of(net.haro0.hytale.hyunit.testkit.player.ToClient<T>) -> java.util.List<T>
 type-bound  net.haro0.hytale.hyunit.testkit.player.ToClient#type() -> java.lang.Class<T>
 unclassified  net.haro0.hytale.hyunit.testkit.Sends#value() -> java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>[]
-unclassified  net.haro0.hytale.hyunit.testkit.TestServer#raw() -> com.hypixel.hytale.server.core.HytaleServer
-unclassified  net.haro0.hytale.hyunit.testkit.TestServer#universe() -> com.hypixel.hytale.server.core.universe.Universe
 unclassified  net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert#<T extends com.hypixel.hytale.component.Component<com.hypixel.hytale.server.core.universe.world.storage.ChunkStore>> component(com.hypixel.hytale.component.ComponentType<com.hypixel.hytale.server.core.universe.world.storage.ChunkStore, T>) -> net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert<T>
 unclassified  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#neverReceived(java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert
 unclassified  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#received(java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert
@@ -117,8 +115,6 @@ unclassified  net.haro0.hytale.hyunit.testkit.world.TestWorld#ticker() -> com.hy
 deferred(AC-13)  net.haro0.hytale.hyunit.testkit.player.BotInteraction#syncInteractionChains(com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChain[]) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 deferred(AC-13)  net.haro0.hytale.hyunit.testkit.player.BotInteraction#syncPlayerPreferences(com.hypixel.hytale.protocol.packets.player.SyncPlayerPreferences) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 deferred(AC-13)  net.haro0.hytale.hyunit.testkit.player.BotUi#sendWindowAction(int, com.hypixel.hytale.protocol.packets.window.WindowAction) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-escape-hatch  net.haro0.hytale.hyunit.testkit.TestServer#raw() -> com.hypixel.hytale.server.core.HytaleServer
-escape-hatch  net.haro0.hytale.hyunit.testkit.TestServer#universe() -> com.hypixel.hytale.server.core.universe.Universe
 escape-hatch  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#<T extends com.hypixel.hytale.protocol.Packet> lastReceived(java.lang.Class<T>) -> net.haro0.hytale.hyunit.testkit.assertions.PacketAssert<T>
 escape-hatch  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#<T extends com.hypixel.hytale.protocol.Packet> received(java.lang.Class<T>, java.util.function.Predicate<T>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert
 escape-hatch  net.haro0.hytale.hyunit.testkit.assertions.BotAssert#neverReceived(java.lang.Class<? extends com.hypixel.hytale.protocol.Packet>) -> net.haro0.hytale.hyunit.testkit.assertions.BotAssert

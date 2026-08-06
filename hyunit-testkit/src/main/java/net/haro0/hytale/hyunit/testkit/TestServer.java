@@ -6,6 +6,7 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import com.hypixel.hytale.server.core.universe.world.World;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
+import net.haro0.hytale.hyunit.world.WorldTickers;
 
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -174,6 +175,37 @@ public final class TestServer {
     }
 
     /**
+     * Removes a world, taking its save data with it when {@link #createWorld} made it.
+     *
+     * <p>Resumes the world first, and that ordering is why this exists as a method rather than as a
+     * line at each call site. {@code Universe.removeWorld} drains the world's players through a task
+     * posted to that world's <em>own</em> executor and blocks on it with no timeout, and that queue
+     * is drained only inside {@code World.tick} — so removing a frozen world wedges rather than
+     * waits. Nothing in the engine's signature says so.
+     *
+     * <p>A removed name leaves the {@link #scratchWorlds()} ledger, so a test that tears its own
+     * world down early does not have the JUnit extension try again afterwards.
+     *
+     * @param name the world's name
+     * @return false if a listener refused the removal, in which case the world is still live
+     * @throws IllegalStateException if no world by that name is loaded
+     */
+    public boolean removeWorld(String name) {
+        Universe universe = Universe.get();
+        World world = universe.getWorld(name);
+        if (world == null) {
+            throw new IllegalStateException("No world named '" + name + "' is loaded, so there is"
+                + " nothing to remove.");
+        }
+        WorldTickers.of(world).resumeBaseTicks();
+        boolean removed = universe.removeWorld(name);
+        if (removed) {
+            scratchWorlds.remove(name);
+        }
+        return removed;
+    }
+
+    /**
      * Connects a simulated player and blocks until its entity is live in the world.
      *
      * <p>Joining requires world-thread progress, so this drives ticks when the world is not
@@ -181,30 +213,6 @@ public final class TestServer {
      */
     public TestPlayer join(String username) throws Exception {
         return TestPlayer.join(username);
-    }
-
-    /**
-     * The server itself, for the things this class does not model.
-     *
-     * <p>An escape hatch, and named to say so: everything reached through it is Hytale's own API,
-     * not HyUnit's, and nothing here promises it will keep working across a Hytale update.
-     *
-     * @return the running server
-     */
-    public HytaleServer raw() {
-        return HytaleServer.get();
-    }
-
-    /**
-     * The universe, which is where worlds and the server's record of each player live.
-     *
-     * <p>The same escape hatch as {@link #raw()}, one level in. Prefer {@link #world()} for the
-     * default world and {@code player.onServer()} for what the server holds about a player.
-     *
-     * @return the universe, or null before the server has booted one
-     */
-    public Universe universe() {
-        return Universe.get();
     }
 
     /** The mode the listener binds with. Simulated players complete the development login. */

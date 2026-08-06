@@ -17,10 +17,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  * Holds every published member to having a doc comment.
  *
  * <p>Javadoc presence used to be enforced by review, and review is what let seven published members
- * through — {@code TestServer.raw()}, {@code universe()}, {@code TestPlayer.join(String)},
- * {@code username()}, {@code uuid()}, {@code TestWorld.tick()} and {@code setBlock(...)} were all
- * undocumented and all in the committed API snapshot. Every other invariant in this repo is held by
- * a test; this one now is too.
+ * through — {@code TestPlayer.join(String)}, {@code username()}, {@code uuid()},
+ * {@code TestWorld.tick()}, {@code setBlock(...)} and the two {@code TestServer} escape hatches
+ * since removed were all undocumented and all in the committed API snapshot. Every other invariant
+ * in this repo is held by a test; this one now is too.
  *
  * <p><strong>Presence, not completeness.</strong> {@code Xdoclint:missing} would do this and more,
  * but it demands an {@code @return} on every reader and cannot be scoped, which is why it is off.
