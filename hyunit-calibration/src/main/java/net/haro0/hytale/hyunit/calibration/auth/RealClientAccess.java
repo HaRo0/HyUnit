@@ -38,7 +38,13 @@ public final class RealClientAccess {
         }
         TestServer.requireAgent();
         Instrumentation instrumentation = HyUnitAgent.instrumentation();
-        instrumentation.addTransformer(new Bridge(new AuthModeTransformer()), true);
+        // Not the retransforming overload. It would never have retransformed anything — that needs
+        // an explicit retransformClasses call and nothing makes one — but it does require the agent
+        // to declare Can-Retransform-Classes, which hyunit-testkit's manifest sets to false. Asking
+        // for a capability nothing uses threw UnsupportedOperationException before the server bound
+        // its port. This transform only ever has to catch InitialPacketHandler on first load, and
+        // every caller installs it before the server boots.
+        instrumentation.addTransformer(new Bridge(new AuthModeTransformer()));
         installed = true;
     }
 
