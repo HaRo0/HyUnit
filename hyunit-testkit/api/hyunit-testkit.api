@@ -71,7 +71,12 @@ net.haro0.hytale.hyunit.testkit.assertions.PacketAssert
 net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert
   method net.haro0.hytale.hyunit.testkit.assertions.InventoryAssert inventory()
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert after(java.time.Duration)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert diedOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert displayNameIs(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert hasPermission(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert isAlive()
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert isDead()
+  method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert isInGameMode(net.haro0.hytale.hyunit.testkit.units.GameMode)
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert joined()
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert lacksPermission(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert notJoined()
@@ -80,6 +85,7 @@ net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerAssert within(java.time.Duration)
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert component(com.hypixel.hytale.component.ComponentType)
   method net.haro0.hytale.hyunit.testkit.assertions.PositionAssert position()
+  method net.haro0.hytale.hyunit.testkit.assertions.StatAssert stat(java.lang.String)
 net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert
   method net.haro0.hytale.hyunit.testkit.assertions.PlayerComponentAssert satisfies(java.util.function.Predicate)
 net.haro0.hytale.hyunit.testkit.assertions.PositionAssert
@@ -89,6 +95,11 @@ net.haro0.hytale.hyunit.testkit.assertions.PositionAssert
 net.haro0.hytale.hyunit.testkit.assertions.SlotAssert
   method net.haro0.hytale.hyunit.testkit.assertions.SlotAssert holds(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.assertions.SlotAssert isEmpty()
+net.haro0.hytale.hyunit.testkit.assertions.StatAssert
+  method net.haro0.hytale.hyunit.testkit.assertions.StatAssert is(double, double)
+  method net.haro0.hytale.hyunit.testkit.assertions.StatAssert isAtLeast(double)
+  method net.haro0.hytale.hyunit.testkit.assertions.StatAssert isAtMost(double)
+  method net.haro0.hytale.hyunit.testkit.assertions.StatAssert isFull()
 net.haro0.hytale.hyunit.testkit.assertions.WorldAssert
   method net.haro0.hytale.hyunit.testkit.assertions.BlockAssert block(int, int, int)
   method net.haro0.hytale.hyunit.testkit.assertions.BlockEntityAssert blockEntity(int, int, int)
@@ -588,6 +599,12 @@ net.haro0.hytale.hyunit.testkit.units.DisconnectKind
   method int wireValue()
   method net.haro0.hytale.hyunit.testkit.units.DisconnectKind valueOf(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.units.DisconnectKind[] values()
+net.haro0.hytale.hyunit.testkit.units.GameMode
+  field net.haro0.hytale.hyunit.testkit.units.GameMode ADVENTURE
+  field net.haro0.hytale.hyunit.testkit.units.GameMode CREATIVE
+  method int wireValue()
+  method net.haro0.hytale.hyunit.testkit.units.GameMode valueOf(java.lang.String)
+  method net.haro0.hytale.hyunit.testkit.units.GameMode[] values()
 net.haro0.hytale.hyunit.testkit.units.Host
   ctor <init>(java.lang.String, int)
   method boolean equals(java.lang.Object)

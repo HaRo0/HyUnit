@@ -1,14 +1,22 @@
 package net.haro0.hytale.hyunit.testkit.assertions;
 
+import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
 import com.hypixel.hytale.builtin.weather.WeatherPlugin;
 import com.hypixel.hytale.builtin.weather.components.WeatherTracker;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
+import com.hypixel.hytale.server.core.Message;
 import com.hypixel.hytale.server.core.asset.type.weather.config.Weather;
+import com.hypixel.hytale.server.core.entity.entities.Player;
+import com.hypixel.hytale.server.core.modules.entity.component.DisplayNameComponent;
+import com.hypixel.hytale.server.core.modules.entity.damage.DamageCause;
+import com.hypixel.hytale.server.core.modules.entity.damage.DeathComponent;
+import com.hypixel.hytale.server.core.modules.entitystats.asset.EntityStatType;
 import com.hypixel.hytale.server.core.permissions.PermissionsModule;
 import com.hypixel.hytale.server.core.permissions.provider.PermissionProvider;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
+import net.haro0.hytale.hyunit.testkit.units.GameMode;
 
 import java.time.Duration;
 import java.util.Set;
@@ -221,6 +229,109 @@ public final class PlayerAssert {
     }
 
     /**
+     * Narrows to one of this player's stats — {@code Health}, {@code Oxygen}, {@code Stamina},
+     * {@code Mana}, {@code SignatureEnergy} and {@code Ammo} are the ones the engine ships, and a
+     * mod may add more.
+     *
+     * <p>The name is resolved to its index here and checked here, so a misspelling fails naming the
+     * name rather than reporting that the player has no such stat.
+     *
+     * @param name the stat asset's name
+     * @return assertions about that stat
+     */
+    public StatAssert stat(String name) {
+        check.subjectChosen();
+        return new StatAssert(check, name, statIndex(name));
+    }
+
+    /**
+     * Asserts the server has this player in a game mode, waiting for it to be switched.
+     *
+     * @param mode the game mode they must be in
+     * @return this
+     */
+    public PlayerAssert isInGameMode(GameMode mode) {
+        if (mode == null) {
+            throw new IllegalArgumentException("mode is null");
+        }
+        check.subjectChosen();
+        check.expectInStore(this::gameMode,
+            held -> held != null && held.getValue() == mode.wireValue(),
+            "Expected '" + player.username() + "' to be in " + mode + " mode.",
+            held -> held == null
+                ? "The server holds no player component for them."
+                : "They are in " + held.name() + " mode.");
+        return this;
+    }
+
+    /**
+     * Asserts the player is dead, waiting for them to die.
+     *
+     * <p>Death is a component the server adds when the player dies and removes when they respawn,
+     * so this is the server's own answer rather than a stat read that could race a respawn.
+     *
+     * @return this
+     */
+    public PlayerAssert isDead() {
+        check.subjectChosen();
+        check.expectInStore(this::death, death -> death != null,
+            "Expected '" + player.username() + "' to be dead.",
+            death -> "They are alive.");
+        return this;
+    }
+
+    /**
+     * Asserts the player is not dead, evaluated once and never waited on.
+     *
+     * @return this
+     */
+    public PlayerAssert isAlive() {
+        check.subjectChosen();
+        check.expectInStoreOnce(".isAlive()", this::death, death -> death == null,
+            "Expected '" + player.username() + "' to be alive.",
+            death -> "They are dead, of " + causeOf(death) + ".");
+        return this;
+    }
+
+    /**
+     * Asserts the player died of a particular cause, waiting for them to die of it.
+     *
+     * @param cause the damage cause asset's name, such as {@code Fall} or {@code Drowning}
+     * @return this
+     */
+    public PlayerAssert diedOf(String cause) {
+        check.subjectChosen();
+        requireCause(cause);
+        check.expectInStore(this::death,
+            death -> death != null && cause.equalsIgnoreCase(causeOf(death)),
+            "Expected '" + player.username() + "' to have died of " + cause + ".",
+            death -> death == null ? "They are alive." : "They died of " + causeOf(death) + ".");
+        return this;
+    }
+
+    /**
+     * Asserts the name the server displays for this player, waiting for it to be set.
+     *
+     * <p>Compares the message's flattened text — its id, its raw text and its children joined in
+     * order — so a name assembled from parts reads as the whole a player sees.
+     *
+     * @param text the display name they must carry
+     * @return this
+     */
+    public PlayerAssert displayNameIs(String text) {
+        if (text == null) {
+            throw new IllegalArgumentException("text is null");
+        }
+        check.subjectChosen();
+        check.expectInStore(this::displayName, shown -> text.equals(shown),
+            "Expected '" + player.username() + "' to be displayed as '" + text + "'.",
+            shown -> shown == null
+                ? "The server displays no name for them."
+                : "It displays '" + shown + "'.");
+        return this;
+    }
+
+    /**
      * Narrows to one component of this player's entity.
      *
      * @param <T> the component type
@@ -263,6 +374,23 @@ public final class PlayerAssert {
         return asset == null ? null : asset.getId();
     }
 
+    /** The server's game mode for this player, or null before it holds a player component. */
+    private com.hypixel.hytale.protocol.GameMode gameMode() {
+        Player component = check.componentOf(Player.getComponentType());
+        return component == null ? null : component.getGameMode();
+    }
+
+    /** The player's death, or null while they are alive. */
+    private DeathComponent death() {
+        return check.componentOf(DeathComponent.getComponentType());
+    }
+
+    /** The name the server displays, flattened, or null before one is set. */
+    private String displayName() {
+        DisplayNameComponent component = check.componentOf(DisplayNameComponent.getComponentType());
+        return component == null ? null : flatten(component.getDisplayName());
+    }
+
     private Set<String> permissions() {
         PermissionsModule module = PermissionsModule.get();
         if (module == null) {
@@ -286,6 +414,59 @@ public final class PlayerAssert {
         if (node == null || node.isBlank()) {
             throw new IllegalArgumentException("A permission node cannot be blank.");
         }
+    }
+
+    /**
+     * The index of a stat asset, refusing a name this server has never heard of.
+     *
+     * <p>Resolved through the asset map's index for the same reason block names are: an unresolved
+     * name would otherwise compare unequal to every value and the failure would read as "the stat
+     * is wrong" rather than "there is no such stat".
+     */
+    private static int statIndex(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("A stat name cannot be blank.");
+        }
+        int index = EntityStatType.getAssetMap().getIndex(name);
+        if (index == AssetMapWithIndexes.NOT_FOUND) {
+            throw new IllegalArgumentException("This server has no stat named '" + name + "'.");
+        }
+        return index;
+    }
+
+    private static void requireCause(String cause) {
+        if (cause == null || cause.isBlank()) {
+            throw new IllegalArgumentException("A damage cause cannot be blank.");
+        }
+        if (DamageCause.getAssetMap().getIndex(cause) == AssetMapWithIndexes.NOT_FOUND) {
+            throw new IllegalArgumentException("This server has no damage cause named '" + cause
+                + "'.");
+        }
+    }
+
+    private static String causeOf(DeathComponent death) {
+        DamageCause cause = death == null ? null : death.getDeathCause();
+        return cause == null ? "no recorded cause" : cause.getId();
+    }
+
+    /** A message as the player reads it: its id, its text and its children, in order. */
+    private static String flatten(Message message) {
+        if (message == null) {
+            return null;
+        }
+        StringBuilder text = new StringBuilder();
+        if (message.getMessageId() != null) {
+            text.append(message.getMessageId());
+        }
+        if (message.getRawText() != null) {
+            text.append(message.getRawText());
+        }
+        if (message.getChildren() != null) {
+            for (Message child : message.getChildren()) {
+                text.append(flatten(child));
+            }
+        }
+        return text.toString();
     }
 
     private static String describe(Set<String> held) {
