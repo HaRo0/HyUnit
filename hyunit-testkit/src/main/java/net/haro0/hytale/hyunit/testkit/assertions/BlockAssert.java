@@ -1,7 +1,14 @@
 package net.haro0.hytale.hyunit.testkit.assertions;
 
 import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
+import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealth;
+import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
+import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthChunk;
+import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import org.joml.Vector3i;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import net.haro0.hytale.hyunit.testkit.units.QuarterTurn;
@@ -23,6 +30,9 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
  * this world has never heard of fails naming the name instead.
  */
 public final class BlockAssert {
+
+    // The engine's pristine value. Health counts down from here to zero.
+    private static final float FULL_HEALTH = 1.0f;
 
     private final WorldCheck check;
     private final int x;
@@ -117,6 +127,118 @@ public final class BlockAssert {
         return this;
     }
 
+    /**
+     * Asserts the block has taken no damage, waiting for it to be repaired to pristine.
+     *
+     * <p>A block nothing has hit carries no damage entry at all, so this is also the answer for a
+     * block that has never been touched.
+     *
+     * @return this
+     */
+    public BlockAssert isUndamaged() {
+        check.expect(this::observeDamage,
+            damage -> damage.chunkLoaded() && damage.health() >= FULL_HEALTH,
+            "Expected the block at " + at() + " to be undamaged.", BlockAssert::describeDamage);
+        return this;
+    }
+
+    /**
+     * Asserts the block has taken some damage, waiting for it to be hit.
+     *
+     * @return this
+     */
+    public BlockAssert isDamaged() {
+        check.expect(this::observeDamage,
+            damage -> damage.chunkLoaded() && damage.health() < FULL_HEALTH,
+            "Expected the block at " + at() + " to be damaged.", BlockAssert::describeDamage);
+        return this;
+    }
+
+    /**
+     * Asserts how much of the block's health is left, waiting for it to reach that.
+     *
+     * <p>Health runs from {@code 1.0} pristine down to {@code 0} destroyed, which is the engine's
+     * own direction — a hit lowers it. Floats, so this takes a tolerance rather than pretending
+     * equality is meaningful.
+     *
+     * @param health the health it must be left with, between 0 and 1
+     * @param tolerance how far off still counts, which must not be negative
+     * @return this
+     */
+    public BlockAssert healthIs(double health, double tolerance) {
+        if (tolerance < 0) {
+            throw new IllegalArgumentException("healthIs(" + health + ", " + tolerance + ") has a"
+                + " negative tolerance, which no value can be within.");
+        }
+        check.expect(this::observeDamage,
+            damage -> damage.chunkLoaded() && Math.abs(damage.health() - health) <= tolerance,
+            "Expected the block at " + at() + " to be left with " + health + " health (±"
+                + tolerance + ").", BlockAssert::describeDamage);
+        return this;
+    }
+
+    /**
+     * Asserts the block's health has run out, waiting for it to.
+     *
+     * <p>Destroyed is the engine's word and it means the health reached zero, not that the block
+     * is gone: harvesting is what removes it, and the two are separate steps. Assert {@link #isAir}
+     * for the block having actually been taken away.
+     *
+     * @return this
+     */
+    public BlockAssert isDestroyed() {
+        check.expect(this::observeDamage,
+            damage -> damage.chunkLoaded() && damage.destroyed(),
+            "Expected the block at " + at() + " to have been destroyed.",
+            BlockAssert::describeDamage);
+        return this;
+    }
+
+    /**
+     * The block's remaining health, which lives on the <em>chunk</em> rather than on any block
+     * entity — so this reaches it through the chunk reference rather than through
+     * {@code TestWorld.blockComponent}, which resolves a block entity and would find nothing.
+     *
+     * <p>The map is keyed by absolute block coordinates: {@code BlockHarvestUtils} passes the same
+     * position as the key and to {@code updateBlockDamage}, which indexes the chunk from it.
+     */
+    private Damage observeDamage() {
+        BlockHealthModule module = BlockHealthModule.get();
+        if (module == null) {
+            throw new AssertionError("The BlockHealth module is not loaded, so nothing is tracking"
+                + " block damage and there is nothing to assert.");
+        }
+        World world = check.world().raw();
+        ChunkStore chunkStore = world.getChunkStore();
+        Ref<ChunkStore> chunkRef =
+            chunkStore.getChunkReference(ChunkUtil.indexChunkFromBlock(x, z));
+        if (chunkRef == null || !chunkRef.isValid()) {
+            return new Damage(false, FULL_HEALTH, false);
+        }
+        BlockHealthChunk damaged = chunkStore.getStore()
+            .getComponent(chunkRef, module.getBlockHealthChunkComponentType());
+        if (damaged == null) {
+            return new Damage(true, FULL_HEALTH, false);
+        }
+        // An entry exists only while the block is below full health: damageBlock drops it as soon
+        // as health reaches 1.0 again. Absent therefore means pristine, not unknown.
+        BlockHealth health = damaged.getBlockHealthMap().get(new Vector3i(x, y, z));
+        return health == null
+            ? new Damage(true, FULL_HEALTH, false)
+            : new Damage(true, health.getHealth(), health.isDestroyed());
+    }
+
+    private static String describeDamage(Damage damage) {
+        if (!damage.chunkLoaded()) {
+            return "That chunk is not in memory, so nothing is known about the block.";
+        }
+        if (damage.health() >= FULL_HEALTH) {
+            return "It is at full health.";
+        }
+        return "It has " + damage.health() + " health left"
+            + (damage.destroyed() ? ", which counts as destroyed." : ".");
+    }
+
     private Block observe() {
         WorldChunk chunk = check.world().raw()
             .getChunkIfInMemory(ChunkUtil.indexChunkFromBlock(x, z));
@@ -169,6 +291,9 @@ public final class BlockAssert {
             QuarterTurn.values()[rotation.yaw().ordinal()],
             QuarterTurn.values()[rotation.pitch().ordinal()],
             QuarterTurn.values()[rotation.roll().ordinal()]);
+    }
+
+    private record Damage(boolean chunkLoaded, float health, boolean destroyed) {
     }
 
     private record Block(boolean chunkLoaded, int id, String name, RotationSteps rotation) {

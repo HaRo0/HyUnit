@@ -1,6 +1,7 @@
 package net.haro0.hytale.hyunit.testkit.assertions;
 
 import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.packets.world.UpdateBlockDamage;
 import net.haro0.hytale.hyunit.testkit.player.Inbox;
 import net.haro0.hytale.hyunit.testkit.player.ReceivedPacket;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
@@ -249,6 +250,85 @@ public final class BotAssert {
     }
 
     /**
+     * Asserts the server told this bot that a particular block took damage, waiting for it to be
+     * told.
+     *
+     * <p>The generic {@code received(ToClient.UPDATE_BLOCK_DAMAGE)} says only that <em>something</em>
+     * was damaged; reading which block would put the protocol's own position type in the caller's
+     * class file. This matches the position without that.
+     *
+     * <p>Only bots whose chunk tracker holds that chunk are told, which is what makes the negative
+     * form worth having: a bot too far away hearing about a break is a bug, and so is a bot nearby
+     * hearing nothing.
+     *
+     * @param x the block x
+     * @param y the block y
+     * @param z the block z
+     * @return this
+     */
+    public BotAssert receivedBlockDamage(int x, int y, int z) {
+        check.subjectChosen();
+        check.expect(this::observe,
+            packets -> !matching(packets, UpdateBlockDamage.class, at(x, y, z)).isEmpty(),
+            "Expected '" + player.username() + "' to have been told the block at (" + x + ", " + y
+                + ", " + z + ") took damage.",
+            packets -> describeDamage(packets, x, y, z));
+        return this;
+    }
+
+    /**
+     * Asserts the server told this bot how much health a particular block has left, waiting for it
+     * to be told.
+     *
+     * <p><strong>The packet's field is called {@code damage} and carries health.</strong> The server
+     * builds it from {@code BlockHealth.getHealth()}, so the value runs from {@code 1.0} pristine
+     * down to {@code 0}, the same direction as
+     * {@code assertOnServer(world).block(x, y, z).healthIs(...)}. This parameter is named for what
+     * the number means rather than for what the wire calls it.
+     *
+     * @param x the block x
+     * @param y the block y
+     * @param z the block z
+     * @param health the health the bot must have been told the block has left
+     * @param tolerance how far off still counts, which must not be negative
+     * @return this
+     */
+    public BotAssert receivedBlockDamage(int x, int y, int z, double health, double tolerance) {
+        check.subjectChosen();
+        if (tolerance < 0) {
+            throw new IllegalArgumentException("receivedBlockDamage(..., " + health + ", "
+                + tolerance + ") has a negative tolerance, which no value can be within.");
+        }
+        Predicate<UpdateBlockDamage> match =
+            at(x, y, z).and(packet -> Math.abs(packet.damage - health) <= tolerance);
+        check.expect(this::observe,
+            packets -> !matching(packets, UpdateBlockDamage.class, match).isEmpty(),
+            "Expected '" + player.username() + "' to have been told the block at (" + x + ", " + y
+                + ", " + z + ") has " + health + " health left (±" + tolerance + ").",
+            packets -> describeDamage(packets, x, y, z));
+        return this;
+    }
+
+    /**
+     * Asserts the server never told this bot that a particular block took damage, evaluated once
+     * and never waited on.
+     *
+     * @param x the block x
+     * @param y the block y
+     * @param z the block z
+     * @return this
+     */
+    public BotAssert neverReceivedBlockDamage(int x, int y, int z) {
+        check.subjectChosen();
+        check.expectOnce(".neverReceivedBlockDamage()", this::observe,
+            packets -> matching(packets, UpdateBlockDamage.class, at(x, y, z)).isEmpty(),
+            "Expected '" + player.username() + "' never to have been told the block at (" + x + ", "
+                + y + ", " + z + ") took damage.",
+            packets -> describeDamage(packets, x, y, z));
+        return this;
+    }
+
+    /**
      * Asserts the server sent a message matching {@code match}, waiting for one. This is how a
      * command's reply is asserted on.
      *
@@ -346,6 +426,32 @@ public final class BotAssert {
 
     private static String arrived(int count) {
         return count == 0 ? "None arrived." : count + " arrived.";
+    }
+
+    /** Matches a damage packet by the block it names, tolerating the nullable position. */
+    private static Predicate<UpdateBlockDamage> at(int x, int y, int z) {
+        return packet -> packet.blockPosition != null
+            && packet.blockPosition.x == x
+            && packet.blockPosition.y == y
+            && packet.blockPosition.z == z;
+    }
+
+    private static String describeDamage(List<ReceivedPacket> packets, int x, int y, int z) {
+        List<UpdateBlockDamage> all =
+            matching(packets, UpdateBlockDamage.class, packet -> true);
+        if (all.isEmpty()) {
+            return "It was told about no block damage at all.";
+        }
+        List<UpdateBlockDamage> here = matching(packets, UpdateBlockDamage.class, at(x, y, z));
+        if (here.isEmpty()) {
+            return "It was told about " + all.size() + " other block(s), none at (" + x + ", " + y
+                + ", " + z + ").";
+        }
+        StringBuilder healths = new StringBuilder();
+        for (UpdateBlockDamage packet : here) {
+            healths.append(healths.isEmpty() ? "" : ", ").append(packet.damage);
+        }
+        return "It was told that block has health " + healths + ".";
     }
 
     private static String describe(List<String> messages) {
