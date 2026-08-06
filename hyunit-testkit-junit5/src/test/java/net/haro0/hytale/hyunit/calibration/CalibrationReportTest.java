@@ -18,7 +18,8 @@ class CalibrationReportTest {
         String previous = System.getProperty(CalibrationReport.CAPTURE_DIR);
         System.clearProperty(CalibrationReport.CAPTURE_DIR);
         try {
-            assertEquals(Path.of("calibration", "movement.txt"), CalibrationReport.fileFor("movement"),
+            assertEquals(Path.of("calibration", "movement", "walking.txt"),
+                CalibrationReport.fileFor("movement", "walking"),
                 "Unset, a capture belongs under the server's working directory, exactly as before"
                     + " the property existed.");
         } finally {
@@ -33,10 +34,10 @@ class CalibrationReportTest {
         String previous = System.getProperty(CalibrationReport.CAPTURE_DIR);
         System.setProperty(CalibrationReport.CAPTURE_DIR, "some/committed/place");
         try {
-            assertEquals(Path.of("some/committed/place", "movement.txt"),
-                CalibrationReport.fileFor("movement"),
-                "A run aimed at the guards' capture directory has to write the file name"
-                    + " GuardPaths.hasCapture resolves, or the annotations never come off.");
+            assertEquals(Path.of("some/committed/place", "movement", "walking.txt"),
+                CalibrationReport.fileFor("movement", "walking"),
+                "A run aimed at the guards' capture directory has to write one directory deep,"
+                    + " which is the depth GuardPaths.captures() walks.");
         } finally {
             if (previous == null) {
                 System.clearProperty(CalibrationReport.CAPTURE_DIR);

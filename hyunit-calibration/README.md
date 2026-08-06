@@ -59,22 +59,47 @@ already does, and it only ever applies to a server this process booted itself.
 Join with a real client, then in chat:
 
 ```
-/hyunit calibrate interaction     ← starts recording
-   … do the thing you want captured, for as long as it takes …
-/hyunit calibrate interaction     ← stops, and writes it
+/hyunit calibrate interaction breaking-a-block     ← starts recording
+   … break blocks, for as long as it takes …
+/hyunit calibrate interaction breaking-a-block     ← stops, and writes it
 ```
 
-**The command is a toggle, not a timer.** The second call writes
-`calibration/interaction.txt` in the server's working directory and prints the path. How long an
-action takes is not something the person performing it can predict in advance, and a fixed window
-that expired mid-action produced a capture certifying half of one — worse than no capture, because
-the file's existence is what retires the `@Uncalibrated` markers for that area.
+**An area, then a name within it.** One area takes several recordings — `interaction` is breaking,
+placing and attacking, not one action — so captures accumulate as files inside a directory per area:
 
-One capture runs at a time. Starting a second name while one is recording is refused, naming what is
-already running, rather than silently ending it — a mistyped name should not cost you a session. Both
-replies go to your chat as well as the server console, which matters when the server was started in
-the background and has no console you can see. If the server stops with a recording still open it is
-written on the way out rather than lost.
+```
+calibration/
+  interaction/
+    breaking-a-block.txt
+    placing-a-block.txt
+    attacking.txt
+  movement/
+    walking.txt
+    sprinting.txt
+```
+
+The area must match the `@Uncalibrated(area = …)` marker it is evidence for. The name within it is
+yours to choose.
+
+**The command is a toggle, not a timer.** The second call writes the file and prints the path. How
+long an action takes is not something the person performing it can predict in advance, and a fixed
+window that expired mid-action produced a capture certifying half of one.
+
+**Nothing is capped.** The log is appended as packets arrive, for as long as you record. The old cap
+kept the *earliest* packets, which on an open-ended recording would have been spent walking to where
+the action was.
+
+One capture runs at a time. Starting a different one while a recording is open is refused, naming
+what is already running, rather than silently ending it — a mistyped name should not cost you a
+session. Both replies go to your chat as well as the server console, which matters when the server
+was started in the background and has no console you can see. If the server stops with a recording
+still open it is written on the way out rather than lost.
+
+**A capture no longer retires an area on its own.** While an area was one file, its arrival meant the
+area was covered, and `CalibrationStatusTest` demanded the annotations come off. With several
+recordings per area the first one says nothing about the rest, so that rule is gone: retiring an area
+is your judgement about coverage. The ratchet still stops the count rising afterwards, and an unmarked
+send still needs a capture.
 
 **Or write it straight where it belongs.** `-Dhyunit.captureDir=<path>` names the directory instead,
 and it is the same property the guards read to decide whether an area has a capture. Pointing a run

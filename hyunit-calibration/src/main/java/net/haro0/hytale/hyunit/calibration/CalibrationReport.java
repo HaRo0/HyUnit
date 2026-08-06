@@ -19,13 +19,14 @@ public final class CalibrationReport {
     }
 
     /**
-     * Writes {@code <name>.txt} into the capture directory.
+     * Writes {@code <area>/<name>.txt} into the capture directory.
      *
-     * @param name what was calibrated, used as the file name
+     * @param area the calibration area, which is the directory
+     * @param name what within it was recorded, used as the file name
      * @param content the report to write
      */
-    public static void write(String name, String content) {
-        Path file = fileFor(name);
+    public static void write(String area, String name, String content) {
+        Path file = fileFor(area, name);
         try {
             Files.createDirectories(file.getParent());
             Files.writeString(file, content);
@@ -46,14 +47,16 @@ public final class CalibrationReport {
     }
 
     /**
-     * Where a capture of {@code name} belongs. {@code hyunit.captureDir} is the same property the
-     * guards read to decide whether an area has been calibrated, so pointing a run at it lands the
-     * capture where {@code CalibrationStatusTest} will already look for it. Unset, the file goes
-     * under the server's working directory, which is where a run that is not aimed anywhere should
-     * leave it.
+     * Where a capture belongs: a file per recording, inside a directory per area. One area usually
+     * takes several recordings — {@code interaction} is breaking, placing and attacking rather than
+     * one action — and a directory is what lets them accumulate without one overwriting the next.
+     *
+     * <p>{@code hyunit.captureDir} is the same property the guards read, so pointing a run at it
+     * lands captures where {@code CalibrationStatusTest} already looks. Unset, they go under the
+     * server's working directory, which is where a run that is not aimed anywhere should leave them.
      */
-    static Path fileFor(String name) {
+    static Path fileFor(String area, String name) {
         String dir = System.getProperty(CAPTURE_DIR, "calibration");
-        return Path.of(dir, name + ".txt");
+        return Path.of(dir, area, name + ".txt");
     }
 }

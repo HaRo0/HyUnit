@@ -21,31 +21,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Keeps calibration status honest in both directions: nothing may claim to be uncalibrated once its
- * capture exists, nothing that sends a packet may go unmarked without one, the number of
- * unmarked-by-evidence members may only fall, and the table the README publishes is the one the
- * annotations imply.
+ * Keeps calibration status honest: nothing that sends a packet may go unmarked without a capture,
+ * the number of uncalibrated members may only fall, and the table the README publishes is the one
+ * the annotations imply.
+ *
+ * <p>Nothing here asserts that a capture forces its area's annotations off. That rule existed while
+ * an area was a single file, so its arrival meant the area was covered. An area is now a directory
+ * of recordings, and the first one landing says nothing about whether the rest were done — firing
+ * then would demand seventeen {@code interaction} annotations come off on the evidence of one
+ * action. Retiring an area is a judgement about coverage; the ratchet still stops the count rising
+ * afterwards.
  */
 class CalibrationStatusTest {
 
     private static final String TABLE_BEGIN = "<!-- calibration-status:begin -->";
 
     private static final String TABLE_END = "<!-- calibration-status:end -->";
-
-    @Test
-    void nothingIsMarkedUncalibratedOnceItsCaptureExists() {
-        List<String> stale = new ArrayList<>();
-        for (AnnotatedElement element : annotated()) {
-            String area = element.getAnnotation(Uncalibrated.class).area();
-            if (GuardPaths.hasCapture(area)) {
-                stale.add(element + " -> " + area);
-            }
-        }
-        assertTrue(stale.isEmpty(),
-            "A capture exists for these areas, so the members are no longer uncalibrated. Drop the"
-                + " annotation, write the calibration test, and lower uncalibrated-count.txt: "
-                + stale);
-    }
 
     @Test
     void everySendIsEitherMarkedUncalibratedOrBackedByACapture() {

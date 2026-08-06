@@ -80,23 +80,21 @@ final class GuardPaths {
     }
 
     /** Committed captures, excluding the bookkeeping files that share the directory. */
+    /** Every committed capture. They live one directory deep, as {@code <area>/<name>.txt}. */
     static List<Path> captures() {
         Path dir = captureDir();
         if (!Files.isDirectory(dir)) {
             return List.of();
         }
-        try (Stream<Path> files = Files.list(dir)) {
-            return files.filter(file -> file.getFileName().toString().endsWith(".txt"))
-                .filter(file -> !file.getFileName().toString().equals("uncalibrated-count.txt"))
+        try (Stream<Path> files = Files.walk(dir, 2)) {
+            return files.filter(Files::isRegularFile)
+                .filter(file -> file.getFileName().toString().endsWith(".txt"))
+                .filter(file -> !file.getParent().equals(dir))
                 .sorted()
                 .toList();
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-    }
-
-    static boolean hasCapture(String area) {
-        return Files.isRegularFile(captureDir().resolve(area + ".txt"));
     }
 
     /**

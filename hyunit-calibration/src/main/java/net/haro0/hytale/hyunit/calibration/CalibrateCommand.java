@@ -15,8 +15,12 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * {@code /hyunit calibrate <name>} — starts recording everything the caller's client sends, and
- * running it again with the same name stops and writes {@code <name>.txt}.
+ * {@code /hyunit calibrate <area> <name>} — starts recording everything the caller's client sends,
+ * and running it again with the same pair stops and writes {@code <area>/<name>.txt}.
+ *
+ * <p>Two arguments because one area takes several recordings. {@code interaction} is not an action
+ * but a family of them — breaking, placing, attacking — and a file per area would either mix them
+ * into one indistinguishable log or cover only whichever was recorded last.
  *
  * <p>A toggle rather than a timer. How long an action takes is not something the person performing
  * it should have to predict in advance, and a window that expired mid-action produced a capture
@@ -34,8 +38,11 @@ import java.util.concurrent.CompletableFuture;
  */
 public class CalibrateCommand extends AbstractCommand {
 
-    private final RequiredArg<String> nameArg =
-        withRequiredArg("name", "What is being calibrated, used as the file name.", ArgTypes.STRING);
+    private final RequiredArg<String> areaArg = withRequiredArg("area",
+        "The calibration area, matching @Uncalibrated. Becomes the directory.", ArgTypes.STRING);
+
+    private final RequiredArg<String> nameArg = withRequiredArg("name",
+        "What within that area is being recorded. Becomes the file name.", ArgTypes.STRING);
 
     public CalibrateCommand() {
         super("calibrate", "Starts recording what your client sends; run again to stop.");
@@ -50,25 +57,25 @@ public class CalibrateCommand extends AbstractCommand {
             return null;
         }
 
+        String area = context.get(areaArg);
         String name = context.get(nameArg);
+        String asked = area + "/" + name;
         String running = Capture.recording();
 
         if (running == null) {
-            Capture.start(name, caller);
-            reply(context, "recording '" + name + "' — do the thing you want captured, then run"
-                + " /hyunit calibrate " + name + " again to stop and write it.");
+            Capture.start(area, name, caller);
+            reply(context, "recording '" + asked + "' — do the thing you want captured, then run"
+                + " /hyunit calibrate " + area + " " + name + " again to stop and write it.");
             return null;
         }
-        if (running.equals(name)) {
+        if (running.equals(asked)) {
             Capture.stop();
-            reply(context, "stopped '" + name + "' and wrote it. The path is on the server console.");
+            reply(context, "stopped '" + asked + "' and wrote it. The path is on the server"
+                + " console.");
             return null;
         }
-        // Deliberately not "stop that one and start this one". A mistyped name would then end a
-        // recording silently, and the whole point of the toggle is that the caller decides when an
-        // action is over.
-        reply(context, "'" + running + "' is still recording. Run /hyunit calibrate " + running
-            + " to stop it before starting '" + name + "'.");
+        reply(context, "'" + running + "' is still recording. Run /hyunit calibrate "
+            + running.replace('/', ' ') + " to stop it before starting '" + asked + "'.");
         return null;
     }
 
