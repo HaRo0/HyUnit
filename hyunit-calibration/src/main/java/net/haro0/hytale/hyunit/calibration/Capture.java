@@ -2,6 +2,7 @@ package net.haro0.hytale.hyunit.calibration;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.server.core.io.adapter.PacketAdapters;
+import com.hypixel.hytale.server.core.io.adapter.PacketFilter;
 import com.hypixel.hytale.server.core.io.adapter.PlayerPacketWatcher;
 import com.hypixel.hytale.server.core.universe.PlayerRef;
 
@@ -26,11 +27,31 @@ import java.util.concurrent.atomic.AtomicInteger;
  */
 public final class Capture {
 
-    /** Logged packets are capped: a login alone streams hundreds of asset packets. */
-    private static final int MAX_LOGGED = 2000;
+    /**
+     * Logged packets are capped: a login alone streams hundreds of asset packets.
+     *
+     * <p>Generous, because the cap keeps the <em>earliest</em> packets and a recording now runs
+     * until it is stopped. A caller starts recording, walks to where the action is and then performs
+     * it, so a low cap would spend itself on the approach and drop the thing being calibrated.
+     * Counts and field-population survive the cap regardless — only the per-packet log is bounded.
+     */
+    private static final int MAX_LOGGED = 50_000;
 
     private static final String TO_SERVER = "C>S";
     private static final String TO_CLIENT = "S>C";
+
+    // One capture at a time, so the toggle has something unambiguous to stop.
+    private static final Object LOCK = new Object();
+
+    private static Capture active;
+
+    static {
+        // A timed capture always wrote itself. A toggled one only writes when someone remembers to
+        // stop it, so a server that ends its hold — or is killed — with a recording open would throw
+        // the whole session away. Writing on the way out costs nothing and is the difference between
+        // losing a capture and merely stopping it late.
+        Runtime.getRuntime().addShutdownHook(new Thread(Capture::stop, "hyunit-calibrate-flush"));
+    }
 
     private final String target;
     private final UUID player;
@@ -41,6 +62,9 @@ public final class Capture {
     private final AtomicInteger dropped = new AtomicInteger();
     private final long start = System.nanoTime();
 
+    private PacketFilter inbound;
+    private PacketFilter outbound;
+
     private volatile boolean recording = true;
 
     private Capture(String target, UUID player) {
@@ -49,32 +73,63 @@ public final class Capture {
     }
 
     /**
-     * Starts recording both directions, and writes {@code <target>.txt} once {@code seconds} have
-     * elapsed.
+     * What is being recorded right now, or null if nothing is.
+     *
+     * @return the active capture's name, or null
+     */
+    public static String recording() {
+        synchronized (LOCK) {
+            return active == null ? null : active.target;
+        }
+    }
+
+    /**
+     * Starts recording both directions until {@link #stop()} is called.
+     *
+     * <p>Open-ended rather than timed: how long an action takes is not something the person
+     * performing it should have to predict, and a fixed window that expires mid-action produces a
+     * capture that certifies half of one.
      *
      * @param target what is being calibrated, used as the file name
      * @param player the player whose traffic to record
-     * @param seconds how long to record for
+     * @throws IllegalStateException if a capture is already running
      */
-    public static void start(String target, UUID player, int seconds) {
-        Capture capture = new Capture(target, player);
-        PacketAdapters.registerInbound((PlayerPacketWatcher) (ref, packet) ->
-            capture.observe(TO_SERVER, ref, packet));
-        PacketAdapters.registerOutbound((PlayerPacketWatcher) (ref, packet) ->
-            capture.observe(TO_CLIENT, ref, packet));
-
-        Thread finish = new Thread(() -> {
-            try {
-                Thread.sleep(seconds * 1000L);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                return;
+    public static void start(String target, UUID player) {
+        synchronized (LOCK) {
+            if (active != null) {
+                throw new IllegalStateException("'" + active.target + "' is already recording.");
             }
-            capture.recording = false;
-            CalibrationReport.write(target, capture.render());
-        }, "hyunit-calibrate-" + target);
-        finish.setDaemon(true);
-        finish.start();
+            Capture capture = new Capture(target, player);
+            // The handles the adapters hand back are what makes stopping clean: without
+            // deregistering, every capture would leave a watcher on the packet path for the life of
+            // the server, and a session covering ten areas would end up with twenty.
+            capture.inbound = PacketAdapters.registerInbound((PlayerPacketWatcher) (ref, packet) ->
+                capture.observe(TO_SERVER, ref, packet));
+            capture.outbound = PacketAdapters.registerOutbound((PlayerPacketWatcher) (ref, packet) ->
+                capture.observe(TO_CLIENT, ref, packet));
+            active = capture;
+        }
+    }
+
+    /**
+     * Stops the active capture and writes it, if there is one.
+     *
+     * @return the name that was written, or null if nothing was recording
+     */
+    public static String stop() {
+        Capture capture;
+        synchronized (LOCK) {
+            capture = active;
+            active = null;
+        }
+        if (capture == null) {
+            return null;
+        }
+        capture.recording = false;
+        PacketAdapters.deregisterInbound(capture.inbound);
+        PacketAdapters.deregisterOutbound(capture.outbound);
+        CalibrationReport.write(capture.target, capture.render());
+        return capture.target;
     }
 
     private void observe(String direction, PlayerRef ref, Packet packet) {

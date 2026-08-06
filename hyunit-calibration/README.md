@@ -59,11 +59,22 @@ already does, and it only ever applies to a server this process booted itself.
 Join with a real client, then in chat:
 
 ```
-/hyunit calibrate breaking-a-block
+/hyunit calibrate interaction     ← starts recording
+   … do the thing you want captured, for as long as it takes …
+/hyunit calibrate interaction     ← stops, and writes it
 ```
 
-It records for 60 seconds, then writes `calibration/breaking-a-block.txt` in the server's working
-directory and prints the path.
+**The command is a toggle, not a timer.** The second call writes
+`calibration/interaction.txt` in the server's working directory and prints the path. How long an
+action takes is not something the person performing it can predict in advance, and a fixed window
+that expired mid-action produced a capture certifying half of one — worse than no capture, because
+the file's existence is what retires the `@Uncalibrated` markers for that area.
+
+One capture runs at a time. Starting a second name while one is recording is refused, naming what is
+already running, rather than silently ending it — a mistyped name should not cost you a session. Both
+replies go to your chat as well as the server console, which matters when the server was started in
+the background and has no console you can see. If the server stops with a recording still open it is
+written on the way out rather than lost.
 
 **Or write it straight where it belongs.** `-Dhyunit.captureDir=<path>` names the directory instead,
 and it is the same property the guards read to decide whether an area has a capture. Pointing a run
