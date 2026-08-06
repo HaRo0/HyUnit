@@ -34,6 +34,9 @@ public final class TestWorld {
 
     private static final int STEP_BATCH = 20;
 
+    // Ticks, not time: this is the budget for driving a world, and driving is counted in ticks.
+    private static final int DRIVING_BUDGET_TICKS = 2_000;
+
     // The assertion layer's own default, and PlayerOnServer's. A method that cannot advance the
     // world has one honest deadline; the old 2000 was a *tick* budget and means nothing to a wait.
     private static final Duration DEFAULT_TIMEOUT = Duration.ofSeconds(5);
@@ -265,11 +268,13 @@ public final class TestWorld {
             throw new AssertionError("World '" + world.getName() + "' is no longer accepting tasks,"
                 + " so this can never be drained.", e);
         }
+        long startTick = world.getTick();
         if (!tryAwaitUntil(future::isDone, timeout)) {
             // The queued task is left behind deliberately: CompletableFuture's AsyncSupply skips a
             // completed future's supplier, so the residue is one inert object on an unbounded queue.
             throw new AssertionError("World task was not drained within " + timeout
-                + " — is the world frozen with no pending steps?");
+                + ". advanced=" + (world.getTick() - startTick) + " ticks while waiting, "
+                + WorldSettle.state(this));
         }
         return future.join();
     }
@@ -296,9 +301,17 @@ public final class TestWorld {
         if (world.isInThread()) {
             return task.get();
         }
+        long startTick = world.getTick();
+        long startNanos = System.nanoTime();
         CompletableFuture<T> future = CompletableFuture.supplyAsync(task, world);
-        if (!stepUntil(future::isDone, 2_000)) {
-            throw new AssertionError("World task did not complete within budget");
+        if (!stepUntil(future::isDone, DRIVING_BUDGET_TICKS)) {
+            // The login is the only caller a test sees fail here, it fails rarely, and it has never
+            // been reproduced on demand — so the failure has to carry everything that would let the
+            // next occurrence be diagnosed from a build log alone.
+            throw new AssertionError("World task was not drained after driving "
+                + DRIVING_BUDGET_TICKS + " ticks. advanced=" + (world.getTick() - startTick)
+                + " ticks in " + ((System.nanoTime() - startNanos) / 1_000_000L) + "ms, "
+                + WorldSettle.state(this));
         }
         return future.join();
     }

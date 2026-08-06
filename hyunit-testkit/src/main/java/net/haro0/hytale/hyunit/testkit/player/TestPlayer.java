@@ -11,6 +11,7 @@ import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
 import net.haro0.hytale.hyunit.testkit.TestServer;
+import net.haro0.hytale.hyunit.testkit.internal.WorldSettle;
 import net.haro0.hytale.hyunit.testkit.units.PongKind;
 import net.haro0.hytale.hyunit.testkit.units.Skin;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
@@ -423,18 +424,21 @@ public final class TestPlayer implements AutoCloseable {
     /** Blocks until the server reaches a login stage, or fails naming everything that did arrive. */
     private void awaitLoginStage(Class<? extends Packet> type, long timeoutMillis)
             throws InterruptedException {
-        if (!awaitDrivingTheWorld(() -> inbox.has(type), timeoutMillis)) {
+        WaitOutcome outcome = awaitDrivingTheWorld(() -> inbox.has(type), timeoutMillis);
+        if (!outcome.satisfied()) {
             throw new AssertionError("'" + username + "' timed out after " + timeoutMillis
-                + "ms waiting for " + type.getSimpleName() + " during login. received="
-                + inbox.names() + ", serverMessages=" + inbox.messages());
+                + "ms waiting for " + type.getSimpleName() + " during login. "
+                + outcome.diagnostics() + ", received=" + inbox.names()
+                + ", serverMessages=" + inbox.messages());
         }
     }
 
     /** Waits for the join to complete, then reports the readiness a real client reports. */
     private void awaitJoined(long timeoutMillis) throws InterruptedException {
-        if (!awaitDrivingTheWorld(onServer()::joined, timeoutMillis)) {
+        WaitOutcome outcome = awaitDrivingTheWorld(onServer()::joined, timeoutMillis);
+        if (!outcome.satisfied()) {
             throw new AssertionError("Player '" + username + "' did not join within "
-                + timeoutMillis + "ms");
+                + timeoutMillis + "ms. " + outcome.diagnostics());
         }
         try {
             session().clientReady(true, true);
@@ -462,18 +466,22 @@ public final class TestPlayer implements AutoCloseable {
      * waits on {@link Inbox} do not: a login has to survive whatever a test did to the world, while
      * a test's own wait must not silently advance it.
      */
-    private boolean awaitDrivingTheWorld(BooleanSupplier done, long timeoutMillis)
+    private WaitOutcome awaitDrivingTheWorld(BooleanSupplier done, long timeoutMillis)
             throws InterruptedException {
-        long deadline = System.nanoTime() + timeoutMillis * 1_000_000L;
+        long startNanos = System.nanoTime();
+        long deadline = startNanos + timeoutMillis * 1_000_000L;
         TestWorld testWorld = TestServer.get().world();
         World world = testWorld == null ? null : testWorld.raw();
         WorldTicker ticker = testWorld == null ? null : testWorld.ticker();
-        long lastTick = world == null ? 0 : world.getTick();
-        long lastProgressNanos = System.nanoTime();
+        long startTick = world == null ? 0 : world.getTick();
+        long lastTick = startTick;
+        long lastProgressNanos = startNanos;
+        int forcedSteps = 0;
 
         while (!done.getAsBoolean()) {
             if (System.nanoTime() > deadline) {
-                return false;
+                return new WaitOutcome(false, stalledAfter(testWorld, startTick, startNanos,
+                    forcedSteps));
             }
             if (world != null && ticker != null) {
                 long now = world.getTick();
@@ -482,12 +490,31 @@ public final class TestPlayer implements AutoCloseable {
                     lastProgressNanos = System.nanoTime();
                 } else if (System.nanoTime() - lastProgressNanos > 1_000_000_000L) {
                     ticker.stepTicks(40);
+                    forcedSteps++;
                     lastProgressNanos = System.nanoTime();
                 }
             }
             Thread.sleep(10);
         }
-        return true;
+        return new WaitOutcome(true, null);
+    }
+
+    /**
+     * What a login wait had reached when it gave up.
+     *
+     * <p>{@code forcedSteps} is the one worth reading first: it counts the times a whole second
+     * passed with the tick counter unmoved, so a non-zero value means base ticking had stalled
+     * rather than that the wait was merely slow. These failures are rare and have never been
+     * reproduced deliberately, so the log line has to be enough on its own.
+     */
+    private static String stalledAfter(TestWorld world, long startTick, long startNanos,
+            int forcedSteps) {
+        long elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000L;
+        if (world == null) {
+            return "[no world; elapsed=" + elapsedMillis + "ms]";
+        }
+        return "advanced=" + (world.tick() - startTick) + " ticks in " + elapsedMillis
+            + "ms, forcedSteps=" + forcedSteps + ", " + WorldSettle.state(world);
     }
 
     /**
@@ -546,6 +573,10 @@ public final class TestPlayer implements AutoCloseable {
             .createStream(QuicStreamType.BIDIRECTIONAL, client.new Recorder())
             .sync().getNow();
         return client;
+    }
+
+    /** Whether a login wait was satisfied, and what the world had reached when it was not. */
+    private record WaitOutcome(boolean satisfied, String diagnostics) {
     }
 
     @Sharable
