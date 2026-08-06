@@ -28,7 +28,8 @@ public final class CalibrationServer {
 
         CalibrationReport.announce("server listening on 127.0.0.1:" + TestServer.port());
         CalibrationReport.announce("working directory: " + new File(".").getCanonicalPath());
-        CalibrationReport.announce("join, then run: /hyunit calibrate movement");
+        CalibrationReport.announce("join, then run: /hyunit calibrate <area> <name>");
+        CalibrationReport.announce("  e.g. /hyunit calibrate movement walking — again to stop.");
         CalibrationReport.announce("holding for " + holdSeconds + "s.");
 
         Thread.sleep(holdSeconds * 1000L);
