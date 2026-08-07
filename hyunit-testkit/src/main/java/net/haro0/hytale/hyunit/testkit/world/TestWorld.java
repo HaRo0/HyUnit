@@ -140,9 +140,10 @@ public final class TestWorld {
      * for when it never holds.
      *
      * <p>The escape hatch for what the assertion layer has no vocabulary for, and it fails the way
-     * that layer does: {@code description} is quoted back, this world's tick control is reported
-     * beside it, and a world that can no longer advance ends the wait immediately instead of
-     * spending the whole timeout arriving at the same answer.
+     * that layer does: {@code description} is quoted back, how far the world advanced during the
+     * wait is reported beside it, this world's tick control is reported beside that, and a world
+     * that can no longer advance ends the wait immediately instead of spending the whole timeout
+     * arriving at the same answer.
      *
      * <p>{@link #awaitUntil(BooleanSupplier, Duration)} deliberately does none of that and must
      * stay as it is. {@link #step} calls it, so a version that gave up on a world nothing was

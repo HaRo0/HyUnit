@@ -23,7 +23,7 @@ import java.util.function.Supplier;
  *
  * <p>Submitting is separated from collecting because a world-thread read is only drained by a
  * tick, so the read has to be queued <em>before</em> the tick that drains it.
- * {@link TestWorld#read} is one blocking call and cannot express that order, so the submission is
+ * {@link TestWorld#call} is one blocking call and cannot express that order, so the submission is
  * made here against the world's own executor — the same queue {@code read} posts to, and equally
  * incapable of advancing time.
  *
@@ -123,6 +123,7 @@ public final class WorldSettle {
      */
     public static void condition(TestWorld world, BooleanSupplier condition, String description,
                                  Duration timeout) {
+        long startTick = world.tick();
         Settle.until(
             () -> CompletableFuture.completedFuture(condition.getAsBoolean()),
             collect(world),
@@ -131,7 +132,8 @@ public final class WorldSettle {
             false,
             null,
             0,
-            () -> "Waited for: " + description + ". " + state(world),
+            () -> "Waited for: " + description + ". advanced=" + (world.tick() - startTick)
+                + " ticks while waiting, " + state(world),
             timeout);
     }
 

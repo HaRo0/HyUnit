@@ -1,6 +1,5 @@
 package net.haro0.hytale.hyunit.test;
 
-import com.hypixel.hytale.protocol.packets.connection.Ping;
 import net.haro0.hytale.hyunit.testkit.TestServer;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
 import net.haro0.hytale.hyunit.testkit.player.ToClient;
@@ -100,11 +99,15 @@ class PlayerActionsTest extends HytaleServerTest {
     void theServerKeepaliveIsReceivedAndTheConnectionSurvives(TestServer server, TestWorld world)
             throws Exception {
         try (TestPlayer player = server.join("Idler")) {
-            // The server pings on its own schedule, so ticks are not what this waits on.
-            world.tryAwaitUntil(() -> player.inbox().has(ToClient.PING), Duration.ofSeconds(60));
+            try {
+                world.awaitUntil(() -> player.inbox().has(ToClient.PING),
+                    "at least one keepalive Ping from the server", Duration.ofSeconds(60));
+                // Catching AssertionError is safe here: the condition path never submits to the world
+                // thread, so the only AssertionError this can see is the wait's own expiry.
+            } catch (AssertionError e) {
+                throw new AssertionError(e.getMessage() + " received=" + player.inbox().names(), e);
+            }
 
-            assertTrue(player.inbox().has(Ping.class),
-                "expected at least one keepalive ping; saw " + player.inbox().names());
             assertTrue(player.onServer().joined(), "the player should still be connected after answering pings");
         }
     }

@@ -45,9 +45,10 @@ reads through. `isFrozen()` reports whether base ticking is stopped — the stat
 `resume()` switch between, not whether ticks happen to be draining right now.
 
 `awaitUntil(condition, description, timeout)` is the three-argument overload: it polls the same way
-but names what was being waited for when it fails, reports the world's tick control beside it, and
-gives up at once on a world that can no longer advance rather than spending the whole timeout
-reaching the same answer. The two-argument form deliberately does none of that and stays as it is —
+but names what was being waited for when it fails, reports how far the world advanced during the
+wait and the world's tick control beside it, and gives up at once on a world that can no longer
+advance rather than spending the whole timeout reaching the same answer. The two-argument form
+deliberately does none of that and stays as it is —
 `step` calls it, so a version that gave up on a world nothing was currently advancing would abandon
 precisely the frozen world `step` exists to drive.
 

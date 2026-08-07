@@ -95,6 +95,35 @@ class WorldPrimitiveTest extends HytaleServerTest {
     }
 
     @Test
+    void theDescribingWaitFailsFastOnAFrozenWorldAndReportsAdvancedZero(TestWorld world) {
+        world.resume();
+        world.freeze();
+        try {
+            awaitQuiescence(world);
+
+            long startNanos = System.nanoTime();
+            AssertionError error = assertThrows(AssertionError.class,
+                () -> world.awaitUntil(() -> false, "a condition that never holds",
+                    Duration.ofSeconds(30)),
+                "A frozen, quiesced world can no longer change the observation, so the wait must"
+                    + " give up immediately rather than spend the full timeout.");
+            long elapsedNanos = System.nanoTime() - startNanos;
+
+            assertTrue(elapsedNanos < Duration.ofSeconds(2).toNanos(),
+                "Fail-fast against a 30-second timeout must return in well under 2 seconds, or"
+                    + " this is only measuring the timeout expiring.");
+            assertTrue(error.getMessage().contains("a condition that never holds"),
+                "The failure must quote back what was being waited for.");
+            assertTrue(error.getMessage().contains("advanced=0"),
+                "A frozen, quiesced world drains nothing, so the wait must report zero ticks.");
+            assertTrue(error.getMessage().contains("frozen=true"),
+                "The failure must report the ticker state that explains why nothing could change.");
+        } finally {
+            world.resume();
+        }
+    }
+
+    @Test
     void loadingChunksStillDrivesAFrozenWorld(TestWorld world) {
         world.resume();
         world.freeze();
