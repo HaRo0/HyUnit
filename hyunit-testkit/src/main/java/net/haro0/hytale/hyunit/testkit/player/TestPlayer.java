@@ -7,6 +7,8 @@ import com.hypixel.hytale.protocol.io.PacketStatsRecorder;
 import com.hypixel.hytale.protocol.packets.auth.ConnectAccept;
 import com.hypixel.hytale.protocol.packets.connection.Ping;
 import com.hypixel.hytale.protocol.packets.connection.RequestInsecurePlayerOptions;
+import com.hypixel.hytale.protocol.packets.connection.ServerDisconnect;
+import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import com.hypixel.hytale.protocol.packets.player.JoinWorld;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
@@ -19,6 +21,7 @@ import io.netty.bootstrap.Bootstrap;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.buffer.UnpooledByteBufAllocator;
+import io.netty.channel.ChannelFuture;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelHandler.Sharable;
@@ -59,8 +62,8 @@ import java.util.function.BooleanSupplier;
  *   <li>{@code Bot*} — what the bot <strong>sends</strong>: {@link #movement()},
  *       {@link #interaction()}, {@link #inventory()}, {@link #ui()}, {@link #chat()},
  *       {@link #session()}, {@link #worldMap()} and {@link #media()} for core play,
- *       {@link #assetEditor()}, {@link #builderTools()} and {@link #triggerVolumes()} for the
- *       in-game tooling.</li>
+ *       {@link #assetEditor()}, {@link #builderTools()}, {@link #triggerVolumes()} and
+ *       {@link #pointTools()} for the in-game tooling.</li>
  *   <li>{@link Inbox} — what the server <strong>sends the bot</strong>, reached by {@link #inbox()}.
  *       </li>
  *   <li>{@link PlayerOnServer} — what the server <strong>holds</strong> for the bot, reached by
@@ -76,6 +79,8 @@ import java.util.function.BooleanSupplier;
  * {@code movement().moveForward(5)}, {@code interaction().attack()}, {@code inventory().drop(0, 1)}.
  */
 public final class TestPlayer implements AutoCloseable {
+
+    private static final long JOIN_TELEPORT_GRACE_MILLIS = 5_000;
 
     private static final int MAX_DECODED_PAYLOAD = 64 * 1024;
 
@@ -97,7 +102,9 @@ public final class TestPlayer implements AutoCloseable {
     private QuicStreamChannel gameStream;
 
     private PlayerOnServer onServer;
-    private BotMovement movement;
+    // Eager and final: the inbound handler reaches this from the netty thread to ack teleports,
+    // and a lazy accessor would race the test thread into two facades with two believed positions.
+    private final BotMovement movement = new BotMovement(this);
     private BotInteraction interaction;
     private BotInventory inventory;
     private BotUi ui;
@@ -108,6 +115,7 @@ public final class TestPlayer implements AutoCloseable {
     private BotAssetEditor assetEditor;
     private BotBuilderTool builderTools;
     private BotTriggerVolume triggerVolumes;
+    private BotPointTool pointTools;
 
     private TestPlayer(String username, UUID uuid, NioEventLoopGroup group,
                              Channel udpChannel, QuicChannel quicChannel) {
@@ -145,6 +153,7 @@ public final class TestPlayer implements AutoCloseable {
         try {
             client.login();
             client.awaitJoined(timeoutMillis);
+            client.awaitJoinTeleport();
             return client;
         } catch (Throwable t) {
             client.close();
@@ -220,9 +229,6 @@ public final class TestPlayer implements AutoCloseable {
      * @return this player's movement facade
      */
     public BotMovement movement() {
-        if (movement == null) {
-            movement = new BotMovement(this);
-        }
         return movement;
     }
 
@@ -348,6 +354,18 @@ public final class TestPlayer implements AutoCloseable {
     }
 
     /**
+     * The point tool's to-server surface, sent as this player.
+     *
+     * @return this player's point tool facade
+     */
+    public BotPointTool pointTools() {
+        if (pointTools == null) {
+            pointTools = new BotPointTool(this);
+        }
+        return pointTools;
+    }
+
+    /**
      * What the server has sent this player: every packet with the moment it arrived, the message
      * text, and the waits that return a packet rather than merely reporting one arrived.
      *
@@ -367,14 +385,7 @@ public final class TestPlayer implements AutoCloseable {
      * @throws Exception if the packet is not a to-server packet, or the write fails
      */
     public void send(Packet packet) throws Exception {
-        PacketRegistry.PacketInfo info = PacketRegistry.getToServerPacketById(packet.getId());
-        if (info == null) {
-            throw new IllegalStateException("No to-server packet registered for id " + packet.getId());
-        }
-        ByteBuf out = Unpooled.buffer();
-        PacketIO.writeFramedPacketWithInfo(packet, info, out, UnpooledByteBufAllocator.DEFAULT,
-            PacketStatsRecorder.NOOP);
-        gameStream.writeAndFlush(out).sync();
+        gameStream.writeAndFlush(encode(packet)).sync();
     }
 
     /**
@@ -398,6 +409,27 @@ public final class TestPlayer implements AutoCloseable {
         } finally {
             group.shutdownGracefully(0, 1, TimeUnit.SECONDS);
         }
+    }
+
+    /**
+     * Writes without waiting for the flush. The teleport ack is produced while decoding an inbound
+     * packet, which runs on the netty event loop — {@code sync()} throws there rather than
+     * blocking, so the ack has to leave its write in flight. The future is how the login knows the
+     * ack actually went out before it lets a test start moving.
+     */
+    ChannelFuture sendWithoutWaiting(Packet packet) {
+        return gameStream.writeAndFlush(encode(packet));
+    }
+
+    private ByteBuf encode(Packet packet) {
+        PacketRegistry.PacketInfo info = PacketRegistry.getToServerPacketById(packet.getId());
+        if (info == null) {
+            throw new IllegalStateException("No to-server packet registered for id " + packet.getId());
+        }
+        ByteBuf out = Unpooled.buffer();
+        PacketIO.writeFramedPacketWithInfo(packet, info, out, UnpooledByteBufAllocator.DEFAULT,
+            PacketStatsRecorder.NOOP);
+        return out;
     }
 
     private void login() throws Exception {
@@ -429,8 +461,40 @@ public final class TestPlayer implements AutoCloseable {
             throw new AssertionError("'" + username + "' timed out after " + timeoutMillis
                 + "ms waiting for " + type.getSimpleName() + " during login. "
                 + outcome.diagnostics() + ", received=" + inbox.names()
-                + ", serverMessages=" + inbox.messages());
+                + ", serverMessages=" + inbox.messages() + disconnectReason());
         }
+    }
+
+    /**
+     * The reason the server gave for hanging up, if it did. Login failures are otherwise reported
+     * as a timeout naming only what arrived, which says nothing about why a {@code ServerDisconnect}
+     * was among it — and the reason carries a translation key that names the rejection exactly.
+     */
+    private String disconnectReason() {
+        for (ReceivedPacket received : inbox.packets()) {
+            if (received.packet() instanceof ServerDisconnect disconnect && disconnect.reason != null) {
+                return ", serverHungUpBecause=" + disconnect.reason.messageId
+                    + (disconnect.reason.params == null ? "" : " " + disconnect.reason.params);
+            }
+        }
+        return "";
+    }
+
+    /**
+     * Gives the world-join teleport a chance to arrive and be acked before the caller gets the bot.
+     *
+     * <p>The server discards a movement packet's position while a teleport ack is outstanding, so a
+     * bot handed straight back can send its first move into that gap and watch it vanish. Waiting
+     * closes the gap when a teleport is coming.
+     *
+     * <p>It is best-effort and deliberately does not fail: {@code ClientReady} only queues a
+     * teleport while {@code isWaitingForClientReady()} holds, and a join has been observed reaching
+     * the world without one ever arriving — a hard wait here failed such a join after sixty seconds.
+     * Nothing is owed to the server in that case, because a teleport that was never queued leaves
+     * the ack tracker empty and movement unblocked.
+     */
+    private void awaitJoinTeleport() throws InterruptedException {
+        awaitDrivingTheWorld(movement()::joinTeleportAcked, JOIN_TELEPORT_GRACE_MILLIS);
     }
 
     /** Waits for the join to complete, then reports the readiness a real client reports. */
@@ -536,7 +600,13 @@ public final class TestPlayer implements AutoCloseable {
         QuicSslContext ssl = QuicSslContextBuilder.forClient()
             .keyManager(cert.key(), null, cert.cert())
             .trustManager(InsecureTrustManagerFactory.INSTANCE)
-            .applicationProtocols("hytale/2")
+            // The server advertises "hytale/<PROTOCOL_VERSION>" and the version below it, so an
+            // outdated client still negotiates and can be told why. Offering the older one is
+            // therefore not a compatible fallback: QUICTransport marks anything below
+            // ProtocolSettings.PROTOCOL_VERSION for rejection and the bot receives a
+            // ServerDisconnect carrying "clientOutdated" before it ever sends Connect. Pinned to
+            // the server build like PROTOCOL_CRC, and re-read the same way when Hytale updates.
+            .applicationProtocols("hytale/3")
             .build();
 
         // These limits govern what the SERVER may open toward us. Universe.addPlayer sets
@@ -628,16 +698,26 @@ public final class TestPlayer implements AutoCloseable {
                 inbox.record(info.name(), null);
                 return;
             }
+            Packet packet;
             try {
-                Packet packet = PacketIO.readFramedPacketWithInfo(
+                packet = PacketIO.readFramedPacketWithInfo(
                     acc.slice(payloadStart, len), len,
                     UnpooledByteBufAllocator.DEFAULT, info, PacketStatsRecorder.NOOP);
-                inbox.record(info.name(), packet);
-                if (packet instanceof Ping ping) {
-                    replyToPing(ping);
-                }
             } catch (Throwable t) {
                 inbox.record("<undecodable " + info.name() + ": " + t + ">", null);
+                return;
+            }
+            inbox.record(info.name(), packet);
+            try {
+                if (packet instanceof Ping ping) {
+                    replyToPing(ping);
+                } else if (packet instanceof ClientTeleport teleport) {
+                    movement().ackTeleport(teleport);
+                }
+            } catch (Throwable t) {
+                // An unacked teleport makes the server ignore every later movement, so the failure
+                // is recorded where a test can see it rather than swallowed.
+                inbox.record("<reply to " + info.name() + " failed: " + t + ">", null);
             }
         }
     }

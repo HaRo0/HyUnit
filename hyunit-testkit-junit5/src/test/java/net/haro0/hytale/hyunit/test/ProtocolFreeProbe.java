@@ -61,8 +61,13 @@ final class ProtocolFreeProbe {
         bot.inventory().inventoryAction(-1, StackAction.SORT, 0);
         bot.inventory().smartGiveCreativeItem("stone", 1, SmartMove.EQUIP_OR_MERGE_STACK);
         bot.inventory().smartMoveItem(-1, 0, 1, SmartMove.PUT_IN_HOTBAR_OR_BACKPACK);
+        bot.media().cameraSequenceComplete(3);
         bot.media().openStream(StreamKind.VOICE);
+        bot.media().requestCameraSequenceKeyframes(3, 0, 16);
         bot.media().updateMachinimaScene("p", "scene", 0f, SceneUpdate.SAVE, new byte[0]);
+        bot.movement().requestNoClip(true, false);
+        bot.session().configureIcePeer("session", "lu", "lp", "ru", "rp", false,
+            new Host("example.net", 25599));
         bot.session().pong(1, Instant.now(), PongKind.TICK, 0);
         bot.session().pong(1, null, PongKind.RAW, 0);
         bot.session().sendDisconnect(LeaveReason.PLAYER_LEAVE, DisconnectKind.DISCONNECT);

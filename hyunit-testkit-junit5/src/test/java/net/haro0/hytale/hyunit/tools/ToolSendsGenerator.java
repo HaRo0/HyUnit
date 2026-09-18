@@ -52,6 +52,13 @@ public final class ToolSendsGenerator {
      */
     private static final String TRIGGER_VOLUME_PREFIX = "TriggerVolumeTool";
 
+    /**
+     * The point tool arrived with the 2026-09-01 build and, like the trigger volume tool, has no
+     * package of its own: its packets sit among the ordinary player packets and are identified by
+     * name.
+     */
+    private static final String POINT_TOOL_PREFIX = "PointTool";
+
     private static final int MAX_LINE = 100;
 
     /** Names a generated method may not take, because the base class or {@code Object} owns them. */
@@ -68,7 +75,10 @@ public final class ToolSendsGenerator {
             type -> type.getPackageName().equals(BUILDER_TOOLS_PACKAGE)),
         new Facade("BotTriggerVolume", "triggerVolumes", "trigger-volumes",
             "trigger volume tool", List.of(TRIGGER_VOLUME_PREFIX),
-            type -> type.getSimpleName().startsWith(TRIGGER_VOLUME_PREFIX)));
+            type -> type.getSimpleName().startsWith(TRIGGER_VOLUME_PREFIX)),
+        new Facade("BotPointTool", "pointTools", "point-tools", "point tool",
+            List.of(POINT_TOOL_PREFIX),
+            type -> type.getSimpleName().startsWith(POINT_TOOL_PREFIX)));
 
     private ToolSendsGenerator() {
     }

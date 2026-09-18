@@ -1,6 +1,8 @@
 package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.packets.camera.CameraSequenceComplete;
+import com.hypixel.hytale.protocol.packets.camera.RequestCameraSequenceKeyframes;
 import com.hypixel.hytale.protocol.packets.camera.RequestFlyCameraMode;
 import com.hypixel.hytale.protocol.packets.machinima.RequestMachinimaActorModel;
 import com.hypixel.hytale.protocol.packets.machinima.SceneUpdateType;
@@ -129,6 +131,41 @@ public final class BotMedia {
         return send(request);
     }
 
+    /**
+     * Reports that a camera sequence the server started has finished playing.
+     *
+     * @param sequenceId the sequence the server named when it started it
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(CameraSequenceComplete.class)
+    @Uncalibrated(area = "media")
+    public TestPlayer cameraSequenceComplete(int sequenceId) throws Exception {
+        CameraSequenceComplete complete = new CameraSequenceComplete();
+        complete.sequenceId = (byte) sequenceId;
+        return send(complete);
+    }
+
+    /**
+     * Asks for a window of a camera sequence's keyframes, which the client streams rather than
+     * receiving whole.
+     *
+     * @param sequenceId the sequence to read
+     * @param fromIndex the first keyframe wanted
+     * @param count how many keyframes to send
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(RequestCameraSequenceKeyframes.class)
+    @Uncalibrated(area = "media")
+    public TestPlayer requestCameraSequenceKeyframes(int sequenceId, int fromIndex, int count)
+            throws Exception {
+        RequestCameraSequenceKeyframes request = new RequestCameraSequenceKeyframes();
+        request.sequenceId = (byte) sequenceId;
+        request.fromIndex = fromIndex;
+        request.count = count;
+        return send(request);
+    }
     private TestPlayer send(Packet packet) throws Exception {
         this.player.send(packet);
         return this.player;

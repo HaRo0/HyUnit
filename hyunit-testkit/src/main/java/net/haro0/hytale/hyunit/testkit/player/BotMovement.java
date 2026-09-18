@@ -4,8 +4,11 @@ import com.hypixel.hytale.protocol.Direction;
 import com.hypixel.hytale.protocol.MovementStates;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.Position;
+import com.hypixel.hytale.protocol.TeleportAck;
 import com.hypixel.hytale.protocol.packets.entities.MountMovement;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
+import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
+import com.hypixel.hytale.protocol.packets.player.RequestNoClip;
 import net.haro0.hytale.hyunit.testkit.SemanticAction;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
@@ -14,6 +17,8 @@ import net.haro0.hytale.hyunit.testkit.internal.MovementSimulator;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import org.joml.Vector3d;
+
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Everything the player does with its own position, reached from {@link TestPlayer#movement()}.
@@ -38,6 +43,8 @@ public final class BotMovement {
     private volatile float yaw;
     private volatile float pitch;
     private volatile boolean positionKnown;
+    private final AtomicInteger unackedTeleports = new AtomicInteger();
+    private volatile boolean sawTeleport;
 
     /**
      * Moves to an absolute position, keeping the current orientation.
@@ -367,6 +374,61 @@ public final class BotMovement {
             Thread.sleep(Math.max(1L, Math.round(MovementSimulator.STEP_SECONDS * 1000)));
         }
         return player;
+    }
+
+    /**
+     * Asks the server to turn noclip on or off. The server answers with {@code SetNoClip} rather
+     * than trusting the request, so read {@link Inbox} for what it decided.
+     *
+     * @param enabled true to ask for noclip, false to give it up
+     * @param notify whether the server should announce the change
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(RequestNoClip.class)
+    @Uncalibrated(area = "movement")
+    public TestPlayer requestNoClip(boolean enabled, boolean notify) throws Exception {
+        RequestNoClip request = new RequestNoClip();
+        request.enabled = enabled;
+        request.notify = notify;
+        return send(request);
+    }
+
+    /**
+     * Acknowledges a teleport the server sent. The server queues an expected ack for every
+     * {@code ClientTeleport} and, until the queue drains, {@code GamePacketHandler} reads a
+     * movement packet's states and velocity but discards its position — so an unacked join
+     * teleport leaves the bot unable to move at all. The ack echoes the id and the position the
+     * server sent, which is what its tracker validates against; the server never sends a relative
+     * transform, so the position can be taken as absolute.
+     *
+     * <p>Adopting that position as the last one sent is not bookkeeping: a teleport moves the
+     * player without the bot asking, and a later relative action would otherwise start from where
+     * the bot used to be.
+     */
+    void ackTeleport(ClientTeleport teleport) {
+        Position target = teleport.modelTransform == null ? null : teleport.modelTransform.position;
+        if (target == null) {
+            return;
+        }
+        ClientMovement ack = new ClientMovement();
+        ack.absolutePosition = target;
+        ack.teleportAck = new TeleportAck(teleport.teleportId);
+        // Counted before the flag is raised, so a reader can never see "one arrived" with nothing
+        // outstanding and conclude the ack is already on the wire.
+        unackedTeleports.incrementAndGet();
+        sawTeleport = true;
+        player.sendWithoutWaiting(ack).addListener(written -> unackedTeleports.decrementAndGet());
+
+        posX = target.x;
+        posY = target.y;
+        posZ = target.z;
+        positionKnown = true;
+    }
+
+    /** Whether a teleport has arrived and every ack this bot produced has reached the wire. */
+    boolean joinTeleportAcked() {
+        return sawTeleport && unackedTeleports.get() == 0;
     }
 
     /**

@@ -3,7 +3,7 @@ package net.haro0.hytale.hyunit.testkit.player;
 import com.hypixel.hytale.protocol.Packet;
 
 /**
- * The 214 packets this build's server can send a client, one token each.
+ * The 240 packets this build's server can send a client, one token each.
  *
  * <p>Naming a packet is what an inbox assertion is for, and doing it with one of these names
  * no protocol type: {@code assertOnBot(bot).received(ToClient.PING)} needs no import at all.
@@ -22,6 +22,10 @@ import com.hypixel.hytale.protocol.Packet;
  * @param <T> the packet this token stands for
  */
 public final class ToClient<T extends Packet> {
+
+    /** The {@code AddOrUpdatePointDisplay} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.player.AddOrUpdatePointDisplay> ADD_OR_UPDATE_POINT_DISPLAY =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.player.AddOrUpdatePointDisplay.class, "AddOrUpdatePointDisplay");
 
     /** The {@code AddOrUpdateTriggerVolumeDisplay} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.player.AddOrUpdateTriggerVolumeDisplay> ADD_OR_UPDATE_TRIGGER_VOLUME_DISPLAY =
@@ -123,6 +127,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorPopupNotification> ASSET_EDITOR_POPUP_NOTIFICATION =
         new ToClient<>(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorPopupNotification.class, "AssetEditorPopupNotification");
 
+    /** The {@code AssetEditorRequestAssetInheritanceReply} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestAssetInheritanceReply> ASSET_EDITOR_REQUEST_ASSET_INHERITANCE_REPLY =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestAssetInheritanceReply.class, "AssetEditorRequestAssetInheritanceReply");
+
     /** The {@code AssetEditorRequestChildrenListReply} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestChildrenListReply> ASSET_EDITOR_REQUEST_CHILDREN_LIST_REPLY =
         new ToClient<>(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestChildrenListReply.class, "AssetEditorRequestChildrenListReply");
@@ -171,9 +179,17 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.auth.AuthGrant> AUTH_GRANT =
         new ToClient<>(com.hypixel.hytale.protocol.packets.auth.AuthGrant.class, "AuthGrant");
 
+    /** The {@code BuilderToolsEnabledTools} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.buildertools.BuilderToolsEnabledTools> BUILDER_TOOLS_ENABLED_TOOLS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolsEnabledTools.class, "BuilderToolsEnabledTools");
+
     /** The {@code BuilderToolsSetSoundSet} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.buildertools.BuilderToolsSetSoundSet> BUILDER_TOOLS_SET_SOUND_SET =
         new ToClient<>(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolsSetSoundSet.class, "BuilderToolsSetSoundSet");
+
+    /** The {@code BuilderToolEntityTransformSessionEnd} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.buildertools.BuilderToolEntityTransformSessionEnd> BUILDER_TOOL_ENTITY_TRANSFORM_SESSION_END =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolEntityTransformSessionEnd.class, "BuilderToolEntityTransformSessionEnd");
 
     /** The {@code BuilderToolGMaskPreset} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.buildertools.BuilderToolGMaskPreset> BUILDER_TOOL_GMASK_PRESET =
@@ -199,6 +215,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.buildertools.BuilderToolShowAnchor> BUILDER_TOOL_SHOW_ANCHOR =
         new ToClient<>(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolShowAnchor.class, "BuilderToolShowAnchor");
 
+    /** The {@code CameraSequenceKeyframes} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.camera.CameraSequenceKeyframes> CAMERA_SEQUENCE_KEYFRAMES =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.camera.CameraSequenceKeyframes.class, "CameraSequenceKeyframes");
+
     /** The {@code CameraShakeEffect} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.camera.CameraShakeEffect> CAMERA_SHAKE_EFFECT =
         new ToClient<>(com.hypixel.hytale.protocol.packets.camera.CameraShakeEffect.class, "CameraShakeEffect");
@@ -207,9 +227,17 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.interaction.CancelInteractionChain> CANCEL_INTERACTION_CHAIN =
         new ToClient<>(com.hypixel.hytale.protocol.packets.interaction.CancelInteractionChain.class, "CancelInteractionChain");
 
+    /** The {@code CancelParticleSystems} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.CancelParticleSystems> CANCEL_PARTICLE_SYSTEMS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.CancelParticleSystems.class, "CancelParticleSystems");
+
     /** The {@code ChangeVelocity} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.entities.ChangeVelocity> CHANGE_VELOCITY =
         new ToClient<>(com.hypixel.hytale.protocol.packets.entities.ChangeVelocity.class, "ChangeVelocity");
+
+    /** The {@code ClearChunks} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.ClearChunks> CLEAR_CHUNKS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.ClearChunks.class, "ClearChunks");
 
     /** The {@code ClearDebugShapes} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.player.ClearDebugShapes> CLEAR_DEBUG_SHAPES =
@@ -234,10 +262,6 @@ public final class ToClient<T extends Packet> {
     /** The {@code CloseWindow} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.window.CloseWindow> CLOSE_WINDOW =
         new ToClient<>(com.hypixel.hytale.protocol.packets.window.CloseWindow.class, "CloseWindow");
-
-    /** The {@code CommandSuggestionsResponse} packet. */
-    public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.CommandSuggestionsResponse> COMMAND_SUGGESTIONS_RESPONSE =
-        new ToClient<>(com.hypixel.hytale.protocol.packets.interface_.CommandSuggestionsResponse.class, "CommandSuggestionsResponse");
 
     /** The {@code CommandTreeSync} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.CommandTreeSync> COMMAND_TREE_SYNC =
@@ -299,6 +323,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.interaction.MountNPC> MOUNT_NPC =
         new ToClient<>(com.hypixel.hytale.protocol.packets.interaction.MountNPC.class, "MountNPC");
 
+    /** The {@code NetworkTick} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.connection.NetworkTick> NETWORK_TICK =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.connection.NetworkTick.class, "NetworkTick");
+
     /** The {@code Notification} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.Notification> NOTIFICATION =
         new ToClient<>(com.hypixel.hytale.protocol.packets.interface_.Notification.class, "Notification");
@@ -327,6 +355,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.entities.PlayAnimation> PLAY_ANIMATION =
         new ToClient<>(com.hypixel.hytale.protocol.packets.entities.PlayAnimation.class, "PlayAnimation");
 
+    /** The {@code PlayCameraSequence} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.camera.PlayCameraSequence> PLAY_CAMERA_SEQUENCE =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.camera.PlayCameraSequence.class, "PlayCameraSequence");
+
     /** The {@code PlayInteractionFor} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.interaction.PlayInteractionFor> PLAY_INTERACTION_FOR =
         new ToClient<>(com.hypixel.hytale.protocol.packets.interaction.PlayInteractionFor.class, "PlayInteractionFor");
@@ -347,6 +379,18 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.world.PlaySoundEventLocalPlayer> PLAY_SOUND_EVENT_LOCAL_PLAYER =
         new ToClient<>(com.hypixel.hytale.protocol.packets.world.PlaySoundEventLocalPlayer.class, "PlaySoundEventLocalPlayer");
 
+    /** The {@code PointToolCreateResponse} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.player.PointToolCreateResponse> POINT_TOOL_CREATE_RESPONSE =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.player.PointToolCreateResponse.class, "PointToolCreateResponse");
+
+    /** The {@code PointToolSelection} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.player.PointToolSelection> POINT_TOOL_SELECTION =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.player.PointToolSelection.class, "PointToolSelection");
+
+    /** The {@code PostMusicEvent} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.PostMusicEvent> POST_MUSIC_EVENT =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.PostMusicEvent.class, "PostMusicEvent");
+
     /** The {@code RelayedVoiceData} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.voice.RelayedVoiceData> RELAYED_VOICE_DATA =
         new ToClient<>(com.hypixel.hytale.protocol.packets.voice.RelayedVoiceData.class, "RelayedVoiceData");
@@ -358,6 +402,10 @@ public final class ToClient<T extends Packet> {
     /** The {@code RemoveFromServerPlayerList} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.RemoveFromServerPlayerList> REMOVE_FROM_SERVER_PLAYER_LIST =
         new ToClient<>(com.hypixel.hytale.protocol.packets.interface_.RemoveFromServerPlayerList.class, "RemoveFromServerPlayerList");
+
+    /** The {@code RemovePointDisplay} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.player.RemovePointDisplay> REMOVE_POINT_DISPLAY =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.player.RemovePointDisplay.class, "RemovePointDisplay");
 
     /** The {@code RemoveTriggerVolumeDisplay} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.player.RemoveTriggerVolumeDisplay> REMOVE_TRIGGER_VOLUME_DISPLAY =
@@ -423,6 +471,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.setup.ServerTags> SERVER_TAGS =
         new ToClient<>(com.hypixel.hytale.protocol.packets.setup.ServerTags.class, "ServerTags");
 
+    /** The {@code SetAbsentChunks} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.SetAbsentChunks> SET_ABSENT_CHUNKS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.SetAbsentChunks.class, "SetAbsentChunks");
+
     /** The {@code SetActiveSlot} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot> SET_ACTIVE_SLOT =
         new ToClient<>(com.hypixel.hytale.protocol.packets.inventory.SetActiveSlot.class, "SetActiveSlot");
@@ -430,6 +482,14 @@ public final class ToClient<T extends Packet> {
     /** The {@code SetAudioState} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.world.SetAudioState> SET_AUDIO_STATE =
         new ToClient<>(com.hypixel.hytale.protocol.packets.world.SetAudioState.class, "SetAudioState");
+
+    /** The {@code SetBlockAnimationSpeeds} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.SetBlockAnimationSpeeds> SET_BLOCK_ANIMATION_SPEEDS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.SetBlockAnimationSpeeds.class, "SetBlockAnimationSpeeds");
+
+    /** The {@code SetBlockMusicEmitter} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.SetBlockMusicEmitter> SET_BLOCK_MUSIC_EMITTER =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.SetBlockMusicEmitter.class, "SetBlockMusicEmitter");
 
     /** The {@code SetBlockPlacementOverride} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.player.SetBlockPlacementOverride> SET_BLOCK_PLACEMENT_OVERRIDE =
@@ -455,6 +515,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.player.SetClientId> SET_CLIENT_ID =
         new ToClient<>(com.hypixel.hytale.protocol.packets.player.SetClientId.class, "SetClientId");
 
+    /** The {@code SetColumn} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.SetColumn> SET_COLUMN =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.SetColumn.class, "SetColumn");
+
     /** The {@code SetEntitySeed} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.entities.SetEntitySeed> SET_ENTITY_SEED =
         new ToClient<>(com.hypixel.hytale.protocol.packets.entities.SetEntitySeed.class, "SetEntitySeed");
@@ -478,6 +542,10 @@ public final class ToClient<T extends Packet> {
     /** The {@code SetMovementStates} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.player.SetMovementStates> SET_MOVEMENT_STATES =
         new ToClient<>(com.hypixel.hytale.protocol.packets.player.SetMovementStates.class, "SetMovementStates");
+
+    /** The {@code SetNoClip} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.player.SetNoClip> SET_NO_CLIP =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.player.SetNoClip.class, "SetNoClip");
 
     /** The {@code SetPage} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.SetPage> SET_PAGE =
@@ -551,6 +619,14 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.world.UnloadChunk> UNLOAD_CHUNK =
         new ToClient<>(com.hypixel.hytale.protocol.packets.world.UnloadChunk.class, "UnloadChunk");
 
+    /** The {@code UnloadChunks} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.UnloadChunks> UNLOAD_CHUNKS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.UnloadChunks.class, "UnloadChunks");
+
+    /** The {@code UnloadSection} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.world.UnloadSection> UNLOAD_SECTION =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.world.UnloadSection.class, "UnloadSection");
+
     /** The {@code UntrackObjective} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UntrackObjective> UNTRACK_OBJECTIVE =
         new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UntrackObjective.class, "UntrackObjective");
@@ -603,9 +679,21 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateBlockTypes> UPDATE_BLOCK_TYPES =
         new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateBlockTypes.class, "UpdateBlockTypes");
 
+    /** The {@code UpdateBossBar} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.UpdateBossBar> UPDATE_BOSS_BAR =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.interface_.UpdateBossBar.class, "UpdateBossBar");
+
     /** The {@code UpdateCameraShake} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateCameraShake> UPDATE_CAMERA_SHAKE =
         new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateCameraShake.class, "UpdateCameraShake");
+
+    /** The {@code UpdateClientRuleVolumes} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.player.UpdateClientRuleVolumes> UPDATE_CLIENT_RULE_VOLUMES =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.player.UpdateClientRuleVolumes.class, "UpdateClientRuleVolumes");
+
+    /** The {@code UpdateConnectedBlockRuleSets} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateConnectedBlockRuleSets> UPDATE_CONNECTED_BLOCK_RULE_SETS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateConnectedBlockRuleSets.class, "UpdateConnectedBlockRuleSets");
 
     /** The {@code UpdateEditorTimeOverride} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.world.UpdateEditorTimeOverride> UPDATE_EDITOR_TIME_OVERRIDE =
@@ -695,6 +783,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.UpdateKnownRecipes> UPDATE_KNOWN_RECIPES =
         new ToClient<>(com.hypixel.hytale.protocol.packets.interface_.UpdateKnownRecipes.class, "UpdateKnownRecipes");
 
+    /** The {@code UpdateLivesRemaining} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.UpdateLivesRemaining> UPDATE_LIVES_REMAINING =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.interface_.UpdateLivesRemaining.class, "UpdateLivesRemaining");
+
     /** The {@code UpdateMachinimaScene} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.machinima.UpdateMachinimaScene> UPDATE_MACHINIMA_SCENE =
         new ToClient<>(com.hypixel.hytale.protocol.packets.machinima.UpdateMachinimaScene.class, "UpdateMachinimaScene");
@@ -719,6 +811,10 @@ public final class ToClient<T extends Packet> {
     public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateMusicContainers> UPDATE_MUSIC_CONTAINERS =
         new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateMusicContainers.class, "UpdateMusicContainers");
 
+    /** The {@code UpdateMusicTransitions} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateMusicTransitions> UPDATE_MUSIC_TRANSITIONS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateMusicTransitions.class, "UpdateMusicTransitions");
+
     /** The {@code UpdateObjectiveTask} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateObjectiveTask> UPDATE_OBJECTIVE_TASK =
         new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateObjectiveTask.class, "UpdateObjectiveTask");
@@ -738,6 +834,10 @@ public final class ToClient<T extends Packet> {
     /** The {@code UpdatePlayerInventory} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.inventory.UpdatePlayerInventory> UPDATE_PLAYER_INVENTORY =
         new ToClient<>(com.hypixel.hytale.protocol.packets.inventory.UpdatePlayerInventory.class, "UpdatePlayerInventory");
+
+    /** The {@code UpdatePointDisplay} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.player.UpdatePointDisplay> UPDATE_POINT_DISPLAY =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.player.UpdatePointDisplay.class, "UpdatePointDisplay");
 
     /** The {@code UpdatePortal} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.interface_.UpdatePortal> UPDATE_PORTAL =
@@ -794,6 +894,10 @@ public final class ToClient<T extends Packet> {
     /** The {@code UpdateSoundSets} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateSoundSets> UPDATE_SOUND_SETS =
         new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateSoundSets.class, "UpdateSoundSets");
+
+    /** The {@code UpdateStingers} packet. */
+    public static final ToClient<com.hypixel.hytale.protocol.packets.assets.UpdateStingers> UPDATE_STINGERS =
+        new ToClient<>(com.hypixel.hytale.protocol.packets.assets.UpdateStingers.class, "UpdateStingers");
 
     /** The {@code UpdateSunSettings} packet. */
     public static final ToClient<com.hypixel.hytale.protocol.packets.world.UpdateSunSettings> UPDATE_SUN_SETTINGS =

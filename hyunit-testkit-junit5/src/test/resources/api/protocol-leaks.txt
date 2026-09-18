@@ -17,6 +17,7 @@ tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#initialize(com.hyp
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#redoChanges(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRedoChanges) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#renameAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRenameAsset) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#renameDirectory(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRenameDirectory) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#requestAssetInheritance(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestAssetInheritance) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#requestChildrenList(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestChildrenList) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#requestDataset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestDataset) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#selectAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSelectAsset) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
@@ -29,6 +30,7 @@ tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateAssetPack(co
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateJsonAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateJsonAsset) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateWeatherPreviewLock(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateWeatherPreviewLock) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#argUpdate(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolArgUpdate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#colorAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolColorAction) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#entityAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolEntityAction) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#extrudeAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolExtrudeAction) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#gMaskPresetLoadResponse(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolGMaskPresetLoadResponse) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
@@ -49,9 +51,19 @@ tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#setEntityLight(com
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#setEntityPickupEnabled(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityPickupEnabled) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#setEntityScale(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityScale) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#setEntityTransform(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityTransform) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#setEntityType(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityType) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#setNPCDebug(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetNPCDebug) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#setTransformationModeState(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetTransformationModeState) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#stackArea(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolStackArea) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#create(com.hypixel.hytale.protocol.packets.player.PointToolCreate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#delete(com.hypixel.hytale.protocol.packets.player.PointToolDelete) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#duplicate(com.hypixel.hytale.protocol.packets.player.PointToolDuplicate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#equip(com.hypixel.hytale.protocol.packets.player.PointToolEquip) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#move(com.hypixel.hytale.protocol.packets.player.PointToolMove) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#multiMove(com.hypixel.hytale.protocol.packets.player.PointToolMultiMove) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#rotate(com.hypixel.hytale.protocol.packets.player.PointToolRotate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#select(com.hypixel.hytale.protocol.packets.player.PointToolSelect) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotPointTool#setShape(com.hypixel.hytale.protocol.packets.player.PointToolSetShape) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#create(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolCreate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#delete(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolDelete) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#duplicate(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolDuplicate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
@@ -61,6 +73,7 @@ tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#groupMove(com.hy
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#move(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolMove) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#multiMove(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolMultiMove) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#resize(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolResize) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#rotate(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolRotate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#select(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSelect) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setActivationDelay(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetActivationDelay) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setCancelDelayedOnExit(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetCancelDelayedOnExit) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
@@ -68,6 +81,7 @@ tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setColor(com.hyp
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setConditionTiming(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetConditionTiming) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setCooldown(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetCooldown) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setKeepLoaded(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetKeepLoaded) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setName(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetName) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#setTargetTypes(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetTargetTypes) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume#ungroup(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolUngroup) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 type-bound  net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert#satisfies(java.util.function.Predicate<T>) -> net.haro0.hytale.hyunit.testkit.assertions.BlockComponentAssert<T>

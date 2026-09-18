@@ -10,6 +10,7 @@ import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolGroupMove;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolMove;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolMultiMove;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolResize;
+import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolRotate;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSelect;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetActivationDelay;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetCancelDelayedOnExit;
@@ -17,6 +18,7 @@ import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetColor;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetConditionTiming;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetCooldown;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetKeepLoaded;
+import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetName;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetTargetTypes;
 import com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolUngroup;
 import lombok.RequiredArgsConstructor;
@@ -24,7 +26,7 @@ import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 
 /**
- * The 18 trigger volume tool packets this build's server accepts, one typed send each.
+ * The 20 trigger volume tool packets this build's server accepts, one typed send each.
  *
  * <p>Reached from {@code TestPlayer.triggerVolumes()}.
  *
@@ -200,6 +202,23 @@ public final class BotTriggerVolume {
     }
 
     /**
+     * Sends {@code TriggerVolumeToolRotate} (to-server id 524) as this player.
+     *
+     * <p>The packet is passed through untouched. Nothing here has been checked against a
+     * recording of a real client, so which fields the trigger volume tool actually
+     * populates, and in what order it sends them, is the caller's to work out.
+     *
+     * @param packet a populated {@code TriggerVolumeToolRotate}
+     * @return the player, for chaining
+     * @throws Exception if the connection write fails
+     */
+    @Sends(TriggerVolumeToolRotate.class)
+    @Uncalibrated(area = "trigger-volumes")
+    public TestPlayer rotate(TriggerVolumeToolRotate packet) throws Exception {
+        return send(packet);
+    }
+
+    /**
      * Sends {@code TriggerVolumeToolSelect} (to-server id 490) as this player.
      *
      * <p>The packet is passed through untouched. Nothing here has been checked against a
@@ -318,6 +337,23 @@ public final class BotTriggerVolume {
     @Sends(TriggerVolumeToolSetKeepLoaded.class)
     @Uncalibrated(area = "trigger-volumes")
     public TestPlayer setKeepLoaded(TriggerVolumeToolSetKeepLoaded packet) throws Exception {
+        return send(packet);
+    }
+
+    /**
+     * Sends {@code TriggerVolumeToolSetName} (to-server id 526) as this player.
+     *
+     * <p>The packet is passed through untouched. Nothing here has been checked against a
+     * recording of a real client, so which fields the trigger volume tool actually
+     * populates, and in what order it sends them, is the caller's to work out.
+     *
+     * @param packet a populated {@code TriggerVolumeToolSetName}
+     * @return the player, for chaining
+     * @throws Exception if the connection write fails
+     */
+    @Sends(TriggerVolumeToolSetName.class)
+    @Uncalibrated(area = "trigger-volumes")
+    public TestPlayer setName(TriggerVolumeToolSetName packet) throws Exception {
         return send(packet);
     }
 

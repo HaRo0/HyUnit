@@ -272,14 +272,15 @@ identifier the server assigned is not intent, which is why swapping slots within
 
 ### The whole to-server protocol
 
-All **123** packets this server build accepts from a client are reachable through a typed method —
-52 modelled sends across eight core-play facades on `TestPlayer`, and 71 typed passthrough sends on
-three tooling facades:
+All **139** packets this server build accepts from a client are reachable through a typed method —
+54 modelled sends across eight core-play facades on `TestPlayer`, and 85 typed passthrough sends on
+four tooling facades:
 
 ```java
 player.assetEditor().createAsset(packet);
 player.builderTools().stackArea(packet);
 player.triggerVolumes().create(packet);
+player.pointTools().create(packet);
 ```
 
 That number is derived from the server's own `PacketRegistry` by a test that asserts equality, so a

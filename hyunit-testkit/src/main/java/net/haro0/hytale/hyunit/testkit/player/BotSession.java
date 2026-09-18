@@ -17,6 +17,7 @@ import com.hypixel.hytale.protocol.packets.connection.Pong;
 import com.hypixel.hytale.protocol.packets.connection.PongType;
 import com.hypixel.hytale.protocol.packets.player.ClientReady;
 import com.hypixel.hytale.protocol.packets.serveraccess.Access;
+import com.hypixel.hytale.protocol.packets.serveraccess.ConfigureIcePeer;
 import com.hypixel.hytale.protocol.packets.serveraccess.SetServerAccess;
 import com.hypixel.hytale.protocol.packets.serveraccess.UpdateServerAccess;
 import com.hypixel.hytale.protocol.packets.setup.RequestAssets;
@@ -60,11 +61,12 @@ import java.util.regex.Pattern;
 public final class BotSession {
 
     /**
-     * The server rejects any {@code Connect} whose CRC does not match this. The value is
-     * a literal in {@code InitialPacketHandler.handle(Connect)} with no referenceable
-     * symbol, so it is pinned to the server build and must be re-read when Hytale updates.
+     * The server rejects any {@code Connect} whose CRC does not match this. It is
+     * {@code ProtocolSettings.PROTOCOL_CRC} in the server jar — a compile-time constant, so naming
+     * the symbol would inline this same literal rather than track anything. Pinned to the server
+     * build and re-read from the installed jar when Hytale updates.
      */
-    private static final int PROTOCOL_CRC = 1316766548;
+    private static final int PROTOCOL_CRC = -423274174;
 
     /**
      * What a simulated player claims in place of the {@code hytale:client} session token a real
@@ -111,6 +113,12 @@ public final class BotSession {
      * player with no skin joins with nothing rendered, which makes a bot effectively invisible
      * when you are looking at one from a real client.
      *
+     * <p>Every slot is validated on login against {@code Cosmetics/CharacterCreator/*.json} in
+     * {@code Assets.zip}, and a wrong value is not reported as a bad skin: a part that carries a
+     * gradient set and no textures reaches a null map inside {@code CosmeticsModule} and the login
+     * fails with {@code internalServerError}. A slot naming such a part — the overpants below — has
+     * to use a colour from its gradient set rather than a texture name.
+     *
      * @return the skin HyUnit sends at login; immutable, so use {@code toBuilder()} to vary a slot
      */
     public static Skin defaultSkin() {
@@ -124,7 +132,7 @@ public final class BotSession {
         skin.eyebrows = "Serious.Black";
         skin.eyes = "Square_Eyes.GreenLight";
         skin.pants = "Shorty_Rotten.Brown";
-        skin.overpants = "LongSocks_Plain.Default";
+        skin.overpants = "LongSocks_Plain.White";
         skin.undertop = "FarmerTop.Orange";
         skin.overtop = "Pookah_Necklace.White";
         skin.shoes = "SlipOns.Turquoise";
@@ -460,6 +468,47 @@ public final class BotSession {
         return send(update);
     }
 
+    /**
+     * Configures, or tears down, the ICE peering the server uses to reach this client directly.
+     *
+     * <p><strong>A HyUnit server always refuses this and drops the connection.</strong>
+     * {@code GamePacketHandler} throws unless the server was started with {@code --singleplayer},
+     * which {@code TestServer} never passes, so the refusal does not depend on what is sent here.
+     * The send exists because every packet the server accepts is reachable; it is not usable in a
+     * test, and no test provokes it: the refusal is an unhandled server-side exception, and raising
+     * it on the one shared server takes unrelated tests down too.
+     *
+     * @param sessionId the peering session this configures
+     * @param localUfrag the local ICE username fragment
+     * @param localPassword the local ICE password
+     * @param remoteUfrag the remote ICE username fragment
+     * @param remotePassword the remote ICE password
+     * @param remove true to drop the peering rather than establish it
+     * @param remoteCandidates the addresses the remote peer offered
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ConfigureIcePeer.class)
+    @Uncalibrated(area = "session")
+    public TestPlayer configureIcePeer(String sessionId, String localUfrag, String localPassword,
+                                       String remoteUfrag, String remotePassword, boolean remove,
+                                       Host... remoteCandidates) throws Exception {
+        ConfigureIcePeer configure = new ConfigureIcePeer();
+        configure.sessionId = sessionId;
+        configure.localUfrag = localUfrag;
+        configure.localPassword = localPassword;
+        configure.remoteUfrag = remoteUfrag;
+        configure.remotePassword = remotePassword;
+        configure.remove = remove;
+        configure.remoteCandidates = new HostAddress[remoteCandidates.length];
+        for (int i = 0; i < remoteCandidates.length; i++) {
+            HostAddress address = new HostAddress();
+            address.host = remoteCandidates[i].host();
+            address.port = (short) remoteCandidates[i].port();
+            configure.remoteCandidates[i] = address;
+        }
+        return send(configure);
+    }
     private TestPlayer send(Packet packet) throws Exception {
         player.send(packet);
         return player;

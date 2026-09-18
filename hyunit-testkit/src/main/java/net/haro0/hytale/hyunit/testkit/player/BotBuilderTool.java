@@ -2,6 +2,7 @@ package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolArgUpdate;
+import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolColorAction;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolEntityAction;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolExtrudeAction;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolGMaskPresetLoadResponse;
@@ -20,6 +21,7 @@ import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityLigh
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityPickupEnabled;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityScale;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityTransform;
+import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityType;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetNPCDebug;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetTransformationModeState;
 import com.hypixel.hytale.protocol.packets.buildertools.BuilderToolStackArea;
@@ -30,7 +32,7 @@ import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 
 /**
- * The 24 builder tools packets this build's server accepts, one typed send each.
+ * The 26 builder tools packets this build's server accepts, one typed send each.
  *
  * <p>Reached from {@code TestPlayer.builderTools()}.
  *
@@ -66,6 +68,23 @@ public final class BotBuilderTool {
     @Sends(BuilderToolArgUpdate.class)
     @Uncalibrated(area = "builder-tools")
     public TestPlayer argUpdate(BuilderToolArgUpdate packet) throws Exception {
+        return send(packet);
+    }
+
+    /**
+     * Sends {@code BuilderToolColorAction} (to-server id 433) as this player.
+     *
+     * <p>The packet is passed through untouched. Nothing here has been checked against a
+     * recording of a real client, so which fields the builder tools actually
+     * populates, and in what order it sends them, is the caller's to work out.
+     *
+     * @param packet a populated {@code BuilderToolColorAction}
+     * @return the player, for chaining
+     * @throws Exception if the connection write fails
+     */
+    @Sends(BuilderToolColorAction.class)
+    @Uncalibrated(area = "builder-tools")
+    public TestPlayer colorAction(BuilderToolColorAction packet) throws Exception {
         return send(packet);
     }
 
@@ -376,6 +395,23 @@ public final class BotBuilderTool {
     @Sends(BuilderToolSetEntityTransform.class)
     @Uncalibrated(area = "builder-tools")
     public TestPlayer setEntityTransform(BuilderToolSetEntityTransform packet) throws Exception {
+        return send(packet);
+    }
+
+    /**
+     * Sends {@code BuilderToolSetEntityType} (to-server id 424) as this player.
+     *
+     * <p>The packet is passed through untouched. Nothing here has been checked against a
+     * recording of a real client, so which fields the builder tools actually
+     * populates, and in what order it sends them, is the caller's to work out.
+     *
+     * @param packet a populated {@code BuilderToolSetEntityType}
+     * @return the player, for chaining
+     * @throws Exception if the connection write fails
+     */
+    @Sends(BuilderToolSetEntityType.class)
+    @Uncalibrated(area = "builder-tools")
+    public TestPlayer setEntityType(BuilderToolSetEntityType packet) throws Exception {
         return send(packet);
     }
 

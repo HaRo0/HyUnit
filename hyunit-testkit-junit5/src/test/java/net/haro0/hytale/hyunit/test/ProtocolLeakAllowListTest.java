@@ -65,7 +65,8 @@ class ProtocolLeakAllowListTest {
     private static final Set<String> TIER_2 = Set.of(
         "net.haro0.hytale.hyunit.testkit.player.BotAssetEditor",
         "net.haro0.hytale.hyunit.testkit.player.BotBuilderTool",
-        "net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume");
+        "net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume",
+        "net.haro0.hytale.hyunit.testkit.player.BotPointTool");
 
     private static final String REFRESH = "Run"
         + " './gradlew :hyunit-testkit-junit5:protocolLeaksDump' and read the diff. A new entry"

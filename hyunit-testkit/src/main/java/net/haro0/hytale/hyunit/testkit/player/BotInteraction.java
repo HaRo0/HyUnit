@@ -12,7 +12,6 @@ import com.hypixel.hytale.protocol.packets.entities.PlayEmote;
 import com.hypixel.hytale.protocol.packets.interaction.DismountNPC;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChain;
 import com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChains;
-import com.hypixel.hytale.protocol.packets.player.ClientPlaceBlock;
 import com.hypixel.hytale.protocol.packets.player.MouseInteraction;
 import com.hypixel.hytale.protocol.packets.player.SelectionToolShowTriggerVolumes;
 import com.hypixel.hytale.protocol.packets.player.SyncPlayerPreferences;
@@ -132,30 +131,6 @@ public final class BotInteraction {
         interaction.mouseButton = event;
 
         return send(interaction);
-    }
-
-    /**
-     * Places a block, identified by its numeric block type id.
-     *
-     * <p>The wire format carries an id rather than a name. Resolve one with
-     * {@code world.raw()} and the server's block registry, or place blocks directly with
-     * {@link TestWorld#setBlock} when the goal is world state rather than client behaviour.
-     *
-     * @param x block x
-     * @param y block y
-     * @param z block z
-     * @param blockTypeId numeric block type id
-     * @return this player
-     * @throws Exception if the write fails
-     */
-    @Sends(ClientPlaceBlock.class)
-    @Uncalibrated(area = "interaction")
-    public TestPlayer placeBlock(int x, int y, int z, int blockTypeId) throws Exception {
-        ClientPlaceBlock place = new ClientPlaceBlock();
-        place.position = new BlockPosition(x, y, z);
-        place.rotation = new BlockRotation(Rotation.None, Rotation.None, Rotation.None);
-        place.placedBlockId = blockTypeId;
-        return send(place);
     }
 
     /**

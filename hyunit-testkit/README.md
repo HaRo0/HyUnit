@@ -9,7 +9,7 @@ dependency** — deliberately, so runners other than JUnit can use it.
 |---|---|
 | `net.haro0.hytale.hyunit.testkit` | `TestServer`, the agent entry point, and the `@Sends`, `@SemanticAction` and `@Uncalibrated` markers |
 | `...testkit.world` | `TestWorld` |
-| `...testkit.player` | `TestPlayer`, all eleven `Bot*` facades, `Inbox`/`ReceivedPacket`, `PlayerOnServer` |
+| `...testkit.player` | `TestPlayer`, all twelve `Bot*` facades, `Inbox`/`ReceivedPacket`, `PlayerOnServer` |
 | `...testkit.assertions` | `HyUnitAssertions` and the fluent assertion types it returns |
 | `...testkit.internal` | movement simulation and the assertion layer's waiter; not published surface, excluded from javadoc |
 
@@ -193,17 +193,17 @@ than stepping it to satisfy themselves. Step the world first with `world.step(n)
 
 ## The to-server surface
 
-All **123** packets this server build accepts from a client are reachable. `ToServerCoverageTest`
+All **139** packets this server build accepts from a client are reachable. `ToServerCoverageTest`
 derives that number from `PacketRegistry` and asserts equality, not a floor, so a Hytale update that
 adds or drops a packet fails the build and names it.
 
 Breadth is not fidelity. Read the next section before trusting any of it.
 
-### Tier 1 — modelled sends (52)
+### Tier 1 — modelled sends (54)
 
-Hand-written methods for the 32 core-play and 20 session/media packets. They take ordinary values —
-coordinates, degrees, slot indices, ids — and populate the packet the way the code's author believes
-a client does.
+Hand-written methods for the 54 packets behind the eight core facades — 29 core-play, 25 session
+and media. They take ordinary values — coordinates, degrees, slot indices, ids — and populate the
+packet the way the code's author believes a client does.
 
 They are grouped behind eight facades on `TestPlayer`, reached the same way the tooling facades are.
 Every method on every facade returns the player, so a facade hop never breaks a chain.
@@ -294,16 +294,17 @@ magic number and a window id is assigned by the server, and a player cannot expr
 place on the player's own hotbar is something they see and point at, which a bare `slot` with no
 section beside it is not.
 
-### Tier 2 — tooling facades (71)
+### Tier 2 — tooling facades (85)
 
-The asset editor, builder tools and trigger volumes are a large, undocumented set that moves
-wholesale with the game, and no recording of any of them exists. Rather than invent a parameter
+The asset editor, builder tools, trigger volumes and point tool are a large, undocumented set that
+moves wholesale with the game, and no recording of any of them exists. Rather than invent a parameter
 list, each packet gets a typed door that takes the packet:
 
 ```java
 player.builderTools().stackArea(packet);
 player.assetEditor().createAsset(packet);
 player.triggerVolumes().create(packet);
+player.pointTools().create(packet);
 ```
 
 Naming the *type* and never a field is deliberate: when Hytale renames a field, the caller's own
@@ -317,7 +318,8 @@ instead of as silent drift — and an edit to the generated file fails the same 
 That leaves nowhere to hand-write a modelled tool action, which is deliberate: nothing has needed
 one, and the usual generated-base-plus-subclass split is mechanical to reintroduce when something
 does. Emit the class as an abstract `Bot*Sends` and hand-write the `Bot*` subclass, so
-`assetEditor()`, `builderTools()` and `triggerVolumes()` keep returning the type they return today.
+`assetEditor()`, `builderTools()`, `triggerVolumes()` and `pointTools()` keep returning the type they
+return today.
 
 `send(anyToServerPacket)` remains, and always works.
 
@@ -329,8 +331,8 @@ Fields may be populated wrongly, left null where a client sets them, or sent at 
 uses, and none of that makes the server complain — this project already spent weeks sending
 plausible-looking movement no client ever sends.
 
-**147 published members are marked `@Uncalibrated`, and no area has been calibrated yet.**
-Everything the 123-packet work added is marked. Only the handful of movement and login facts listed
+**169 published members are marked `@Uncalibrated`, and no area has been calibrated yet.**
+Everything the 139-packet surface added is marked. Only the handful of movement and login facts listed
 above, measured against a real client before that work, is evidence-backed.
 
 In particular, **`jump()`'s gravity arc is invented, not measured.** The arc assertions in
@@ -349,16 +351,17 @@ this file and the code disagree, so it cannot go stale:
 <!-- calibration-status:begin -->
 | Area | Members awaiting a capture |
 |---|---|
-| `asset-editor` | 30 |
-| `builder-tools` | 25 |
-| `movement` | 19 |
-| `trigger-volumes` | 19 |
+| `asset-editor` | 31 |
+| `builder-tools` | 27 |
+| `trigger-volumes` | 21 |
+| `movement` | 20 |
 | `inventory` | 18 |
-| `interaction` | 17 |
-| `session` | 11 |
-| `media` | 5 |
-| `chat` | 4 |
+| `interaction` | 16 |
+| `session` | 12 |
+| `point-tools` | 10 |
+| `media` | 7 |
 | `worldmap` | 4 |
+| `chat` | 3 |
 <!-- calibration-status:end -->
 
 ### The graduation path

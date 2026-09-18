@@ -26,7 +26,7 @@ class ToClientTokenSetTest {
      * that a change in the count is something a human writes down, the way the to-server surface
      * records its own total.
      */
-    private static final int TO_CLIENT_PACKETS = 214;
+    private static final int TO_CLIENT_PACKETS = 240;
 
     @Test
     void theTokensAreExactlyTheToClientPackets() {

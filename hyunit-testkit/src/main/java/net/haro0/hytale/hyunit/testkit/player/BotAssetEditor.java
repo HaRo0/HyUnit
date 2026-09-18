@@ -18,6 +18,7 @@ import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorInitialize;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRedoChanges;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRenameAsset;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRenameDirectory;
+import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestAssetInheritance;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestChildrenList;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestDataset;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSelectAsset;
@@ -35,7 +36,7 @@ import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
 
 /**
- * The 29 asset editor packets this build's server accepts, one typed send each.
+ * The 30 asset editor packets this build's server accepts, one typed send each.
  *
  * <p>Reached from {@code TestPlayer.assetEditor()}.
  *
@@ -346,6 +347,24 @@ public final class BotAssetEditor {
     @Sends(AssetEditorRenameDirectory.class)
     @Uncalibrated(area = "asset-editor")
     public TestPlayer renameDirectory(AssetEditorRenameDirectory packet) throws Exception {
+        return send(packet);
+    }
+
+    /**
+     * Sends {@code AssetEditorRequestAssetInheritance} (to-server id 357) as this player.
+     *
+     * <p>The packet is passed through untouched. Nothing here has been checked against a
+     * recording of a real client, so which fields the asset editor actually
+     * populates, and in what order it sends them, is the caller's to work out.
+     *
+     * @param packet a populated {@code AssetEditorRequestAssetInheritance}
+     * @return the player, for chaining
+     * @throws Exception if the connection write fails
+     */
+    @Sends(AssetEditorRequestAssetInheritance.class)
+    @Uncalibrated(area = "asset-editor")
+    public TestPlayer requestAssetInheritance(
+            AssetEditorRequestAssetInheritance packet) throws Exception {
         return send(packet);
     }
 

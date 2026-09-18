@@ -144,6 +144,7 @@ net.haro0.hytale.hyunit.testkit.player.BotAssetEditor
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer redoChanges(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRedoChanges)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer renameAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRenameAsset)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer renameDirectory(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRenameDirectory)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestAssetInheritance(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestAssetInheritance)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestChildrenList(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestChildrenList)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestDataset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorRequestDataset)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer selectAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSelectAsset)
@@ -158,6 +159,7 @@ net.haro0.hytale.hyunit.testkit.player.BotAssetEditor
 net.haro0.hytale.hyunit.testkit.player.BotBuilderTool
   ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer argUpdate(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolArgUpdate)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer colorAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolColorAction)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer entityAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolEntityAction)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer extrudeAction(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolExtrudeAction)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer gMaskPresetLoadResponse(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolGMaskPresetLoadResponse)
@@ -178,12 +180,12 @@ net.haro0.hytale.hyunit.testkit.player.BotBuilderTool
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setEntityPickupEnabled(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityPickupEnabled)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setEntityScale(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityScale)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setEntityTransform(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityTransform)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer setEntityType(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetEntityType)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setNPCDebug(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetNPCDebug)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setTransformationModeState(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolSetTransformationModeState)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer stackArea(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolStackArea)
 net.haro0.hytale.hyunit.testkit.player.BotChat
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestArgValues(java.lang.String, java.lang.String)
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestCommandSuggestions(java.lang.String, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer say(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateLanguage(java.lang.String)
 net.haro0.hytale.hyunit.testkit.player.BotInteraction
@@ -194,7 +196,6 @@ net.haro0.hytale.hyunit.testkit.player.BotInteraction
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer dismount()
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer emote(java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer interact()
-  method net.haro0.hytale.hyunit.testkit.player.TestPlayer placeBlock(int, int, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setPaused(boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer showTriggerVolumes(boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer syncInteractionChains(com.hypixel.hytale.protocol.packets.interaction.SyncInteractionChain[])
@@ -222,7 +223,9 @@ net.haro0.hytale.hyunit.testkit.player.BotInventory
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer swapSlots(int, int, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer switchHotbarBlockSet(java.lang.String)
 net.haro0.hytale.hyunit.testkit.player.BotMedia
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer cameraSequenceComplete(int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer openStream(net.haro0.hytale.hyunit.testkit.units.StreamKind)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestCameraSequenceKeyframes(int, int, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestFlyCameraMode(boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestMachinimaActorModel(java.lang.String, java.lang.String, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer updateMachinimaScene(java.lang.String, java.lang.String, float, net.haro0.hytale.hyunit.testkit.units.SceneUpdate, byte[])
@@ -237,6 +240,7 @@ net.haro0.hytale.hyunit.testkit.player.BotMovement
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer moveForward(double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer moveForwardFor(double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer moveTo(double, double, double)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestNoClip(boolean, boolean)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sneak(double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sneakFor(double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer sprint(double)
@@ -246,10 +250,22 @@ net.haro0.hytale.hyunit.testkit.player.BotMovement
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer strafeFor(double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer walkTo(double, double, double)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer walkTo(double, double, double, int)
+net.haro0.hytale.hyunit.testkit.player.BotPointTool
+  ctor <init>(net.haro0.hytale.hyunit.testkit.player.TestPlayer)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer create(com.hypixel.hytale.protocol.packets.player.PointToolCreate)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer delete(com.hypixel.hytale.protocol.packets.player.PointToolDelete)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer duplicate(com.hypixel.hytale.protocol.packets.player.PointToolDuplicate)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer equip(com.hypixel.hytale.protocol.packets.player.PointToolEquip)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer move(com.hypixel.hytale.protocol.packets.player.PointToolMove)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer multiMove(com.hypixel.hytale.protocol.packets.player.PointToolMultiMove)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer rotate(com.hypixel.hytale.protocol.packets.player.PointToolRotate)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer select(com.hypixel.hytale.protocol.packets.player.PointToolSelect)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer setShape(com.hypixel.hytale.protocol.packets.player.PointToolSetShape)
 net.haro0.hytale.hyunit.testkit.player.BotSession
   method java.util.Optional cachedSkin(java.util.UUID)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer authToken(java.lang.String, java.lang.String)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer clientReady(boolean, boolean)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer configureIcePeer(java.lang.String, java.lang.String, java.lang.String, java.lang.String, java.lang.String, boolean, net.haro0.hytale.hyunit.testkit.units.Host[])
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer passwordResponse(byte[])
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer pong(int, java.time.Instant, net.haro0.hytale.hyunit.testkit.units.PongKind, int)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer requestAssets(net.haro0.hytale.hyunit.testkit.units.AssetRef[])
@@ -273,6 +289,7 @@ net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer move(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolMove)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer multiMove(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolMultiMove)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer resize(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolResize)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer rotate(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolRotate)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer select(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSelect)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setActivationDelay(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetActivationDelay)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setCancelDelayedOnExit(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetCancelDelayedOnExit)
@@ -280,6 +297,7 @@ net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setConditionTiming(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetConditionTiming)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setCooldown(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetCooldown)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setKeepLoaded(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetKeepLoaded)
+  method net.haro0.hytale.hyunit.testkit.player.TestPlayer setName(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetName)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer setTargetTypes(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolSetTargetTypes)
   method net.haro0.hytale.hyunit.testkit.player.TestPlayer ungroup(com.hypixel.hytale.protocol.packets.player.TriggerVolumeToolUngroup)
 net.haro0.hytale.hyunit.testkit.player.BotUi
@@ -340,6 +358,7 @@ net.haro0.hytale.hyunit.testkit.player.TestPlayer
   method net.haro0.hytale.hyunit.testkit.player.BotInventory inventory()
   method net.haro0.hytale.hyunit.testkit.player.BotMedia media()
   method net.haro0.hytale.hyunit.testkit.player.BotMovement movement()
+  method net.haro0.hytale.hyunit.testkit.player.BotPointTool pointTools()
   method net.haro0.hytale.hyunit.testkit.player.BotSession session()
   method net.haro0.hytale.hyunit.testkit.player.BotTriggerVolume triggerVolumes()
   method net.haro0.hytale.hyunit.testkit.player.BotUi ui()
@@ -353,6 +372,7 @@ net.haro0.hytale.hyunit.testkit.player.TestPlayer
   method void close()
   method void send(com.hypixel.hytale.protocol.Packet)
 net.haro0.hytale.hyunit.testkit.player.ToClient
+  field net.haro0.hytale.hyunit.testkit.player.ToClient ADD_OR_UPDATE_POINT_DISPLAY
   field net.haro0.hytale.hyunit.testkit.player.ToClient ADD_OR_UPDATE_TRIGGER_VOLUME_DISPLAY
   field net.haro0.hytale.hyunit.testkit.player.ToClient ADD_TO_SERVER_PLAYER_LIST
   field net.haro0.hytale.hyunit.testkit.player.ToClient APPLY_KNOCKBACK
@@ -378,6 +398,7 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_EDITOR_MODIFIED_ASSETS_COUNT
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_EDITOR_MODS_DIRECTORIES
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_EDITOR_POPUP_NOTIFICATION
+  field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_EDITOR_REQUEST_ASSET_INHERITANCE_REPLY
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_EDITOR_REQUEST_CHILDREN_LIST_REPLY
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_EDITOR_REQUEST_DATASET_REPLY
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_EDITOR_SETUP_ASSET_TYPES
@@ -390,23 +411,27 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_INITIALIZE
   field net.haro0.hytale.hyunit.testkit.player.ToClient ASSET_PART
   field net.haro0.hytale.hyunit.testkit.player.ToClient AUTH_GRANT
+  field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOLS_ENABLED_TOOLS
   field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOLS_SET_SOUND_SET
+  field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOL_ENTITY_TRANSFORM_SESSION_END
   field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOL_GMASK_PRESET
   field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOL_HIDE_ANCHORS
   field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOL_LASER_POINTER
   field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOL_PREFAB_PREVIEW
   field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOL_SELECTION_TOOL_REPLY_WITH_CLIPBOARD
   field net.haro0.hytale.hyunit.testkit.player.ToClient BUILDER_TOOL_SHOW_ANCHOR
+  field net.haro0.hytale.hyunit.testkit.player.ToClient CAMERA_SEQUENCE_KEYFRAMES
   field net.haro0.hytale.hyunit.testkit.player.ToClient CAMERA_SHAKE_EFFECT
   field net.haro0.hytale.hyunit.testkit.player.ToClient CANCEL_INTERACTION_CHAIN
+  field net.haro0.hytale.hyunit.testkit.player.ToClient CANCEL_PARTICLE_SYSTEMS
   field net.haro0.hytale.hyunit.testkit.player.ToClient CHANGE_VELOCITY
+  field net.haro0.hytale.hyunit.testkit.player.ToClient CLEAR_CHUNKS
   field net.haro0.hytale.hyunit.testkit.player.ToClient CLEAR_DEBUG_SHAPES
   field net.haro0.hytale.hyunit.testkit.player.ToClient CLEAR_EDITOR_TIME_OVERRIDE
   field net.haro0.hytale.hyunit.testkit.player.ToClient CLEAR_WORLD_MAP
   field net.haro0.hytale.hyunit.testkit.player.ToClient CLIENT_REFERRAL
   field net.haro0.hytale.hyunit.testkit.player.ToClient CLIENT_TELEPORT
   field net.haro0.hytale.hyunit.testkit.player.ToClient CLOSE_WINDOW
-  field net.haro0.hytale.hyunit.testkit.player.ToClient COMMAND_SUGGESTIONS_RESPONSE
   field net.haro0.hytale.hyunit.testkit.player.ToClient COMMAND_TREE_SYNC
   field net.haro0.hytale.hyunit.testkit.player.ToClient CONNECT_ACCEPT
   field net.haro0.hytale.hyunit.testkit.player.ToClient CUSTOM_HUD
@@ -422,6 +447,7 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient JOIN_WORLD
   field net.haro0.hytale.hyunit.testkit.player.ToClient KILL_FEED_MESSAGE
   field net.haro0.hytale.hyunit.testkit.player.ToClient MOUNT_NPC
+  field net.haro0.hytale.hyunit.testkit.player.ToClient NETWORK_TICK
   field net.haro0.hytale.hyunit.testkit.player.ToClient NOTIFICATION
   field net.haro0.hytale.hyunit.testkit.player.ToClient OPEN_CHAT_WITH_COMMAND
   field net.haro0.hytale.hyunit.testkit.player.ToClient OPEN_WINDOW
@@ -429,14 +455,19 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient PASSWORD_REJECTED
   field net.haro0.hytale.hyunit.testkit.player.ToClient PING
   field net.haro0.hytale.hyunit.testkit.player.ToClient PLAY_ANIMATION
+  field net.haro0.hytale.hyunit.testkit.player.ToClient PLAY_CAMERA_SEQUENCE
   field net.haro0.hytale.hyunit.testkit.player.ToClient PLAY_INTERACTION_FOR
   field net.haro0.hytale.hyunit.testkit.player.ToClient PLAY_SOUND_EVENT2_D
   field net.haro0.hytale.hyunit.testkit.player.ToClient PLAY_SOUND_EVENT3_D
   field net.haro0.hytale.hyunit.testkit.player.ToClient PLAY_SOUND_EVENT_ENTITY
   field net.haro0.hytale.hyunit.testkit.player.ToClient PLAY_SOUND_EVENT_LOCAL_PLAYER
+  field net.haro0.hytale.hyunit.testkit.player.ToClient POINT_TOOL_CREATE_RESPONSE
+  field net.haro0.hytale.hyunit.testkit.player.ToClient POINT_TOOL_SELECTION
+  field net.haro0.hytale.hyunit.testkit.player.ToClient POST_MUSIC_EVENT
   field net.haro0.hytale.hyunit.testkit.player.ToClient RELAYED_VOICE_DATA
   field net.haro0.hytale.hyunit.testkit.player.ToClient REMOVE_ASSETS
   field net.haro0.hytale.hyunit.testkit.player.ToClient REMOVE_FROM_SERVER_PLAYER_LIST
+  field net.haro0.hytale.hyunit.testkit.player.ToClient REMOVE_POINT_DISPLAY
   field net.haro0.hytale.hyunit.testkit.player.ToClient REMOVE_TRIGGER_VOLUME_DISPLAY
   field net.haro0.hytale.hyunit.testkit.player.ToClient REQUEST_COMMON_ASSETS_REBUILD
   field net.haro0.hytale.hyunit.testkit.player.ToClient REQUEST_INSECURE_PLAYER_OPTIONS
@@ -453,20 +484,25 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient SERVER_SET_FLUIDS
   field net.haro0.hytale.hyunit.testkit.player.ToClient SERVER_SET_PAUSED
   field net.haro0.hytale.hyunit.testkit.player.ToClient SERVER_TAGS
+  field net.haro0.hytale.hyunit.testkit.player.ToClient SET_ABSENT_CHUNKS
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_ACTIVE_SLOT
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_AUDIO_STATE
+  field net.haro0.hytale.hyunit.testkit.player.ToClient SET_BLOCK_ANIMATION_SPEEDS
+  field net.haro0.hytale.hyunit.testkit.player.ToClient SET_BLOCK_MUSIC_EMITTER
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_BLOCK_PLACEMENT_OVERRIDE
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_CHUNK
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_CHUNK_ENVIRONMENTS
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_CHUNK_HEIGHTMAP
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_CHUNK_TINTMAP
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_CLIENT_ID
+  field net.haro0.hytale.hyunit.testkit.player.ToClient SET_COLUMN
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_ENTITY_SEED
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_FLUIDS
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_FLY_CAMERA_MODE
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_GAME_MODE
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_MACHINIMA_ACTOR_MODEL
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_MOVEMENT_STATES
+  field net.haro0.hytale.hyunit.testkit.player.ToClient SET_NO_CLIP
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_PAGE
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_SERVER_CAMERA
   field net.haro0.hytale.hyunit.testkit.player.ToClient SET_TIME_DILATION
@@ -485,6 +521,8 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient TRIGGER_VOLUME_TOOL_GROUP_CREATE_RESPONSE
   field net.haro0.hytale.hyunit.testkit.player.ToClient TRIGGER_VOLUME_TOOL_SELECTION
   field net.haro0.hytale.hyunit.testkit.player.ToClient UNLOAD_CHUNK
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UNLOAD_CHUNKS
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UNLOAD_SECTION
   field net.haro0.hytale.hyunit.testkit.player.ToClient UNTRACK_OBJECTIVE
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_AMBIENCE_FX
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_ANCHOR_UI
@@ -498,7 +536,10 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_BLOCK_SETS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_BLOCK_SOUND_SETS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_BLOCK_TYPES
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_BOSS_BAR
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_CAMERA_SHAKE
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_CLIENT_RULE_VOLUMES
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_CONNECTED_BLOCK_RULE_SETS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_EDITOR_TIME_OVERRIDE
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_EDITOR_WEATHER_OVERRIDE
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_EMOTES
@@ -521,17 +562,20 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_ITEM_RETICLES
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_ITEM_SOUND_SETS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_KNOWN_RECIPES
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_LIVES_REMAINING
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_MACHINIMA_SCENE
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_MEMORIES_COUNT
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_MEMORIES_FEATURE_STATUS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_MODELVFXS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_MOVEMENT_SETTINGS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_MUSIC_CONTAINERS
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_MUSIC_TRANSITIONS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_OBJECTIVE_TASK
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_PARTICLE_SPAWNERS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_PARTICLE_SYSTEMS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_PHYSICAL_MATERIALS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_PLAYER_INVENTORY
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_POINT_DISPLAY
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_PORTAL
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_POST_FX_SETTINGS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_PROJECTILE_CONFIGS
@@ -546,6 +590,7 @@ net.haro0.hytale.hyunit.testkit.player.ToClient
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_SLEEP_STATE
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_SOUND_EVENTS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_SOUND_SETS
+  field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_STINGERS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_SUN_SETTINGS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_TAG_PATTERNS
   field net.haro0.hytale.hyunit.testkit.player.ToClient UPDATE_TIME

@@ -30,7 +30,7 @@ class ToServerCoverageTest {
      * asserted against, so a Hytale update is reported as a change to the protocol rather than as
      * a mysterious coverage shift.
      */
-    private static final int TO_SERVER_PACKETS = 123;
+    private static final int TO_SERVER_PACKETS = 139;
 
 
     @Test

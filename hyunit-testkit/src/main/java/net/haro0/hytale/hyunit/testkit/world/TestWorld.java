@@ -7,8 +7,8 @@ import com.hypixel.hytale.logger.sentry.SkipSentryException;
 import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockComponentChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponentSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import net.haro0.hytale.hyunit.testkit.internal.WorldSettle;
 import net.haro0.hytale.hyunit.world.WorldTickers;
@@ -382,13 +382,13 @@ public final class TestWorld {
 
     private Ref<ChunkStore> blockRef(int x, int y, int z) {
         ChunkStore chunkStore = world.getChunkStore();
-        Ref<ChunkStore> chunkRef = chunkStore.getChunkReference(ChunkUtil.indexChunkFromBlock(x, z));
-        if (chunkRef == null || !chunkRef.isValid()) {
+        Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReferenceAtBlock(x, y, z);
+        if (sectionRef == null || !sectionRef.isValid()) {
             return null;
         }
-        BlockComponentChunk blocks =
-            chunkStore.getStore().getComponent(chunkRef, BlockComponentChunk.getComponentType());
-        return blocks == null ? null : blocks.getEntityReference(ChunkUtil.indexBlockInColumn(x, y, z));
+        BlockComponentSection blocks =
+            chunkStore.getStore().getComponent(sectionRef, BlockComponentSection.getComponentType());
+        return blocks == null ? null : blocks.getBlockReference(ChunkUtil.indexBlock(x, y, z));
     }
 
     private static void sleepQuietly(long millis) {

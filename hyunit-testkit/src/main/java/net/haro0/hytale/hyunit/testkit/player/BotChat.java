@@ -3,7 +3,6 @@ package net.haro0.hytale.hyunit.testkit.player;
 import com.hypixel.hytale.protocol.Packet;
 import com.hypixel.hytale.protocol.packets.interface_.ArgValuesRequest;
 import com.hypixel.hytale.protocol.packets.interface_.ChatMessage;
-import com.hypixel.hytale.protocol.packets.interface_.CommandSuggestionsRequest;
 import com.hypixel.hytale.protocol.packets.interface_.UpdateLanguage;
 import net.haro0.hytale.hyunit.testkit.Sends;
 import net.haro0.hytale.hyunit.testkit.Uncalibrated;
@@ -32,26 +31,6 @@ public final class BotChat {
     @Uncalibrated(area = "chat")
     public TestPlayer say(String message) throws Exception {
         return send(new ChatMessage(message));
-    }
-
-    /**
-     * Asks for completions of a partially typed command.
-     *
-     * @param command the command line so far
-     * @param cursorPosition where the caret sits within it
-     * @param selectedVariant which overload the client has highlighted
-     * @return this player
-     * @throws Exception if the write fails
-     */
-    @Sends(CommandSuggestionsRequest.class)
-    @Uncalibrated(area = "chat")
-    public TestPlayer requestCommandSuggestions(String command, int cursorPosition,
-                                                int selectedVariant) throws Exception {
-        CommandSuggestionsRequest request = new CommandSuggestionsRequest();
-        request.command = command;
-        request.cursorPosition = cursorPosition;
-        request.selectedVariant = selectedVariant;
-        return send(request);
     }
 
     /**
