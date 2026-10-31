@@ -193,15 +193,15 @@ than stepping it to satisfy themselves. Step the world first with `world.step(n)
 
 ## The to-server surface
 
-All **139** packets this server build accepts from a client are reachable. `ToServerCoverageTest`
+All **144** packets this server build accepts from a client are reachable. `ToServerCoverageTest`
 derives that number from `PacketRegistry` and asserts equality, not a floor, so a Hytale update that
 adds or drops a packet fails the build and names it.
 
 Breadth is not fidelity. Read the next section before trusting any of it.
 
-### Tier 1 — modelled sends (54)
+### Tier 1 — modelled sends (59)
 
-Hand-written methods for the 54 packets behind the eight core facades — 29 core-play, 25 session
+Hand-written methods for the 59 packets behind the eight core facades — 34 core-play, 25 session
 and media. They take ordinary values — coordinates, degrees, slot indices, ids — and populate the
 packet the way the code's author believes a client does.
 
@@ -219,7 +219,7 @@ same word the `botServer` task and `BotConnections` already use for a simulated 
 | `BotMovement` | `movement()` | absolute moves, turning in place, walking a path, riding, and where the player's last sent position is remembered |
 | `BotInteraction` | `interaction()` | mouse gestures, block placement, emotes, client-side state |
 | `BotInventory` | `inventory()` | slots, stacks, hotbar rows, the creative menu |
-| `BotUi` | `ui()` | windows and server-defined pages |
+| `BotUi` | `ui()` | windows, server-defined pages and HUD widgets |
 | `BotChat` | `chat()` | chat, commands, completion requests, language |
 | `BotSession` | `session()` | login stages, keepalive reply, disconnect, server access |
 | `BotWorldMap` | `worldMap()` | map markers, map teleports, map visibility |
@@ -331,8 +331,8 @@ Fields may be populated wrongly, left null where a client sets them, or sent at 
 uses, and none of that makes the server complain — this project already spent weeks sending
 plausible-looking movement no client ever sends.
 
-**169 published members are marked `@Uncalibrated`, and no area has been calibrated yet.**
-Everything the 139-packet surface added is marked. Only the handful of movement and login facts listed
+**174 published members are marked `@Uncalibrated`, and no area has been calibrated yet.**
+Everything the 144-packet surface added is marked. Only the handful of movement and login facts listed
 above, measured against a real client before that work, is evidence-backed.
 
 In particular, **`jump()`'s gravity arc is invented, not measured.** The arc assertions in
@@ -353,10 +353,10 @@ this file and the code disagree, so it cannot go stale:
 |---|---|
 | `asset-editor` | 31 |
 | `builder-tools` | 27 |
+| `interaction` | 21 |
 | `trigger-volumes` | 21 |
 | `movement` | 20 |
 | `inventory` | 18 |
-| `interaction` | 16 |
 | `session` | 12 |
 | `point-tools` | 10 |
 | `media` | 7 |

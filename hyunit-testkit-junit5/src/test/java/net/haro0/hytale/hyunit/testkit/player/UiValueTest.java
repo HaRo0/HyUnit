@@ -2,11 +2,13 @@ package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.packets.interface_.UIBoolDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIByteDataValue;
+import com.hypixel.hytale.protocol.packets.interface_.UIColorDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UICommandDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIDoubleDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIEnumDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIFloatDataValue;
+import com.hypixel.hytale.protocol.packets.interface_.UIFormattedMessageDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIIntDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIListDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UILongDataValue;
@@ -17,6 +19,7 @@ import com.hypixel.hytale.protocol.packets.interface_.UIStringDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIUIntDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIULongDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIUShortDataValue;
+import net.haro0.hytale.hyunit.testkit.units.Rgb;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -40,13 +43,13 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 /**
- * Covers the sixteen UI value factories and the one hand-written conversion in this change.
+ * Covers the eighteen UI value factories and the one hand-written conversion in this change.
  *
  * <p>Sits in {@code testkit.player} to reach the package-private {@code toProtocol}, the
  * {@code InboxTest} precedent.
  *
  * <p>The per-factory checks alone would be a floor, and this project's standing objection to a floor
- * is that it goes stale: a seventeenth {@code UIDataValue} subclass would leave the surface unable to
+ * is that it goes stale: a nineteenth {@code UIDataValue} subclass would leave the surface unable to
  * express it and nothing would say so. So the subclass set is discovered from the protocol jar and
  * compared for equality.
  */
@@ -89,6 +92,15 @@ class UiValueTest {
             (UIObjectDataValue) UiValue.toProtocol(UiValue.ofObject("Obj", properties));
         assertEquals("Obj", object.typeName);
         assertInstanceOf(UIStringDataValue.class, object.properties.get("a"));
+
+        UIColorDataValue color =
+            (UIColorDataValue) UiValue.toProtocol(UiValue.ofColor(new Rgb(255, 2, 3), 128));
+        assertEquals((byte) 255, color.red);
+        assertEquals((byte) 2, color.green);
+        assertEquals((byte) 3, color.blue);
+        assertEquals((byte) 128, color.alpha);
+        assertEquals("hi",
+            ((UIFormattedMessageDataValue) UiValue.toProtocol(UiValue.ofMessage("hi"))).value.rawText);
     }
 
     @Test
@@ -99,7 +111,8 @@ class UiValueTest {
                 UiValue.of(1f), UiValue.of(1d), UiValue.ofByte(1), UiValue.ofSignedByte(1),
                 UiValue.ofShort(1), UiValue.ofUnsignedShort(1), UiValue.ofUnsignedInt(1L),
                 UiValue.ofUnsignedLong(1L), UiValue.ofEnum(1L), UiValue.ofCommand("c"),
-                UiValue.ofList("T"), UiValue.ofObject("O", Map.of()))) {
+                UiValue.ofList("T"), UiValue.ofObject("O", Map.of()),
+                UiValue.ofColor(new Rgb(1, 2, 3), 4), UiValue.ofMessage("m"))) {
             produced.add(UiValue.toProtocol(value).getClass().getSimpleName());
         }
 
@@ -122,6 +135,8 @@ class UiValueTest {
         assertThrows(IllegalArgumentException.class, () -> UiValue.ofUnsignedInt(-1L));
         assertThrows(IllegalArgumentException.class,
             () -> UiValue.ofUnsignedInt(4_294_967_296L));
+        assertThrows(IllegalArgumentException.class, () -> UiValue.ofColor(new Rgb(0, 0, 0), -1));
+        assertThrows(IllegalArgumentException.class, () -> UiValue.ofColor(new Rgb(0, 0, 0), 256));
     }
 
     /**

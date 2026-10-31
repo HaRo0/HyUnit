@@ -66,7 +66,7 @@ public final class BotSession {
      * the symbol would inline this same literal rather than track anything. Pinned to the server
      * build and re-read from the installed jar when Hytale updates.
      */
-    private static final int PROTOCOL_CRC = -423274174;
+    private static final int PROTOCOL_CRC = -386561135;
 
     /**
      * What a simulated player claims in place of the {@code hytale:client} session token a real
@@ -125,7 +125,7 @@ public final class BotSession {
         PlayerSkin skin = new PlayerSkin();
         skin.bodyCharacteristic = "Muscular.10";
         skin.underwear = "Suit.Green";
-        skin.face = "Face_MakeUp_HeavyEyeliner";
+        skin.face = "Face_MakeUp";
         skin.ears = "Elf_Ears_Large";
         skin.mouth = "Mouth_Cute";
         skin.haircut = "Witch.Black";

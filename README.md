@@ -272,8 +272,8 @@ identifier the server assigned is not intent, which is why swapping slots within
 
 ### The whole to-server protocol
 
-All **139** packets this server build accepts from a client are reachable through a typed method —
-54 modelled sends across eight core-play facades on `TestPlayer`, and 85 typed passthrough sends on
+All **144** packets this server build accepts from a client are reachable through a typed method —
+59 modelled sends across eight core-play facades on `TestPlayer`, and 85 typed passthrough sends on
 four tooling facades:
 
 ```java

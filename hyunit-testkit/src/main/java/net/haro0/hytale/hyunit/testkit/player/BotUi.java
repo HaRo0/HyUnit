@@ -1,9 +1,14 @@
 package net.haro0.hytale.hyunit.testkit.player;
 
 import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.packets.interface_.ChapterRewardsPageResult;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEvent;
 import com.hypixel.hytale.protocol.packets.interface_.CustomPageEventType;
+import com.hypixel.hytale.protocol.packets.interface_.DismissServersidePage;
+import com.hypixel.hytale.protocol.packets.interface_.ExecuteServersideHudCommand;
 import com.hypixel.hytale.protocol.packets.interface_.ExecuteServersidePageCommand;
+import com.hypixel.hytale.protocol.packets.interface_.PortalActivePageResult;
+import com.hypixel.hytale.protocol.packets.interface_.PortalSummonPageResult;
 import com.hypixel.hytale.protocol.packets.interface_.UIDataValue;
 import com.hypixel.hytale.protocol.packets.window.ClientOpenWindow;
 import com.hypixel.hytale.protocol.packets.window.CloseWindow;
@@ -129,10 +134,86 @@ public final class BotUi {
     public TestPlayer executePageCommand(String pageId, String commandId, UiValue param)
             throws Exception {
         ExecuteServersidePageCommand execute = new ExecuteServersidePageCommand();
-        execute.pageId = pageId;
+        execute.id = pageId;
         execute.commandId = commandId;
         execute.param = UiValue.toProtocol(param);
         return send(execute);
+    }
+
+    /**
+     * Closes a server-defined UI page from the client's side, so the server runs its teardown.
+     *
+     * <p>The server ignores it unless {@code pageId} names the page it has open and that page can
+     * be closed.
+     *
+     * @param pageId the page
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(DismissServersidePage.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer dismissPage(String pageId) throws Exception {
+        return send(new DismissServersidePage(pageId));
+    }
+
+    /**
+     * Runs a command a server-defined HUD widget exposes. The server ignores it unless the widget
+     * is shown to this player.
+     *
+     * @param widgetId the widget
+     * @param commandId the command on it
+     * @param param the command's argument, or null when it takes none
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ExecuteServersideHudCommand.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer executeHudCommand(String widgetId, String commandId, UiValue param)
+            throws Exception {
+        return send(new ExecuteServersideHudCommand(widgetId, commandId, UiValue.toProtocol(param)));
+    }
+
+    /**
+     * Answers the chapter rewards page. The server ignores it unless that page is open.
+     *
+     * @param leave true runs the page's success interaction on its block, false its fail one
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(ChapterRewardsPageResult.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer answerChapterRewards(boolean leave) throws Exception {
+        return send(new ChapterRewardsPageResult(leave));
+    }
+
+    /**
+     * Answers a portal summon page. The server ignores it unless that page is open under
+     * {@code promptId}.
+     *
+     * @param promptId the id the server opened the page with
+     * @param summon true to summon the portal, false only to close the page
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(PortalSummonPageResult.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer answerPortalSummon(int promptId, boolean summon) throws Exception {
+        return send(new PortalSummonPageResult(promptId, summon));
+    }
+
+    /**
+     * Answers an active portal's page. The server ignores it unless that page is open under
+     * {@code promptId}.
+     *
+     * @param promptId the id the server opened the page with
+     * @param closePortal true to close the portal, false only to close the page
+     * @return this player
+     * @throws Exception if the write fails
+     */
+    @Sends(PortalActivePageResult.class)
+    @Uncalibrated(area = "interaction")
+    public TestPlayer answerPortalActive(int promptId, boolean closePortal) throws Exception {
+        return send(new PortalActivePageResult(promptId, closePortal));
     }
 
     private TestPlayer send(Packet packet) throws Exception {

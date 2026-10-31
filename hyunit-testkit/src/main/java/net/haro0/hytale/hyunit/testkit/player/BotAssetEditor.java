@@ -26,7 +26,7 @@ import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSetGameTime;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorSubscribeModifiedAssetsChanges;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUndoChanges;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateAsset;
-import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateAssetPack;
+import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateAssetPackManifest;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateJsonAsset;
 import com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateWeatherPreviewLock;
 import com.hypixel.hytale.protocol.packets.asseteditor.FailureReply;
@@ -489,19 +489,20 @@ public final class BotAssetEditor {
     }
 
     /**
-     * Sends {@code AssetEditorUpdateAssetPack} (to-server id 315) as this player.
+     * Sends {@code AssetEditorUpdateAssetPackManifest} (to-server id 359) as this player.
      *
      * <p>The packet is passed through untouched. Nothing here has been checked against a
      * recording of a real client, so which fields the asset editor actually
      * populates, and in what order it sends them, is the caller's to work out.
      *
-     * @param packet a populated {@code AssetEditorUpdateAssetPack}
+     * @param packet a populated {@code AssetEditorUpdateAssetPackManifest}
      * @return the player, for chaining
      * @throws Exception if the connection write fails
      */
-    @Sends(AssetEditorUpdateAssetPack.class)
+    @Sends(AssetEditorUpdateAssetPackManifest.class)
     @Uncalibrated(area = "asset-editor")
-    public TestPlayer updateAssetPack(AssetEditorUpdateAssetPack packet) throws Exception {
+    public TestPlayer updateAssetPackManifest(
+            AssetEditorUpdateAssetPackManifest packet) throws Exception {
         return send(packet);
     }
 

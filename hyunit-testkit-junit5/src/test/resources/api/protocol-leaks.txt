@@ -26,7 +26,7 @@ tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#subscribeModifiedA
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#successReply(com.hypixel.hytale.protocol.packets.asseteditor.SuccessReply) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#undoChanges(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUndoChanges) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateAsset) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
-tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateAssetPack(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateAssetPack) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
+tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateAssetPackManifest(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateAssetPackManifest) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateJsonAsset(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateJsonAsset) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotAssetEditor#updateWeatherPreviewLock(com.hypixel.hytale.protocol.packets.asseteditor.AssetEditorUpdateWeatherPreviewLock) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer
 tier-2  net.haro0.hytale.hyunit.testkit.player.BotBuilderTool#argUpdate(com.hypixel.hytale.protocol.packets.buildertools.BuilderToolArgUpdate) -> net.haro0.hytale.hyunit.testkit.player.TestPlayer

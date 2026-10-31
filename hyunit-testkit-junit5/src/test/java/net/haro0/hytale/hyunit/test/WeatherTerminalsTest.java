@@ -111,11 +111,10 @@ class WeatherTerminalsTest extends HytaleServerTest {
         // without hard-coding a weather the world is entitled to change on the hour.
         return world.call(() -> {
             var chunkStore = world.raw().getChunkStore();
-            var chunkRef = chunkStore.getChunkReference(
-                com.hypixel.hytale.math.util.ChunkUtil.indexChunkFromBlock(x, z));
-            var chunk = chunkStore.getStore().getComponent(chunkRef,
-                com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk.getComponentType());
-            int environment = chunk.getEnvironment(new org.joml.Vector3i(x, y, z));
+            var sectionRef = chunkStore.getChunkSectionReferenceAtBlock(x, y, z);
+            var environments = chunkStore.getStore().getComponent(sectionRef, com.hypixel.hytale
+                .server.core.universe.world.chunk.section.EnvironmentSection.getComponentType());
+            int environment = environments.get(x, y, z);
             int index = weather(world).getWeatherIndexForEnvironment(environment);
             var asset = com.hypixel.hytale.server.core.asset.type.weather.config.Weather
                 .getAssetMap().getAsset(index);

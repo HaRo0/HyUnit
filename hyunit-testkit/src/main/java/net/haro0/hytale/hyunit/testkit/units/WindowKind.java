@@ -28,7 +28,10 @@ public enum WindowKind {
     PROCESSING(5),
 
     /** The memories window. */
-    MEMORIES(6);
+    MEMORIES(6),
+
+    /** The bench where abilities are set up. */
+    ABILITY_BENCH(7);
 
     private final int wireValue;
 

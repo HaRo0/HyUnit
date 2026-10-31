@@ -35,8 +35,15 @@ class WorldTickTest extends HytaleServerTest {
 
     @Test
     void smeltingCobaltInFurnace(TestWorld world) {
-        final int x = 0, y = 180, z = 0;
+        final int x = 2, y = 180, z = 2;
         world.loadChunkTicking(x, z);
+        // An unsupported furnace is broken by block physics part-way through smelting, so it
+        // stands on stone. The platform stays inside chunk (0, 0), the only one loaded.
+        for (int dx = -2; dx <= 2; dx++) {
+            for (int dz = -2; dz <= 2; dz++) {
+                world.setBlock(x + dx, y - 1, z + dz, "Rock_Stone");
+            }
+        }
         world.setBlock(x, y, z, "Bench_Furnace");
         world.step(5);
 

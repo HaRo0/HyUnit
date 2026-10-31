@@ -9,10 +9,10 @@ import com.hypixel.hytale.server.core.asset.type.environment.config.Environment;
 import com.hypixel.hytale.server.core.asset.type.weather.config.Weather;
 import com.hypixel.hytale.server.core.modules.time.WorldTimeResource;
 import com.hypixel.hytale.server.core.universe.world.World;
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
+import com.hypixel.hytale.server.core.universe.world.chunk.section.EnvironmentSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import net.haro0.hytale.hyunit.testkit.world.TestWorld;
-import org.joml.Vector3i;
 
 import java.time.Duration;
 import java.util.function.Predicate;
@@ -164,7 +164,8 @@ public final class WorldAssert {
     public WorldAssert chunkLoaded(int blockX, int blockZ) {
         check.subjectChosen();
         long index = ChunkUtil.indexChunkFromBlock(blockX, blockZ);
-        check.expect(() -> check.world().raw().getChunkIfInMemory(index) != null,
+        check.expect(() -> check.world().raw().getChunkStore()
+                .getChunkComponent(index, WorldChunk.getComponentType()) != null,
             loaded -> loaded,
             "Expected the chunk at block (" + blockX + ", " + blockZ + ") to be loaded.",
             loaded -> "It is not in memory.");
@@ -402,24 +403,23 @@ public final class WorldAssert {
      */
     private String weatherNameAt(int x, int y, int z) {
         ChunkStore chunkStore = check.world().raw().getChunkStore();
-        Ref<ChunkStore> chunkRef =
-            chunkStore.getChunkReference(ChunkUtil.indexChunkFromBlock(x, z));
-        if (chunkRef == null || !chunkRef.isValid()) {
-            throw new AssertionError("No chunk is loaded at block (" + x + ", " + y + ", " + z
-                + "), so it has no environment and therefore no weather. Load it first with"
-                + " world.loadChunkTicking(" + x + ", " + z + ").");
+        Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReferenceAtBlock(x, y, z);
+        if (sectionRef == null || !sectionRef.isValid()) {
+            throw new AssertionError("No chunk section is loaded at block (" + x + ", " + y + ", "
+                + z + "), so it has no environment and therefore no weather. Load it first with"
+                + " world.loadChunkTicking(" + x + ", " + z + "), and keep y inside the world's"
+                + " height range.");
         }
-        BlockChunk chunk =
-            chunkStore.getStore().getComponent(chunkRef, BlockChunk.getComponentType());
-        if (chunk == null) {
-            throw new AssertionError("The chunk at block (" + x + ", " + z + ") has no block data,"
-                + " so it has no environment.");
+        EnvironmentSection environments = chunkStore.getStore()
+            .getComponent(sectionRef, EnvironmentSection.getComponentType());
+        if (environments == null) {
+            throw new AssertionError("The chunk section at block (" + x + ", " + y + ", " + z
+                + ") has no environment data.");
         }
-        int environmentId = chunk.getEnvironment(new Vector3i(x, y, z));
+        int environmentId = environments.get(x, y, z);
         if (environmentId == Environment.UNKNOWN_ID) {
             throw new AssertionError("Block (" + x + ", " + y + ", " + z + ") has no environment."
-                + " Index 0 is the Unknown asset itself, which means the column is ungenerated or"
-                + " the y is outside the chunk's height range.");
+                + " Index 0 is the Unknown asset itself, which means the section is ungenerated.");
         }
         return weatherNameIn(environmentId, "the environment at (" + x + ", " + y + ", " + z + ")");
     }

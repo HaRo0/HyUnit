@@ -202,7 +202,8 @@ class MirroredEnumDriftTest {
                     WindowKind.DIAGRAM_CRAFTING, WindowType.DiagramCrafting,
                     WindowKind.STRUCTURAL_CRAFTING, WindowType.StructuralCrafting,
                     WindowKind.PROCESSING, WindowType.Processing,
-                    WindowKind.MEMORIES, WindowType.Memories),
+                    WindowKind.MEMORIES, WindowType.Memories,
+                    WindowKind.ABILITY_BENCH, WindowType.AbilityBench),
                 WindowKind::wireValue));
     }
 }

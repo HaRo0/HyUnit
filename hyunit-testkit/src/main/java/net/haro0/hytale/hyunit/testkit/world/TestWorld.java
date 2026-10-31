@@ -1,15 +1,22 @@
 package net.haro0.hytale.hyunit.testkit.world;
 
+import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
 import com.hypixel.hytale.component.Component;
 import com.hypixel.hytale.component.ComponentType;
 import com.hypixel.hytale.component.Ref;
 import com.hypixel.hytale.logger.sentry.SkipSentryException;
 import com.hypixel.hytale.math.util.ChunkUtil;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
+import com.hypixel.hytale.server.core.universe.world.SetBlockSettings;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.WorldTicker;
+import com.hypixel.hytale.server.core.universe.world.chunk.BlockOperations;
 import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockComponentSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
+import com.hypixel.hytale.server.core.universe.world.storage.GetChunkFlags;
+import com.hypixel.hytale.server.core.util.FillerBlockUtil;
 import net.haro0.hytale.hyunit.testkit.internal.WorldSettle;
 import net.haro0.hytale.hyunit.world.WorldTickers;
 
@@ -330,7 +337,21 @@ public final class TestWorld {
      * @return this world
      */
     public TestWorld setBlock(int x, int y, int z, String blockId) {
-        return run(() -> world.setBlock(x, y, z, blockId));
+        return run(() -> {
+            int id = BlockType.getAssetMap().getIndex(blockId);
+            if (id == AssetMapWithIndexes.NOT_FOUND) {
+                throw new IllegalArgumentException("There is no block type named '" + blockId + "'.");
+            }
+            BlockType type = BlockType.getAssetMap().getAsset(id);
+            ChunkStore chunkStore = world.getChunkStore();
+            Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReferenceAtBlock(x, y, z);
+            if (sectionRef == null || !sectionRef.isValid()) {
+                throw new IllegalStateException("No chunk section is loaded at block (" + x + ", " + y
+                    + ", " + z + "). Load it first with loadChunkTicking(" + x + ", " + z + ").");
+            }
+            BlockOperations.setBlock(chunkStore, sectionRef, x, y, z, id, type,
+                RotationTuple.NONE_INDEX, FillerBlockUtil.NO_FILLER, SetBlockSettings.NONE);
+        });
     }
 
     /**
@@ -347,8 +368,20 @@ public final class TestWorld {
             return null;
         });
 
-        CompletableFuture<WorldChunk> future =
-            world.getChunkAsync(ChunkUtil.indexChunkFromBlock(blockX, blockZ));
+        // Sections load independently of their column, so a column load alone leaves every block in
+        // it unreadable. Loading the legacy height range is what the column load used to do.
+        ChunkStore chunkStore = world.getChunkStore();
+        int chunkX = ChunkUtil.chunkCoordinate(blockX);
+        int chunkZ = ChunkUtil.chunkCoordinate(blockZ);
+        CompletableFuture<Ref<ChunkStore>> column = chunkStore.getChunkReferenceAsync(
+            ChunkUtil.indexChunkFromBlock(blockX, blockZ), GetChunkFlags.SET_TICKING);
+        CompletableFuture<?>[] loads = new CompletableFuture<?>[ChunkUtil.HEIGHT_SECTIONS + 1];
+        loads[0] = column;
+        for (int sectionY = 0; sectionY < ChunkUtil.HEIGHT_SECTIONS; sectionY++) {
+            loads[sectionY + 1] = chunkStore.getChunkSectionReferenceAsync(
+                chunkX, sectionY, chunkZ, GetChunkFlags.SET_TICKING);
+        }
+        CompletableFuture<Void> future = CompletableFuture.allOf(loads);
         // Generation happens on worldgen threads but its completion callback runs on the world
         // thread, so real-time waiting has to be interleaved with stepping.
         long deadline = System.nanoTime() + 60_000_000_000L;
@@ -360,7 +393,10 @@ public final class TestWorld {
             step(40);
             sleepQuietly(20);
         }
-        return future.join();
+        future.join();
+        Ref<ChunkStore> columnRef = column.join();
+        return columnRef == null ? null : callDrivingTheWorld(
+            () -> chunkStore.getStore().getComponent(columnRef, WorldChunk.getComponentType()));
     }
 
     /**

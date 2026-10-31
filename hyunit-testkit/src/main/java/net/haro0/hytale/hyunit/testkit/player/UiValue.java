@@ -1,12 +1,15 @@
 package net.haro0.hytale.hyunit.testkit.player;
 
+import com.hypixel.hytale.protocol.FormattedMessage;
 import com.hypixel.hytale.protocol.packets.interface_.UIBoolDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIByteDataValue;
+import com.hypixel.hytale.protocol.packets.interface_.UIColorDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UICommandDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIDoubleDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIEnumDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIFloatDataValue;
+import com.hypixel.hytale.protocol.packets.interface_.UIFormattedMessageDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIIntDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIListDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UILongDataValue;
@@ -17,19 +20,21 @@ import com.hypixel.hytale.protocol.packets.interface_.UIStringDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIUIntDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIULongDataValue;
 import com.hypixel.hytale.protocol.packets.interface_.UIUShortDataValue;
+import net.haro0.hytale.hyunit.testkit.units.Rgb;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * A value a server-defined UI page carries, for {@link BotUi#executePageCommand}.
+ * A value a server-defined UI page or HUD widget carries, for {@link BotUi#executePageCommand} and
+ * {@link BotUi#executeHudCommand}.
  *
- * <p>The protocol models this as sixteen wrapper classes over a primitive each. That is a tagged
- * union, so this is sixteen factories rather than a builder: there is nothing to build, only a
- * choice of which of the sixteen a value is.
+ * <p>The protocol models this as eighteen wrapper classes over a value each. That is a tagged
+ * union, so this is eighteen factories rather than a builder: there is nothing to build, only a
+ * choice of which of the eighteen a value is.
  *
- * <p>Six widths overload cleanly on their Java type. The other ten cannot — eight of the sixteen are
+ * <p>Six widths overload cleanly on their Java type. Ten others cannot — eight of the eighteen are
  * integer widths, and Java has no distinct type for an unsigned short or a signed byte — so they are
  * named. Each named factory that narrows validates its range rather than casting, for the reason
  * {@link net.haro0.hytale.hyunit.testkit.units.Rgb} records: a silent cast turns 256 into 0.
@@ -221,6 +226,33 @@ public final class UiValue {
     }
 
     /**
+     * A colour with an alpha channel.
+     *
+     * @param color the colour
+     * @param alpha the alpha channel, 0-255
+     * @return the value
+     * @throws IllegalArgumentException if the alpha is out of range
+     */
+    public static UiValue ofColor(Rgb color, int alpha) {
+        Objects.requireNonNull(color, "color");
+        return new UiValue(Kind.COLOR, new Object[] {color, (byte) range(alpha, 0, 255, "alpha")});
+    }
+
+    /**
+     * A message, carried as plain text.
+     *
+     * <p>The wire form is a formatted message with styling, children and translation parameters.
+     * Only its raw text is reachable here, because the rest would mean publishing the protocol
+     * struct, and how a page uses the styling has not been recorded.
+     *
+     * @param text the text
+     * @return the value
+     */
+    public static UiValue ofMessage(String text) {
+        return new UiValue(Kind.MESSAGE, Objects.requireNonNull(text, "text"));
+    }
+
+    /**
      * The wire form of a value. The one hand-written mapping in this direction: the protocol side is
      * a class hierarchy with no {@code fromValue} to convert through.
      */
@@ -320,6 +352,17 @@ public final class UiValue {
                 properties.forEach((name, item) -> wire.properties.put(name, toProtocol(item)));
                 yield wire;
             }
+            case COLOR -> {
+                Object[] parts = (Object[]) value.value;
+                Rgb color = (Rgb) parts[0];
+                yield new UIColorDataValue((byte) color.red(), (byte) color.green(),
+                    (byte) color.blue(), (Byte) parts[1]);
+            }
+            case MESSAGE -> {
+                FormattedMessage message = new FormattedMessage();
+                message.rawText = (String) value.value;
+                yield new UIFormattedMessageDataValue(message);
+            }
         };
     }
 
@@ -345,6 +388,6 @@ public final class UiValue {
 
     private enum Kind {
         STRING, BOOL, INT, LONG, FLOAT, DOUBLE, BYTE, SBYTE, SHORT, USHORT, UINT, ULONG, ENUM,
-        COMMAND, LIST, OBJECT
+        COMMAND, LIST, OBJECT, COLOR, MESSAGE
     }
 }

@@ -2,19 +2,13 @@ package net.haro0.hytale.hyunit.testkit.assertions;
 
 import com.hypixel.hytale.assetstore.map.AssetMapWithIndexes;
 import com.hypixel.hytale.component.Ref;
-import com.hypixel.hytale.math.util.ChunkUtil;
-import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealth;
 import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthModule;
-import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthChunk;
-import com.hypixel.hytale.server.core.universe.world.World;
+import com.hypixel.hytale.server.core.modules.blockhealth.BlockHealthSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
-import org.joml.Vector3i;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.RotationTuple;
 import net.haro0.hytale.hyunit.testkit.units.QuarterTurn;
 import net.haro0.hytale.hyunit.testkit.units.RotationSteps;
-import com.hypixel.hytale.server.core.universe.world.chunk.BlockChunk;
-import com.hypixel.hytale.server.core.universe.world.chunk.WorldChunk;
 import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 
 /**
@@ -157,9 +151,11 @@ public final class BlockAssert {
     /**
      * Asserts how much of the block's health is left, waiting for it to reach that.
      *
-     * <p>Health runs from {@code 1.0} pristine down to {@code 0} destroyed, which is the engine's
-     * own direction — a hit lowers it. Floats, so this takes a tolerance rather than pretending
-     * equality is meaningful.
+     * <p>Health runs from {@code 1.0} pristine down towards {@code 0}, which is the engine's own
+     * direction — a hit lowers it. Floats, so this takes a tolerance rather than pretending
+     * equality is meaningful. A block whose health runs out is not held at zero: the engine drops
+     * its record, so it reads as full health again until it is harvested — assert {@link #isAir}
+     * for that.
      *
      * @param health the health it must be left with, between 0 and 1
      * @param tolerance how far off still counts, which must not be negative
@@ -178,29 +174,9 @@ public final class BlockAssert {
     }
 
     /**
-     * Asserts the block's health has run out, waiting for it to.
-     *
-     * <p>Destroyed is the engine's word and it means the health reached zero, not that the block
-     * is gone: harvesting is what removes it, and the two are separate steps. Assert {@link #isAir}
-     * for the block having actually been taken away.
-     *
-     * @return this
-     */
-    public BlockAssert isDestroyed() {
-        check.expect(this::observeDamage,
-            damage -> damage.chunkLoaded() && damage.destroyed(),
-            "Expected the block at " + at() + " to have been destroyed.",
-            BlockAssert::describeDamage);
-        return this;
-    }
-
-    /**
-     * The block's remaining health, which lives on the <em>chunk</em> rather than on any block
-     * entity — so this reaches it through the chunk reference rather than through
+     * The block's remaining health, which lives on the <em>section</em> rather than on any block
+     * entity — so this reaches it through the section reference rather than through
      * {@code TestWorld.blockComponent}, which resolves a block entity and would find nothing.
-     *
-     * <p>The map is keyed by absolute block coordinates: {@code BlockHarvestUtils} passes the same
-     * position as the key and to {@code updateBlockDamage}, which indexes the chunk from it.
      */
     private Damage observeDamage() {
         BlockHealthModule module = BlockHealthModule.get();
@@ -208,24 +184,16 @@ public final class BlockAssert {
             throw new AssertionError("The BlockHealth module is not loaded, so nothing is tracking"
                 + " block damage and there is nothing to assert.");
         }
-        World world = check.world().raw();
-        ChunkStore chunkStore = world.getChunkStore();
-        Ref<ChunkStore> chunkRef =
-            chunkStore.getChunkReference(ChunkUtil.indexChunkFromBlock(x, z));
-        if (chunkRef == null || !chunkRef.isValid()) {
-            return new Damage(false, FULL_HEALTH, false);
+        ChunkStore chunkStore = check.world().raw().getChunkStore();
+        Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReferenceAtBlock(x, y, z);
+        if (sectionRef == null || !sectionRef.isValid()) {
+            return new Damage(false, FULL_HEALTH);
         }
-        BlockHealthChunk damaged = chunkStore.getStore()
-            .getComponent(chunkRef, module.getBlockHealthChunkComponentType());
-        if (damaged == null) {
-            return new Damage(true, FULL_HEALTH, false);
-        }
-        // An entry exists only while the block is below full health: damageBlock drops it as soon
-        // as health reaches 1.0 again. Absent therefore means pristine, not unknown.
-        BlockHealth health = damaged.getBlockHealthMap().get(new Vector3i(x, y, z));
-        return health == null
-            ? new Damage(true, FULL_HEALTH, false)
-            : new Damage(true, health.getHealth(), health.isDestroyed());
+        BlockHealthSection damaged = chunkStore.getStore()
+            .getComponent(sectionRef, module.getBlockHealthSectionComponentType());
+        // The section keeps an entry only while a block is strictly between zero and full health,
+        // and reads anything without one as full: a block whose health ran out has no entry left.
+        return new Damage(true, damaged == null ? FULL_HEALTH : damaged.getHealth(x, y, z));
     }
 
     private static String describeDamage(Damage damage) {
@@ -235,30 +203,20 @@ public final class BlockAssert {
         if (damage.health() >= FULL_HEALTH) {
             return "It is at full health.";
         }
-        return "It has " + damage.health() + " health left"
-            + (damage.destroyed() ? ", which counts as destroyed." : ".");
+        return "It has " + damage.health() + " health left.";
     }
 
     private Block observe() {
-        WorldChunk chunk = check.world().raw()
-            .getChunkIfInMemory(ChunkUtil.indexChunkFromBlock(x, z));
-        if (chunk == null) {
+        ChunkStore chunkStore = check.world().raw().getChunkStore();
+        Ref<ChunkStore> sectionRef = chunkStore.getChunkSectionReferenceAtBlock(x, y, z);
+        BlockSection section = sectionRef == null || !sectionRef.isValid()
+            ? null
+            : chunkStore.getStore().getComponent(sectionRef, BlockSection.getComponentType());
+        if (section == null) {
             return new Block(false, BlockType.EMPTY_ID, BlockType.EMPTY_KEY, RotationSteps.NONE);
         }
-        int id = chunk.getBlock(x, y, z);
-        return new Block(true, id, nameOf(id), rotationOf(chunk));
-    }
-
-    private RotationSteps rotationOf(WorldChunk chunk) {
-        if (y < ChunkUtil.MIN_Y || y >= ChunkUtil.HEIGHT) {
-            return RotationSteps.NONE;
-        }
-        BlockChunk blocks = chunk.getBlockChunk();
-        if (blocks == null) {
-            return RotationSteps.NONE;
-        }
-        BlockSection section = blocks.getSectionAtBlockY(y);
-        return section == null ? RotationSteps.NONE : steps(section.getRotation(x, y, z));
+        int id = section.get(x, y, z);
+        return new Block(true, id, nameOf(id), steps(section.getRotation(x, y, z)));
     }
 
     private String describe(Block block) {
@@ -293,7 +251,7 @@ public final class BlockAssert {
             QuarterTurn.values()[rotation.roll().ordinal()]);
     }
 
-    private record Damage(boolean chunkLoaded, float health, boolean destroyed) {
+    private record Damage(boolean chunkLoaded, float health) {
     }
 
     private record Block(boolean chunkLoaded, int id, String name, RotationSteps rotation) {

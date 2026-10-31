@@ -1,7 +1,10 @@
 package net.haro0.hytale.hyunit.testkit.assertions;
 
+import com.hypixel.hytale.math.util.ChunkUtil;
 import com.hypixel.hytale.protocol.Packet;
+import com.hypixel.hytale.protocol.packets.world.BlockDamageCmd;
 import com.hypixel.hytale.protocol.packets.world.UpdateBlockDamage;
+import com.hypixel.hytale.protocol.packets.world.UpdateBlockDamages;
 import net.haro0.hytale.hyunit.testkit.player.Inbox;
 import net.haro0.hytale.hyunit.testkit.player.ReceivedPacket;
 import net.haro0.hytale.hyunit.testkit.player.TestPlayer;
@@ -257,6 +260,10 @@ public final class BotAssert {
      * was damaged; reading which block would put the protocol's own position type in the caller's
      * class file. This matches the position without that.
      *
+     * <p>The server sends one block's change as {@code UpdateBlockDamage} and several changes in one
+     * section, or a damaged section a bot has just loaded, as {@code UpdateBlockDamages}. Both are
+     * read here, so how the server happened to batch a tick does not decide the outcome.
+     *
      * <p>Only bots whose chunk tracker holds that chunk are told, which is what makes the negative
      * form worth having: a bot too far away hearing about a break is a bug, and so is a bot nearby
      * hearing nothing.
@@ -269,7 +276,7 @@ public final class BotAssert {
     public BotAssert receivedBlockDamage(int x, int y, int z) {
         check.subjectChosen();
         check.expect(this::observe,
-            packets -> !matching(packets, UpdateBlockDamage.class, at(x, y, z)).isEmpty(),
+            packets -> damageReports(packets).stream().anyMatch(at(x, y, z)),
             "Expected '" + player.username() + "' to have been told the block at (" + x + ", " + y
                 + ", " + z + ") took damage.",
             packets -> describeDamage(packets, x, y, z));
@@ -299,10 +306,10 @@ public final class BotAssert {
             throw new IllegalArgumentException("receivedBlockDamage(..., " + health + ", "
                 + tolerance + ") has a negative tolerance, which no value can be within.");
         }
-        Predicate<UpdateBlockDamage> match =
-            at(x, y, z).and(packet -> Math.abs(packet.damage - health) <= tolerance);
+        Predicate<DamageReport> match =
+            at(x, y, z).and(report -> Math.abs(report.health() - health) <= tolerance);
         check.expect(this::observe,
-            packets -> !matching(packets, UpdateBlockDamage.class, match).isEmpty(),
+            packets -> damageReports(packets).stream().anyMatch(match),
             "Expected '" + player.username() + "' to have been told the block at (" + x + ", " + y
                 + ", " + z + ") has " + health + " health left (±" + tolerance + ").",
             packets -> describeDamage(packets, x, y, z));
@@ -321,7 +328,7 @@ public final class BotAssert {
     public BotAssert neverReceivedBlockDamage(int x, int y, int z) {
         check.subjectChosen();
         check.expectOnce(".neverReceivedBlockDamage()", this::observe,
-            packets -> matching(packets, UpdateBlockDamage.class, at(x, y, z)).isEmpty(),
+            packets -> damageReports(packets).stream().noneMatch(at(x, y, z)),
             "Expected '" + player.username() + "' never to have been told the block at (" + x + ", "
                 + y + ", " + z + ") took damage.",
             packets -> describeDamage(packets, x, y, z));
@@ -428,28 +435,49 @@ public final class BotAssert {
         return count == 0 ? "None arrived." : count + " arrived.";
     }
 
-    /** Matches a damage packet by the block it names, tolerating the nullable position. */
-    private static Predicate<UpdateBlockDamage> at(int x, int y, int z) {
-        return packet -> packet.blockPosition != null
-            && packet.blockPosition.x == x
-            && packet.blockPosition.y == y
-            && packet.blockPosition.z == z;
+    private static Predicate<DamageReport> at(int x, int y, int z) {
+        return report -> report.x() == x && report.y() == y && report.z() == z;
+    }
+
+    /**
+     * Every block health the bot was told, flattened out of both damage packets. The batched form
+     * names its section and addresses each block by its index inside it, decoded the way the
+     * server's {@code BlockHealthSystems} encoded it.
+     */
+    private static List<DamageReport> damageReports(List<ReceivedPacket> packets) {
+        List<DamageReport> reports = new ArrayList<>();
+        for (ReceivedPacket received : packets) {
+            if (received.packet() instanceof UpdateBlockDamage single
+                    && single.blockPosition != null) {
+                reports.add(new DamageReport(single.blockPosition.x, single.blockPosition.y,
+                    single.blockPosition.z, single.damage));
+            } else if (received.packet() instanceof UpdateBlockDamages batch) {
+                for (BlockDamageCmd cmd : batch.cmds) {
+                    int index = Short.toUnsignedInt(cmd.index);
+                    reports.add(new DamageReport(
+                        ChunkUtil.minBlock(batch.x) + ChunkUtil.xFromIndex(index),
+                        ChunkUtil.minBlock(batch.y) + ChunkUtil.yFromIndex(index),
+                        ChunkUtil.minBlock(batch.z) + ChunkUtil.zFromIndex(index),
+                        cmd.damage));
+                }
+            }
+        }
+        return reports;
     }
 
     private static String describeDamage(List<ReceivedPacket> packets, int x, int y, int z) {
-        List<UpdateBlockDamage> all =
-            matching(packets, UpdateBlockDamage.class, packet -> true);
+        List<DamageReport> all = damageReports(packets);
         if (all.isEmpty()) {
             return "It was told about no block damage at all.";
         }
-        List<UpdateBlockDamage> here = matching(packets, UpdateBlockDamage.class, at(x, y, z));
+        List<DamageReport> here = all.stream().filter(at(x, y, z)).toList();
         if (here.isEmpty()) {
             return "It was told about " + all.size() + " other block(s), none at (" + x + ", " + y
                 + ", " + z + ").";
         }
         StringBuilder healths = new StringBuilder();
-        for (UpdateBlockDamage packet : here) {
-            healths.append(healths.isEmpty() ? "" : ", ").append(packet.damage);
+        for (DamageReport report : here) {
+            healths.append(healths.isEmpty() ? "" : ", ").append(report.health());
         }
         return "It was told that block has health " + healths + ".";
     }
@@ -458,5 +486,8 @@ public final class BotAssert {
         return messages.isEmpty()
             ? "No server message arrived at all."
             : "The messages were " + messages + ".";
+    }
+
+    private record DamageReport(int x, int y, int z, float health) {
     }
 }
